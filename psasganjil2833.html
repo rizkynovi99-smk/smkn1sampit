@@ -579,7 +579,6 @@
 
     function initKeepAliveAudio() {
       if (keepAliveAudio) return;
-      // WAV hening 1 detik untuk mengunci saluran media agar tidak bisa di-mute
       const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
       keepAliveAudio = new Audio(silentWav);
       keepAliveAudio.loop = true;
@@ -680,7 +679,6 @@
           if (!busy && videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
             busy = true;
             try {
-              // Jalur 1: Hardware BarcodeDetector (sangat cepat & akurat)
               if (nativeDetector) {
                 const codes = await nativeDetector.detect(videoEl);
                 if (codes.length > 0 && codes[0].rawValue) {
@@ -691,7 +689,6 @@
                 }
               }
 
-              // Jalur 2: jsQR fokus area tengah 70%
               const vw = videoEl.videoWidth;
               const vh = videoEl.videoHeight;
               const cropSize = Math.floor(Math.min(vw, vh) * 0.72);
@@ -765,11 +762,9 @@
       violationActive = false;
       navigatingDirect = false;
 
-      // Simpan status aktif untuk mendeteksi tutup paksa browser
       localStorage.setItem(STORAGE_KEY_STATE, "ACTIVE");
       localStorage.removeItem(STORAGE_KEY_REASON);
 
-      // Jebak tombol Back browser
       lockBrowserBackHistory();
 
       baselineWidth = window.innerWidth;
@@ -820,11 +815,9 @@
 
       if (mode === "EXIT") {
         title.textContent = "Scan Barcode Keluar Normal";
-        hint.style.color = "#cbd5e1";
         hint.textContent = "Gunakan Barcode Keluar (EXAMEXIT) dari pengawas";
       } else {
         title.textContent = "Scan Barcode Reset Pelanggaran";
-        hint.style.color = "#cbd5e1";
         hint.textContent = "Gunakan Barcode Reset Alarm (EXAMRESET) dari pengawas";
       }
 
@@ -875,6 +868,11 @@
     // =========================================================================
     // 5. PENGUNCIAN PELANGGARAN, ANTI-SCREENSHOT & ANTI-TUTUP PAKSA
     // =========================================================================
+    function isInteractingWithExamFrame() {
+      const frame = document.getElementById("examFrame");
+      return frame && document.activeElement === frame;
+    }
+
     function triggerViolation(reasonText) {
       if (navigatingDirect || violationActive) return;
       if (!examActive && localStorage.getItem(STORAGE_KEY_STATE) !== "VIOLATION") return;
@@ -896,7 +894,6 @@
       startSirenAlarm();
     }
 
-    // Jebak tombol Back fisik / swipe back browser
     function lockBrowserBackHistory() {
       history.pushState(null, "", location.href);
       window.addEventListener("popstate", () => {
@@ -906,7 +903,6 @@
       });
     }
 
-    // Cegah tutup paksa tab / browser
     window.addEventListener("beforeunload", (e) => {
       if ((examActive || violationActive) && !navigatingDirect) {
         localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
@@ -923,12 +919,14 @@
       }
     });
 
-    // Perisai hitam instan saat screenshot / blur / pindah aplikasi
+    // Perbaikan: Abaikan blur jika fokus berpindah ke kolom input di dalam iframe Moodle
     window.addEventListener("blur", () => {
-      if (examActive && !navigatingDirect) {
+      if (!examActive || navigatingDirect || violationActive) return;
+      setTimeout(() => {
+        if (isInteractingWithExamFrame()) return;
         document.getElementById("privacyShield").style.display = "flex";
         triggerViolation("Terdeteksi meninggalkan layar ujian atau mengambil tangkapan layar.");
-      }
+      }, 80);
     });
 
     window.addEventListener("focus", () => {
@@ -936,18 +934,11 @@
       if (violationActive) startSirenAlarm();
     });
 
+    // Deteksi pindah tab / aplikasi / tombol Home / screenshot sistem yang menyembunyikan halaman
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && examActive && !navigatingDirect) {
         document.getElementById("privacyShield").style.display = "flex";
-        triggerViolation("Terdeteksi membuka aplikasi lain atau berpindah tab.");
-      }
-    });
-
-    // Deteksi gesture screenshot 3 jari / interupsi sistem
-    document.addEventListener("touchcancel", () => {
-      if (examActive && !navigatingDirect) {
-        document.getElementById("privacyShield").style.display = "flex";
-        triggerViolation("Interupsi layar terdeteksi (percobaan screenshot atau gesture sistem).");
+        triggerViolation("Terdeteksi membuka aplikasi lain, pindah tab, atau mengambil tangkapan layar.");
       }
     });
 
@@ -958,17 +949,25 @@
       }
     });
 
-    // Deteksi Split-Screen
+    // Perbaikan: Bedakan kemunculan keyboard HP saat mengetik login dengan mode Split-Screen
     window.addEventListener("resize", () => {
       if (!examActive || violationActive || navigatingDirect) return;
       const wRatio = window.innerWidth / baselineWidth;
       const hRatio = window.innerHeight / baselineHeight;
-      if (wRatio < 0.78 || hRatio < 0.72) {
+
+      // Split-screen menyamping (lebar menyusut drastis)
+      if (wRatio < 0.85) {
+        triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen).");
+        return;
+      }
+
+      // Tinggi menyusut: abaikan jika siswa sedang mengetik di dalam iframe Moodle (keyboard muncul)
+      if (hRatio < 0.55 && !isInteractingWithExamFrame()) {
         triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen).");
       }
     });
 
-    // Blokir tombol screenshot, volume turun/mute, dan copy-paste
+    // Blokir tombol PrintScreen, shortcut screenshot, volume turun/mute, dan copy-paste
     window.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();
       if (e.key === "PrintScreen" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["s", "3", "4", "5"].includes(k))) {
@@ -998,7 +997,6 @@
         document.getElementById("httpsWarning").style.display = "block";
       }
 
-      // Cek apakah siswa sebelumnya menutup paksa browser saat ujian aktif
       const savedState = localStorage.getItem(STORAGE_KEY_STATE);
       if (savedState === "ACTIVE" || savedState === "VIOLATION") {
         const reason = localStorage.getItem(STORAGE_KEY_REASON)
@@ -1019,7 +1017,6 @@
       netEl.textContent = navigator.onLine ? "ONLINE" : "OFFLINE";
       netEl.style.color = navigator.onLine ? "#4ade80" : "#f87171";
 
-      // Paksa audio tetap aktif & tidak ter-mute
       if ((examActive || violationActive) && keepAliveAudio) {
         keepAliveAudio.volume = 1.0;
         keepAliveAudio.muted = false;
