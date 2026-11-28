@@ -13,7 +13,6 @@
       --text-muted: #94a3b8;
       --accent: #0284c7;
       --danger: #b91c1c;
-      --success: #16a34a;
     }
 
     * {
@@ -23,6 +22,7 @@
       font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
       -webkit-user-select: none;
       user-select: none;
+      -webkit-touch-callout: none;
     }
 
     html, body {
@@ -33,7 +33,24 @@
       color: var(--text-light);
     }
 
-    /* ==================== LAYAR 1: AWAL & SCANNER MASUK ==================== */
+    /* PERISAI HITAM ANTI-SCREENSHOT */
+    #privacyShield {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #000000;
+      color: #ffffff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+
+    /* LAYAR 1: AWAL & SCANNER MASUK */
     #screenStart {
       width: 100%;
       height: 100%;
@@ -45,18 +62,19 @@
       text-align: center;
     }
 
-    .brand-title {
-      font-size: 1.4rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
+    .brand-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 8px; }
+    .brand-sub { font-size: 0.92rem; color: var(--text-muted); max-width: 440px; margin-bottom: 22px; line-height: 1.5; }
 
-    .brand-sub {
-      font-size: 0.92rem;
-      color: var(--text-muted);
+    #httpsWarning {
+      display: none;
+      background: #7f1d1d;
+      color: #fecaca;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
       max-width: 440px;
-      margin-bottom: 20px;
-      line-height: 1.5;
+      margin-bottom: 16px;
+      line-height: 1.45;
     }
 
     .btn-primary {
@@ -68,12 +86,8 @@
       font-size: 1rem;
       font-weight: 600;
       cursor: pointer;
-      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
     }
-
-    .btn-primary:active {
-      transform: scale(0.98);
-    }
+    .btn-primary:active { transform: scale(0.98); }
 
     #scannerBoxStart {
       display: none;
@@ -94,48 +108,43 @@
       margin-bottom: 14px;
     }
 
-    video {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    video { width: 100%; height: 100%; object-fit: cover; }
 
     .scan-line {
       position: absolute;
-      left: 0;
-      right: 0;
-      height: 3px;
+      left: 0; right: 0; height: 3px;
       background: #38bdf8;
-      box-shadow: 0 0 10px #38bdf8;
-      animation: scanMove 2.2s infinite ease-in-out;
+      box-shadow: 0 0 12px #38bdf8;
+      animation: scanMove 1.8s infinite ease-in-out;
     }
 
     @keyframes scanMove {
-      0%, 100% { top: 12%; }
-      50% { top: 88%; }
+      0%, 100% { top: 10%; }
+      50% { top: 90%; }
     }
 
     .status-pill {
       background: var(--bg-panel);
       padding: 10px 16px;
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: #38bdf8;
       font-weight: 600;
       width: 100%;
     }
 
-    /* ==================== LAYAR 2: RUANG UJIAN TERKUNCI ==================== */
+    /* LAYAR 2: RUANG UJIAN TERKUNCI */
     #screenExam {
       display: none;
       flex-direction: column;
       width: 100%;
       height: 100%;
       background: #fff;
+      position: relative;
     }
 
     .top-bar {
-      height: 50px;
+      height: 52px;
       background: var(--bg-dark);
       color: #fff;
       display: flex;
@@ -144,6 +153,7 @@
       padding: 0 10px;
       gap: 8px;
       flex-shrink: 0;
+      z-index: 20;
     }
 
     .status-group {
@@ -152,33 +162,23 @@
       gap: 10px;
       font-size: 0.82rem;
       font-weight: 700;
-      overflow: hidden;
       white-space: nowrap;
     }
 
-    #elClock { color: #ffffff; }
-    #elBattery { color: #38bdf8; }
-    #elNetwork { color: #4ade80; }
+    #elBattery { color: #38BDF8; }
+    #elNetwork { color: #4ADE80; }
 
-    .nav-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
+    .nav-group { display: flex; align-items: center; gap: 6px; }
     .nav-btn {
       border: none;
       border-radius: 6px;
-      padding: 7px 11px;
-      font-size: 0.8rem;
+      padding: 8px 12px;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       background: #334155;
       color: #fff;
     }
-
-    .nav-btn:active { opacity: 0.85; }
     .nav-btn.exit { background: #dc2626; }
 
     #iframeContainer {
@@ -193,15 +193,46 @@
       height: 100%;
       border: none;
       display: block;
+      position: relative;
+      z-index: 2;
     }
 
-    /* ==================== OVERLAY MODAL & SCANNER KELUAR/RESET ==================== */
+    /* Watermark tipis anti-foto layar */
+    #antiPhotoWatermark {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: rgba(15, 23, 42, 0.045);
+      transform: rotate(-24deg);
+      text-align: center;
+    }
+
+    #frameHelper {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #0f172a;
+    }
+
+    /* OVERLAY & MODAL */
     .overlay {
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 9999;
-      background: rgba(15, 23, 42, 0.94);
+      z-index: 9990;
+      background: rgba(15, 23, 42, 0.96);
       flex-direction: column;
       align-items: center;
       justify-content: center;
@@ -221,12 +252,7 @@
 
     .modal-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
     .modal-card p { font-size: 0.9rem; color: #475569; line-height: 1.5; margin-bottom: 20px; }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
     .btn-secondary {
       background: #e2e8f0;
@@ -238,27 +264,14 @@
       cursor: pointer;
     }
 
-    /* ==================== LAYAR MERAH PELANGGARAN ==================== */
+    /* LAYAR MERAH PELANGGARAN */
     #overlayViolation {
       background: var(--danger);
-      z-index: 10000;
+      z-index: 9995;
     }
 
-    .violation-title {
-      font-size: 1.65rem;
-      font-weight: 800;
-      margin-bottom: 12px;
-      letter-spacing: 0.5px;
-    }
-
-    .violation-desc {
-      max-width: 440px;
-      font-size: 0.98rem;
-      line-height: 1.6;
-      color: #fee2e2;
-      margin-bottom: 26px;
-    }
-
+    .violation-title { font-size: 1.65rem; font-weight: 800; margin-bottom: 12px; }
+    .violation-desc { max-width: 440px; font-size: 0.98rem; line-height: 1.6; color: #fee2e2; margin-bottom: 26px; }
     .btn-white {
       background: #ffffff;
       color: var(--danger);
@@ -275,12 +288,19 @@
 </head>
 <body>
 
-  <!-- ==================== 1. LAYAR AWAL & PEMINDAI MASUK ==================== -->
+  <!-- PERISAI HITAM ANTI-SCREENSHOT -->
+  <div id="privacyShield">LAYAR TERKUNCI — TANGKAPAN LAYAR DIBLOKIR</div>
+
+  <!-- 1. LAYAR AWAL & SCANNER MASUK -->
   <div id="screenStart">
     <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
-      Tekan tombol di bawah untuk mengaktifkan mode layar penuh terkunci dan memindai <b>Barcode Masuk Ujian</b> harian.
+      Tekan tombol di bawah untuk mengunci layar penuh dan memindai <b>Barcode Masuk Ujian</b> harian.
     </p>
+
+    <div id="httpsWarning">
+      <b>Peringatan Protokol:</b> Halaman ini dibuka lewat <code>file://</code>. Browser memblokir kamera pada alamat lokal. Unggah file ini ke GitHub Pages (<code>https://</code>) agar pemindai barcode aktif.
+    </div>
 
     <button id="btnInitStart" class="btn-primary" onclick="initEntryScanner()">
       Mulai &amp; Scan Barcode Ujian
@@ -291,11 +311,11 @@
         <video id="videoStart" playsinline muted></video>
         <div class="scan-line"></div>
       </div>
-      <div id="statusStart" class="status-pill">Arahkan kamera ke Barcode Masuk (EXAMSAFE)...</div>
+      <div id="statusStart" class="status-pill">Menyiapkan kamera...</div>
     </div>
   </div>
 
-  <!-- ==================== 2. LAYAR UJIAN MOODLE TERKUNCI ==================== -->
+  <!-- 2. LAYAR UJIAN MOODLE TERKUNCI -->
   <div id="screenExam">
     <div class="top-bar">
       <div class="status-group">
@@ -310,43 +330,50 @@
       </div>
     </div>
 
-    <div id="iframeContainer"></div>
-  </div>
-
-  <!-- ==================== 3. MODAL KONFIRMASI RELOAD ==================== -->
-  <div id="overlayReload" class="overlay">
-    <div class="modal-card">
-      <h3>Muat Ulang Halaman?</h3>
-      <p>Pastikan jawaban Anda sudah tersimpan otomatis di Moodle sebelum melakukan reload halaman.</p>
-      <div class="modal-actions">
-        <button class="btn-secondary" onclick="closeReloadModal()">Batal</button>
-        <button class="btn-primary" style="padding: 10px 16px; font-size: 0.9rem;" onclick="confirmReload()">Ya, Reload</button>
+    <div id="iframeContainer">
+      <div id="antiPhotoWatermark">SMKN 1 SAMPIT • EXAMSAFE LOCKED</div>
+      <div id="frameHelper">
+        <h3 style="margin-bottom:8px;">Memuat Halaman Ujian Moodle...</h3>
+        <p style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
+          Jika halaman <b>psassmkn1spt.edukati.com</b> tidak tampil di kotak ini, pastikan Admin telah mencentang <b>Allow frame embedding</b> di Moodle, atau tekan tombol di bawah untuk masuk langsung.
+        </p>
+        <button class="btn-primary" onclick="launchDirectMoodle()">Lanjutkan ke Halaman Login Moodle</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 4. LAYAR MERAH PELANGGARAN & ALARM ==================== -->
+  <!-- 3. MODAL KONFIRMASI RELOAD -->
+  <div id="overlayReload" class="overlay">
+    <div class="modal-card">
+      <h3>Muat Ulang Halaman?</h3>
+      <p>Pastikan jawaban Anda sudah tersimpan otomatis di Moodle sebelum melakukan reload.</p>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeReloadModal()">Batal</button>
+        <button class="btn-primary" style="padding:10px 16px;font-size:0.9rem;" onclick="confirmReload()">Ya, Reload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. LAYAR MERAH PELANGGARAN & ALARM -->
   <div id="overlayViolation" class="overlay">
     <div class="violation-title">PELANGGARAN TERDETEKSI!</div>
     <p class="violation-desc" id="violationReason">
-      Anda terdeteksi meninggalkan halaman ujian, membuka tab/aplikasi lain, atau keluar dari mode layar penuh.<br><br>
-      Sesi ujian telah dihentikan otomatis. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.
+      Anda terdeteksi meninggalkan layar ujian, menutup paksa aplikasi, atau mengambil tangkapan layar.<br><br>
+      Sesi ujian telah dikunci. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.
     </p>
     <button class="btn-white" onclick="openSupervisorScanner('RESET')">
       Scan Barcode Reset Pengawas
     </button>
   </div>
 
-  <!-- ==================== 5. OVERLAY SCANNER KELUAR / RESET PENGAWAS ==================== -->
-  <div id="overlaySupervisorScan" class="overlay" style="z-index: 10001;">
+  <!-- 5. SCANNER PENGAWAS (KELUAR / RESET) -->
+  <div id="overlaySupervisorScan" class="overlay" style="z-index: 9998;">
     <h3 id="supScanTitle" style="margin-bottom: 6px; font-size: 1.2rem;">Scan Barcode Pengawas</h3>
     <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 16px;">Arahkan kamera ke barcode...</p>
-
     <div class="video-frame">
       <video id="videoSupervisor" playsinline muted></video>
       <div class="scan-line"></div>
     </div>
-
     <button class="btn-secondary" style="margin-top: 10px;" onclick="closeSupervisorScanner()">Kembali</button>
   </div>
 
@@ -354,10 +381,12 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI KRIPTOGRAFI AES-128-CBC (SAMA DENGAN GENERATOR QR)
+    // 1. KRIPTOGRAFI AES-128-CBC (IDENTIK DENGAN GENERATOR QR)
     // =========================================================================
     const SECRET_KEY_STR = "SMKN1SPT_PSAS26!";
     const ALLOWED_HOST = "psassmkn1spt.edukati.com";
+    const STORAGE_KEY_STATE = "SMKN1SPT_EXAM_LOCK_STATE";
+    const STORAGE_KEY_REASON = "SMKN1SPT_EXAM_VIOLATION_REASON";
 
     const AES128Decryptor = (() => {
       const INV_SBOX = new Uint8Array([
@@ -406,14 +435,10 @@
           if (i % 16 === 0) {
             const tmp = t0;
             t0 = SBOX[t1] ^ RCON[(i / 16) - 1];
-            t1 = SBOX[t2];
-            t2 = SBOX[t3];
-            t3 = SBOX[tmp];
+            t1 = SBOX[t2]; t2 = SBOX[t3]; t3 = SBOX[tmp];
           }
-          w[i]     = w[i - 16] ^ t0;
-          w[i + 1] = w[i - 15] ^ t1;
-          w[i + 2] = w[i - 14] ^ t2;
-          w[i + 3] = w[i - 13] ^ t3;
+          w[i] = w[i - 16] ^ t0; w[i + 1] = w[i - 15] ^ t1;
+          w[i + 2] = w[i - 14] ^ t2; w[i + 3] = w[i - 13] ^ t3;
         }
         return w;
       }
@@ -423,9 +448,7 @@
         for (let i = 0; i < 16; i++) s[i] ^= w[off + i];
       }
 
-      function invSubBytes(s) {
-        for (let i = 0; i < 16; i++) s[i] = INV_SBOX[s[i]];
-      }
+      function invSubBytes(s) { for (let i = 0; i < 16; i++) s[i] = INV_SBOX[s[i]]; }
 
       function invShiftRows(s) {
         let t = s[13]; s[13] = s[9]; s[9] = s[5]; s[5] = s[1]; s[1] = t;
@@ -461,14 +484,9 @@
         const s = new Uint8Array(block);
         addRoundKey(s, w, 10);
         for (let r = 9; r >= 1; r--) {
-          invShiftRows(s);
-          invSubBytes(s);
-          addRoundKey(s, w, r);
-          invMixColumns(s);
+          invShiftRows(s); invSubBytes(s); addRoundKey(s, w, r); invMixColumns(s);
         }
-        invShiftRows(s);
-        invSubBytes(s);
-        addRoundKey(s, w, 0);
+        invShiftRows(s); invSubBytes(s); addRoundKey(s, w, 0);
         return s;
       }
 
@@ -477,15 +495,12 @@
           try {
             const binary = atob(base64Str.trim());
             if (binary.length <= 16 || (binary.length - 16) % 16 !== 0) return null;
-
             const bytes = new Uint8Array(binary.length);
             for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 
             const iv = bytes.slice(0, 16);
             const cipherBytes = bytes.slice(16);
-            const keyBytes = new TextEncoder().encode(keyStr);
-            const w = expandKey(keyBytes);
-
+            const w = expandKey(new TextEncoder().encode(keyStr));
             const plainPadded = new Uint8Array(cipherBytes.length);
             let prev = iv;
 
@@ -501,9 +516,7 @@
             for (let i = plainPadded.length - padLen; i < plainPadded.length; i++) {
               if (plainPadded[i] !== padLen) return null;
             }
-
-            const unpadded = plainPadded.slice(0, plainPadded.length - padLen);
-            return new TextDecoder().decode(unpadded);
+            return new TextDecoder().decode(plainPadded.slice(0, plainPadded.length - padLen));
           } catch (e) {
             return null;
           }
@@ -512,54 +525,83 @@
     })();
 
     function parseEntryBarcode(raw) {
-      if (!raw.startsWith("EXAMSAFE://")) return null;
-      const plain = AES128Decryptor.decryptFromBase64(raw.slice(11), SECRET_KEY_STR);
+      const clean = raw.trim();
+      if (!clean.startsWith("EXAMSAFE://")) return null;
+      const plain = AES128Decryptor.decryptFromBase64(clean.slice(11), SECRET_KEY_STR);
       if (!plain) return null;
-      const parts = plain.split("|");
-      if (parts.length !== 3 || parts[0] !== "ENTRY") return null;
+
+      const firstPipe = plain.indexOf("|");
+      const secondPipe = plain.indexOf("|", firstPipe + 1);
+      if (firstPipe === -1 || secondPipe === -1) return null;
+
+      const tag = plain.slice(0, firstPipe);
+      const urlStr = plain.slice(secondPipe + 1).trim();
+      if (tag !== "ENTRY") return null;
+
       try {
-        const u = new URL(parts[2].trim());
+        const u = new URL(urlStr);
         if (u.protocol === "https:" && u.hostname === ALLOWED_HOST) return u.href;
       } catch (e) {}
       return null;
     }
 
     function verifyExitBarcode(raw) {
-      if (!raw.startsWith("EXAMEXIT://")) return false;
-      const plain = AES128Decryptor.decryptFromBase64(raw.slice(11), SECRET_KEY_STR);
+      const clean = raw.trim();
+      if (!clean.startsWith("EXAMEXIT://")) return false;
+      const plain = AES128Decryptor.decryptFromBase64(clean.slice(11), SECRET_KEY_STR);
       return plain !== null && plain.startsWith("EXIT|SMKN1SPT|");
     }
 
     function verifyResetBarcode(raw) {
-      if (!raw.startsWith("EXAMRESET://")) return false;
-      const plain = AES128Decryptor.decryptFromBase64(raw.slice(12), SECRET_KEY_STR);
+      const clean = raw.trim();
+      if (!clean.startsWith("EXAMRESET://")) return false;
+      const plain = AES128Decryptor.decryptFromBase64(clean.slice(12), SECRET_KEY_STR);
       return plain !== null && plain.startsWith("RESET|SMKN1SPT|");
     }
 
     // =========================================================================
-    // 2. STATE APLIKASI & SIRENE WEB AUDIO API
+    // 2. STATE APLIKASI & AUDIO ANTI-MUTE
     // =========================================================================
     let examActive = false;
     let violationActive = false;
+    let navigatingDirect = false;
     let currentExamUrl = "";
     let baselineWidth = window.innerWidth;
     let baselineHeight = window.innerHeight;
 
     let activeStream = null;
     let scanRafId = null;
-    let supervisorMode = null; // 'EXIT' atau 'RESET'
+    let supervisorMode = null;
 
     let audioCtx = null;
     let sirenInterval = null;
+    let keepAliveAudio = null;
+
+    function initKeepAliveAudio() {
+      if (keepAliveAudio) return;
+      // WAV hening 1 detik untuk mengunci saluran media agar tidak bisa di-mute
+      const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+      keepAliveAudio = new Audio(silentWav);
+      keepAliveAudio.loop = true;
+      keepAliveAudio.volume = 1.0;
+      keepAliveAudio.muted = false;
+      keepAliveAudio.play().catch(() => {});
+
+      keepAliveAudio.addEventListener("volumechange", () => {
+        if (examActive || violationActive) {
+          keepAliveAudio.volume = 1.0;
+          keepAliveAudio.muted = false;
+        }
+      });
+    }
 
     function unlockAudioContext() {
+      initKeepAliveAudio();
       if (!audioCtx) {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContextClass();
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
     }
 
     function startSirenAlarm() {
@@ -569,20 +611,36 @@
       let highTone = true;
       const playTone = () => {
         if (!audioCtx || !violationActive) return;
-        const osc = audioCtx.createOscillator();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-10, audioCtx.currentTime);
+        compressor.ratio.setValueAtTime(12, audioCtx.currentTime);
+        compressor.connect(audioCtx.destination);
+
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(highTone ? 1180 : 780, audioCtx.currentTime);
+
+        osc1.type = "sawtooth";
+        osc2.type = "square";
+        osc1.frequency.setValueAtTime(highTone ? 1380 : 860, audioCtx.currentTime);
+        osc2.frequency.setValueAtTime(highTone ? 1388 : 868, audioCtx.currentTime);
+
         gain.gain.setValueAtTime(1.0, audioCtx.currentTime);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.32);
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(compressor);
+
+        osc1.start();
+        osc2.start();
+        osc1.stop(audioCtx.currentTime + 0.28);
+        osc2.stop(audioCtx.currentTime + 0.28);
         highTone = !highTone;
       };
 
       playTone();
-      sirenInterval = setInterval(playTone, 340);
+      sirenInterval = setInterval(playTone, 300);
     }
 
     function stopSirenAlarm() {
@@ -593,52 +651,75 @@
     }
 
     // =========================================================================
-    // 3. PEMINDAI KAMERA (ENTRY, EXIT, RESET)
+    // 3. PEMINDAI BARCODE GANDA (BarcodeDetector Native + jsQR Cropped)
     // =========================================================================
     async function startCameraScan(videoEl, onCodeDetected) {
       stopCameraScan();
       const canvas = document.getElementById("qrCanvas");
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
+      const nativeDetector = ("BarcodeDetector" in window)
+        ? new window.BarcodeDetector({ formats: ["qr_code"] })
+        : null;
+
       try {
         activeStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
           audio: false
         });
         videoEl.srcObject = activeStream;
         await videoEl.play();
 
-        const tick = () => {
+        let busy = false;
+        const tick = async () => {
           if (!activeStream) return;
-          if (videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
-            canvas.width = videoEl.videoWidth;
-            canvas.height = videoEl.videoHeight;
-            ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
-            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const code = jsQR(imgData.data, imgData.width, imgData.height, {
-              inversionAttempts: "dontInvert"
-            });
-            if (code && code.data) {
-              onCodeDetected(code.data);
-            }
+          if (!busy && videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
+            busy = true;
+            try {
+              // Jalur 1: Hardware BarcodeDetector (sangat cepat & akurat)
+              if (nativeDetector) {
+                const codes = await nativeDetector.detect(videoEl);
+                if (codes.length > 0 && codes[0].rawValue) {
+                  onCodeDetected(codes[0].rawValue);
+                  busy = false;
+                  scanRafId = requestAnimationFrame(tick);
+                  return;
+                }
+              }
+
+              // Jalur 2: jsQR fokus area tengah 70%
+              const vw = videoEl.videoWidth;
+              const vh = videoEl.videoHeight;
+              const cropSize = Math.floor(Math.min(vw, vh) * 0.72);
+              const sx = Math.floor((vw - cropSize) / 2);
+              const sy = Math.floor((vh - cropSize) / 2);
+
+              canvas.width = 420;
+              canvas.height = 420;
+              ctx.drawImage(videoEl, sx, sy, cropSize, cropSize, 0, 0, 420, 420);
+              const imgData = ctx.getImageData(0, 0, 420, 420);
+              const qr = jsQR(imgData.data, 420, 420, { inversionAttempts: "attemptBoth" });
+              if (qr && qr.data) {
+                onCodeDetected(qr.data);
+              }
+            } catch (e) {}
+            busy = false;
           }
           scanRafId = requestAnimationFrame(tick);
         };
         scanRafId = requestAnimationFrame(tick);
       } catch (err) {
-        alert("Gagal mengakses kamera. Pastikan izin kamera diizinkan pada browser.");
+        alert("Gagal mengakses kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.");
       }
     }
 
     function stopCameraScan() {
-      if (scanRafId) {
-        cancelAnimationFrame(scanRafId);
-        scanRafId = null;
-      }
-      if (activeStream) {
-        activeStream.getTracks().forEach(track => track.stop());
-        activeStream = null;
-      }
+      if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
+      if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; }
     }
 
     async function requestFullscreenSafe() {
@@ -651,16 +732,9 @@
       } catch (e) {}
     }
 
-    async function exitFullscreenSafe() {
-      try {
-        if (document.fullscreenElement) {
-          if (document.exitFullscreen) await document.exitFullscreen();
-          else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
-        }
-      } catch (e) {}
-    }
-
-    // Langkah 1: Siswa menekan tombol mulai -> aktifkan audio, fullscreen, dan kamera
+    // =========================================================================
+    // 4. ALUR MASUK, UJIAN, KELUAR & RESET
+    // =========================================================================
     async function initEntryScanner() {
       unlockAudioContext();
       await requestFullscreenSafe();
@@ -673,6 +747,8 @@
       startCameraScan(document.getElementById("videoStart"), (rawText) => {
         const validUrl = parseEntryBarcode(rawText);
         if (validUrl) {
+          statusEl.style.color = "#4ade80";
+          statusEl.textContent = "Barcode valid! Membuka halaman ujian...";
           stopCameraScan();
           enterExamRoom(validUrl);
         } else {
@@ -682,12 +758,19 @@
       });
     }
 
-    // Langkah 2: Masuk ruang ujian Moodle dalam mode terkunci
     async function enterExamRoom(url) {
       await requestFullscreenSafe();
       currentExamUrl = url;
       examActive = true;
       violationActive = false;
+      navigatingDirect = false;
+
+      // Simpan status aktif untuk mendeteksi tutup paksa browser
+      localStorage.setItem(STORAGE_KEY_STATE, "ACTIVE");
+      localStorage.removeItem(STORAGE_KEY_REASON);
+
+      // Jebak tombol Back browser
+      lockBrowserBackHistory();
 
       baselineWidth = window.innerWidth;
       baselineHeight = window.innerHeight;
@@ -696,45 +779,43 @@
       document.getElementById("screenExam").style.display = "flex";
 
       const container = document.getElementById("iframeContainer");
-      container.innerHTML = `<iframe id="examFrame" src="${url}" allow="camera; microphone; fullscreen"></iframe>`;
+      const oldFrame = document.getElementById("examFrame");
+      if (oldFrame) oldFrame.remove();
+
+      const iframe = document.createElement("iframe");
+      iframe.id = "examFrame";
+      iframe.src = url;
+      iframe.allow = "camera; microphone; fullscreen";
+      container.appendChild(iframe);
     }
 
-    // =========================================================================
-    // 4. KONTROL NAVIGASI (BACK, RELOAD, KELUAR NORMAL)
-    // =========================================================================
+    function launchDirectMoodle() {
+      if (!currentExamUrl) return;
+      navigatingDirect = true;
+      localStorage.setItem(STORAGE_KEY_STATE, "DIRECT_MOODLE");
+      window.location.href = currentExamUrl;
+    }
+
     function goIframeBack() {
       const frame = document.getElementById("examFrame");
       if (!frame) return;
-      try {
-        frame.contentWindow.history.back();
-      } catch (e) {
-        frame.src = currentExamUrl;
-      }
+      try { frame.contentWindow.history.back(); } catch (e) { frame.src = currentExamUrl; }
     }
 
-    function openReloadModal() {
-      document.getElementById("overlayReload").style.display = "flex";
-    }
-
-    function closeReloadModal() {
-      document.getElementById("overlayReload").style.display = "none";
-    }
-
+    function openReloadModal() { document.getElementById("overlayReload").style.display = "flex"; }
+    function closeReloadModal() { document.getElementById("overlayReload").style.display = "none"; }
     function confirmReload() {
       closeReloadModal();
       const frame = document.getElementById("examFrame");
-      if (frame) {
-        frame.src = frame.src;
-      }
+      if (frame) frame.src = currentExamUrl;
     }
 
-    // Membuka Scanner Pengawas (Mode 'EXIT' atau 'RESET')
     function openSupervisorScanner(mode) {
+      unlockAudioContext();
       supervisorMode = mode;
       const overlay = document.getElementById("overlaySupervisorScan");
       const title = document.getElementById("supScanTitle");
       const hint = document.getElementById("supScanHint");
-
       overlay.style.display = "flex";
 
       if (mode === "EXIT") {
@@ -748,20 +829,13 @@
       }
 
       startCameraScan(document.getElementById("videoSupervisor"), (rawText) => {
-        if (supervisorMode === "EXIT") {
-          if (verifyExitBarcode(rawText)) {
-            executeLegitimateExit();
-          } else {
-            hint.style.color = "#f87171";
-            hint.textContent = "Salah! Wajib gunakan Barcode Keluar Normal (EXAMEXIT).";
-          }
-        } else if (supervisorMode === "RESET") {
-          if (verifyResetBarcode(rawText)) {
-            executeViolationReset();
-          } else {
-            hint.style.color = "#f87171";
-            hint.textContent = "Salah! Wajib gunakan Barcode Reset Alarm (EXAMRESET).";
-          }
+        if (supervisorMode === "EXIT" && verifyExitBarcode(rawText)) {
+          executeLegitimateExit();
+        } else if (supervisorMode === "RESET" && verifyResetBarcode(rawText)) {
+          executeViolationReset();
+        } else {
+          hint.style.color = "#f87171";
+          hint.textContent = "Barcode salah! Gunakan barcode pengawas yang sesuai.";
         }
       });
     }
@@ -772,88 +846,121 @@
       document.getElementById("overlaySupervisorScan").style.display = "none";
     }
 
-    // Keluar Normal -> Hancurkan sesi iframe, lepas fullscreen, reset ke halaman awal
     async function executeLegitimateExit() {
       examActive = false;
       violationActive = false;
+      localStorage.removeItem(STORAGE_KEY_STATE);
+      localStorage.removeItem(STORAGE_KEY_REASON);
       closeSupervisorScanner();
-      destroyExamSession();
-      await exitFullscreenSafe();
-      resetToInitialScreen();
-    }
 
-    // Reset Alarm Pelanggaran -> Matikan sirene, kembali ke layar scanner awal
-    async function executeViolationReset() {
-      examActive = false;
-      violationActive = false;
-      stopSirenAlarm();
-      closeSupervisorScanner();
-      document.getElementById("overlayViolation").style.display = "none";
-      destroyExamSession();
-      await exitFullscreenSafe();
-      resetToInitialScreen();
-    }
+      const oldFrame = document.getElementById("examFrame");
+      if (oldFrame) oldFrame.remove();
 
-    function destroyExamSession() {
-      document.getElementById("iframeContainer").innerHTML = "";
-      try {
-        localStorage.clear();
-        sessionStorage.clear();
-      } catch (e) {}
-    }
+      if (document.fullscreenElement) {
+        try { await document.exitFullscreen(); } catch (e) {}
+      }
 
-    function resetToInitialScreen() {
       document.getElementById("screenExam").style.display = "none";
       document.getElementById("screenStart").style.display = "flex";
       document.getElementById("btnInitStart").style.display = "inline-block";
       document.getElementById("scannerBoxStart").style.display = "none";
     }
 
+    async function executeViolationReset() {
+      stopSirenAlarm();
+      document.getElementById("overlayViolation").style.display = "none";
+      await executeLegitimateExit();
+    }
+
     // =========================================================================
-    // 5. DETEKSI PELANGGARAN (PINDAH TAB, KELUAR FULLSCREEN, SPLIT-SCREEN)
+    // 5. PENGUNCIAN PELANGGARAN, ANTI-SCREENSHOT & ANTI-TUTUP PAKSA
     // =========================================================================
     function triggerViolation(reasonText) {
-      if (!examActive || violationActive) return;
+      if (navigatingDirect || violationActive) return;
+      if (!examActive && localStorage.getItem(STORAGE_KEY_STATE) !== "VIOLATION") return;
+
       violationActive = true;
+      localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+      localStorage.setItem(STORAGE_KEY_REASON, reasonText);
 
-      // 1. Hapus sesi iframe Moodle secara langsung
-      destroyExamSession();
+      const oldFrame = document.getElementById("examFrame");
+      if (oldFrame) oldFrame.remove();
 
-      // 2. Tutup modal lain & tampilkan layar merah penuh
       closeReloadModal();
       closeSupervisorScanner();
+
       document.getElementById("violationReason").innerHTML =
-        `${reasonText}<br><br>Sesi ujian telah dihentikan otomatis. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
+        `${reasonText}<br><br>Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
       document.getElementById("overlayViolation").style.display = "flex";
 
-      // 3. Bunyikan sirene alarm keras
       startSirenAlarm();
     }
 
-    // Deteksi pindah tab / tekan tombol Home / buka aplikasi lain
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && examActive && !violationActive) {
-        triggerViolation("Terdeteksi meninggalkan layar ujian atau membuka aplikasi lain.");
+    // Jebak tombol Back fisik / swipe back browser
+    function lockBrowserBackHistory() {
+      history.pushState(null, "", location.href);
+      window.addEventListener("popstate", () => {
+        if (examActive || violationActive) {
+          history.pushState(null, "", location.href);
+        }
+      });
+    }
+
+    // Cegah tutup paksa tab / browser
+    window.addEventListener("beforeunload", (e) => {
+      if ((examActive || violationActive) && !navigatingDirect) {
+        localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+        localStorage.setItem(STORAGE_KEY_REASON, "Percobaan menutup paksa tab atau aplikasi browser saat ujian.");
+        e.preventDefault();
+        e.returnValue = "Ujian sedang terkunci!";
       }
     });
 
-    // Deteksi kehilangan fokus jendela (floating window / tarik panel notifikasi)
+    window.addEventListener("pagehide", () => {
+      if ((examActive || violationActive) && !navigatingDirect) {
+        localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+        localStorage.setItem(STORAGE_KEY_REASON, "Aplikasi browser ditutup paksa saat sesi ujian aktif.");
+      }
+    });
+
+    // Perisai hitam instan saat screenshot / blur / pindah aplikasi
     window.addEventListener("blur", () => {
-      if (examActive && !violationActive) {
-        triggerViolation("Terdeteksi membuka jendela mengambang atau mengalihkan fokus layar.");
+      if (examActive && !navigatingDirect) {
+        document.getElementById("privacyShield").style.display = "flex";
+        triggerViolation("Terdeteksi meninggalkan layar ujian atau mengambil tangkapan layar.");
       }
     });
 
-    // Deteksi keluar dari mode Fullscreen
+    window.addEventListener("focus", () => {
+      document.getElementById("privacyShield").style.display = "none";
+      if (violationActive) startSirenAlarm();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && examActive && !navigatingDirect) {
+        document.getElementById("privacyShield").style.display = "flex";
+        triggerViolation("Terdeteksi membuka aplikasi lain atau berpindah tab.");
+      }
+    });
+
+    // Deteksi gesture screenshot 3 jari / interupsi sistem
+    document.addEventListener("touchcancel", () => {
+      if (examActive && !navigatingDirect) {
+        document.getElementById("privacyShield").style.display = "flex";
+        triggerViolation("Interupsi layar terdeteksi (percobaan screenshot atau gesture sistem).");
+      }
+    });
+
+    // Deteksi keluar Fullscreen
     document.addEventListener("fullscreenchange", () => {
-      if (!document.fullscreenElement && examActive && !violationActive) {
+      if (!document.fullscreenElement && examActive && !violationActive && !navigatingDirect) {
         triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen).");
       }
     });
 
-    // Deteksi Split-Screen (penyusutan ukuran layar drastis)
+    // Deteksi Split-Screen
     window.addEventListener("resize", () => {
-      if (!examActive || violationActive) return;
+      if (!examActive || violationActive || navigatingDirect) return;
       const wRatio = window.innerWidth / baselineWidth;
       const hRatio = window.innerHeight / baselineHeight;
       if (wRatio < 0.78 || hRatio < 0.72) {
@@ -861,51 +968,70 @@
       }
     });
 
-    // Blokir klik kanan, copy-paste, dan shortcut developer tools
+    // Blokir tombol screenshot, volume turun/mute, dan copy-paste
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (e.key === "PrintScreen" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["s", "3", "4", "5"].includes(k))) {
+        e.preventDefault();
+        document.getElementById("privacyShield").style.display = "flex";
+        navigator.clipboard?.writeText("").catch(() => {});
+        triggerViolation("Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.");
+      }
+      if (e.key === "AudioVolumeDown" || e.key === "AudioVolumeMute") {
+        e.preventDefault();
+        if (keepAliveAudio) { keepAliveAudio.volume = 1.0; keepAliveAudio.muted = false; }
+      }
+      if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "u", "s", "p", "r"].includes(k)) e.preventDefault();
+      if (e.key === "F12" || e.key === "F5") e.preventDefault();
+    });
+
     document.addEventListener("contextmenu", e => e.preventDefault());
     document.addEventListener("copy", e => e.preventDefault());
     document.addEventListener("cut", e => e.preventDefault());
     document.addEventListener("paste", e => e.preventDefault());
-    document.addEventListener("keydown", e => {
-      if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "u", "s", "p", "r"].includes(e.key.toLowerCase())) {
-        e.preventDefault();
+
+    // =========================================================================
+    // 6. PEMULIHAN STATUS JIKA BROWSER DITUTUP PAKSA & INDIKATOR BILAH ATAS
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.location.protocol === "file:") {
+        document.getElementById("httpsWarning").style.display = "block";
       }
-      if (e.key === "F12" || e.key === "F5") e.preventDefault();
+
+      // Cek apakah siswa sebelumnya menutup paksa browser saat ujian aktif
+      const savedState = localStorage.getItem(STORAGE_KEY_STATE);
+      if (savedState === "ACTIVE" || savedState === "VIOLATION") {
+        const reason = localStorage.getItem(STORAGE_KEY_REASON)
+          || "Aplikasi browser ditutup paksa saat sesi ujian berlangsung.";
+        document.getElementById("screenStart").style.display = "none";
+        lockBrowserBackHistory();
+        triggerViolation(reason);
+      }
     });
 
-    // =========================================================================
-    // 6. INDIKATOR JAM, BATERAI & KONEKSI INTERNET REAL-TIME
-    // =========================================================================
-    function updateStatusIndicators() {
+    setInterval(() => {
       const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      document.getElementById("elClock").textContent = `${hh}:${mm}`;
+      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      document.getElementById("elClock").textContent = timeStr;
+      document.getElementById("antiPhotoWatermark").textContent = `SMKN 1 SAMPIT • ${timeStr} • LOCKED`;
 
       const netEl = document.getElementById("elNetwork");
-      if (navigator.onLine) {
-        netEl.textContent = "ONLINE";
-        netEl.style.color = "#4ade80";
-      } else {
-        netEl.textContent = "OFFLINE";
-        netEl.style.color = "#f87171";
+      netEl.textContent = navigator.onLine ? "ONLINE" : "OFFLINE";
+      netEl.style.color = navigator.onLine ? "#4ade80" : "#f87171";
+
+      // Paksa audio tetap aktif & tidak ter-mute
+      if ((examActive || violationActive) && keepAliveAudio) {
+        keepAliveAudio.volume = 1.0;
+        keepAliveAudio.muted = false;
       }
-    }
+    }, 300);
 
     if ("getBattery" in navigator) {
-      navigator.getBattery().then(battery => {
-        const updateBat = () => {
-          document.getElementById("elBattery").textContent = `BAT: ${Math.round(battery.level * 100)}%`;
-        };
-        updateBat();
-        battery.addEventListener("levelchange", updateBat);
+      navigator.getBattery().then(b => {
+        const fn = () => { document.getElementById("elBattery").textContent = `BAT: ${Math.round(b.level * 100)}%`; };
+        fn(); b.addEventListener("levelchange", fn);
       });
-    } else {
-      document.getElementById("elBattery").textContent = "WEB-MODE";
     }
-
-    setInterval(updateStatusIndicators, 1000);
-    updateStatusIndicators();
   </script>
 </body>
 </html>
