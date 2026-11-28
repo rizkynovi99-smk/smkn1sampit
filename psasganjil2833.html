@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ExamBrowser - SMKN 1 Sampit</title>
-  
+  <title>ExamBrowser Web v3.5 — SMKN 1 Sampit</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
@@ -46,8 +45,8 @@
       justify-content: center;
       text-align: center;
       padding: 24px;
-      font-weight: 700;
-      font-size: 1.1rem;
+      font-weight: 800;
+      font-size: 1.05rem;
     }
 
     #screenStart {
@@ -73,7 +72,7 @@
     }
 
     .brand-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 8px; }
-    .brand-sub { font-size: 0.92rem; color: var(--text-muted); max-width: 440px; margin-bottom: 14px; line-height: 1.5; }
+    .brand-sub { font-size: 0.92rem; color: var(--text-muted); max-width: 440px; margin-bottom: 18px; line-height: 1.5; }
 
     .device-tag {
       font-family: monospace;
@@ -319,50 +318,16 @@
       cursor: pointer;
     }
 
-    .as-shield {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 2147483647;
-    background: #000000;
-    color: #ffffff;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 24px;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-weight: 800;
-    font-size: 1.05rem;
-  }
-
-  .as-watermark {
-    position: fixed;
-    inset: 0;
-    z-index: 2147483640;
-    pointer-events: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: monospace;
-    font-size: 1rem;
-    font-weight: 700;
-    color: rgba(148, 163, 184, 0.08);
-    transform: rotate(-22deg);
-    text-align: center;
-    -webkit-user-select: none;
-    user-select: none;
-  }
     canvas { display: none; }
   </style>
 </head>
 <body>
 
-  
+  <div id="privacyShield">PELANGGARAN — TANGKAPAN LAYAR TERDETEKSI</div>
 
   <!-- 1. LAYAR AWAL & SCANNER MASUK -->
   <div id="screenStart">
-    <span class="ver-pill">Karya TIM IT SMKN 1 Sampit</span>
+    <span class="ver-pill">VERSI 3.5 • STANDALONE LOCAL LOCK</span>
     <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
       Pastikan layar penuh (tidak dalam mode Split-Screen / jendela mengambang), lalu pindai <b>Barcode Masuk Ujian</b> hari ini.
@@ -415,14 +380,6 @@
     </div>
   </div>
 
-  <div id="asShield" class="as-shield" aria-hidden="true">
-  PELANGGARAN — TANGKAPAN LAYAR TERDETEKSI
-</div>
-
-<div id="asWatermark" class="as-watermark" aria-hidden="true">
-  SMKN 1 SAMPIT • NO SCREENSHOT
-</div>
-  
   <!-- 3. MODAL KONFIRMASI RELOAD -->
   <div id="overlayReload" class="overlay">
     <div class="modal-card">
@@ -439,7 +396,7 @@
   <div id="overlayViolation" class="overlay">
     <div class="violation-title">PELANGGARAN TERDETEKSI!</div>
     <p class="violation-desc" id="violationReason">
-      Perangkat ini terkunci karena pelanggaran ujian.<br><br>
+      Sesi ujian terkunci karena pelanggaran terdeteksi.<br><br>
       Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.
     </p>
     <div class="violation-devid" id="violationDeviceId">ID Perangkat: -</div>
@@ -479,10 +436,8 @@
       const _P2 = _d([72,91,68,80,72,91,76,87,61,50,50]);
       const _P3 = _d([72,91,68,80,85,72,86,72,87,61,50,50]);
 
-      const STATE_KEY = "SMKN1SPT_EXAM_STATE_V34";
-      const REASON_KEY = "SMKN1SPT_EXAM_REASON_V34";
-      const COOKIE_KEY = "SMKN1SPT_LOCK_V34";
-      const CACHE_NAME = "smkn1spt-exam-vault-v34";
+      const STORAGE_KEY_STATE = "SMKN1SPT_EXAM_LOCK_STATE";
+      const STORAGE_KEY_REASON = "SMKN1SPT_EXAM_VIOLATION_REASON";
 
       let examActive = false;
       let violationActive = false;
@@ -490,6 +445,7 @@
       let currentExamUrl = "";
       let handshakeTimer = null;
       let deviceSignatureId = "";
+      let lastViolationAt = 0;
 
       let activeStream = null;
       let scanRafId = null;
@@ -501,7 +457,7 @@
       let keepAliveAudio = null;
 
       // =========================================================================
-      // 1. SIDIK JARI HARDWARE & PENYIMPANAN LOKAL MULTI-LAPIS (TANPA SERVER)
+      // 1. IDENTITAS PERANGKAT LOKAL & ANTI-SPLITSCREEN
       // =========================================================================
       async function computeHardwareFingerprint() {
         let gpuInfo = "NO_WEBGL";
@@ -510,9 +466,11 @@
           const gl = glCanvas.getContext("webgl") || glCanvas.getContext("experimental-webgl");
           if (gl) {
             const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-            gpuInfo = dbg
-              ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) + "|" + gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)
-              : gl.getParameter(gl.RENDERER);
+            if (dbg) {
+              gpuInfo = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) + "|" + gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+            } else {
+              gpuInfo = gl.getParameter(gl.RENDERER);
+            }
           }
         } catch (e) {}
 
@@ -545,131 +503,11 @@
         }
       }
 
-      function writeVault(stateVal, reasonVal) {
-        const scopedStateKey = `${STATE_KEY}_${deviceSignatureId || "DEFAULT"}`;
-        const scopedReasonKey = `${REASON_KEY}_${deviceSignatureId || "DEFAULT"}`;
-
-        try {
-          localStorage.setItem(STATE_KEY, stateVal);
-          localStorage.setItem(scopedStateKey, stateVal);
-          if (reasonVal) {
-            localStorage.setItem(REASON_KEY, reasonVal);
-            localStorage.setItem(scopedReasonKey, reasonVal);
-          }
-        } catch (e) {}
-
-        try {
-          sessionStorage.setItem(STATE_KEY, stateVal);
-          if (reasonVal) sessionStorage.setItem(REASON_KEY, reasonVal);
-        } catch (e) {}
-
-        try {
-          const pack = JSON.stringify({ s: stateVal, r: reasonVal || "", d: deviceSignatureId });
-          window.name = "SMKN1SPT_VAULT:" + encodeURIComponent(pack);
-        } catch (e) {}
-
-        try {
-          const encoded = encodeURIComponent(`${stateVal}|${deviceSignatureId}|${reasonVal || ""}`);
-          document.cookie = `${COOKIE_KEY}=${encoded}; path=/; max-age=86400; SameSite=Lax`;
-        } catch (e) {}
-
-        if ("caches" in window) {
-          caches.open(CACHE_NAME).then((cache) => {
-            const payload = JSON.stringify({ state: stateVal, reason: reasonVal || "", dev: deviceSignatureId });
-            cache.put("/__examsafe_lock_status__", new Response(payload, {
-              headers: { "Content-Type": "application/json" }
-            })).catch(() => {});
-          }).catch(() => {});
-        }
-      }
-
-      function clearVault() {
-        const scopedStateKey = `${STATE_KEY}_${deviceSignatureId || "DEFAULT"}`;
-        const scopedReasonKey = `${REASON_KEY}_${deviceSignatureId || "DEFAULT"}`;
-
-        try {
-          localStorage.removeItem(STATE_KEY);
-          localStorage.removeItem(REASON_KEY);
-          localStorage.removeItem(scopedStateKey);
-          localStorage.removeItem(scopedReasonKey);
-        } catch (e) {}
-
-        try {
-          sessionStorage.removeItem(STATE_KEY);
-          sessionStorage.removeItem(REASON_KEY);
-        } catch (e) {}
-
-        try {
-          if (typeof window.name === "string" && window.name.startsWith("SMKN1SPT_VAULT:")) {
-            window.name = "";
-          }
-        } catch (e) {}
-
-        try {
-          document.cookie = `${COOKIE_KEY}=; path=/; max-age=0; SameSite=Lax`;
-        } catch (e) {}
-
-        if ("caches" in window) {
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.delete("/__examsafe_lock_status__").catch(() => {});
-          }).catch(() => {});
-        }
-      }
-
-      async function readVault() {
-        const scopedStateKey = `${STATE_KEY}_${deviceSignatureId || "DEFAULT"}`;
-        const scopedReasonKey = `${REASON_KEY}_${deviceSignatureId || "DEFAULT"}`;
-
-        try {
-          const lsState = localStorage.getItem(scopedStateKey) || localStorage.getItem(STATE_KEY);
-          const lsReason = localStorage.getItem(scopedReasonKey) || localStorage.getItem(REASON_KEY);
-          if (lsState) return { state: lsState, reason: lsReason || "" };
-        } catch (e) {}
-
-        try {
-          const ssState = sessionStorage.getItem(STATE_KEY);
-          const ssReason = sessionStorage.getItem(REASON_KEY);
-          if (ssState) return { state: ssState, reason: ssReason || "" };
-        } catch (e) {}
-
-        try {
-          if (typeof window.name === "string" && window.name.startsWith("SMKN1SPT_VAULT:")) {
-            const parsed = JSON.parse(decodeURIComponent(window.name.slice("SMKN1SPT_VAULT:".length)));
-            if (parsed && parsed.s) return { state: parsed.s, reason: parsed.r || "" };
-          }
-        } catch (e) {}
-
-        try {
-          const match = document.cookie.match(new RegExp("(?:^|; )" + COOKIE_KEY + "=([^;]*)"));
-          if (match && match[1]) {
-            const parts = decodeURIComponent(match[1]).split("|");
-            if (parts[0]) return { state: parts[0], reason: parts.slice(2).join("|") || "" };
-          }
-        } catch (e) {}
-
-        if ("caches" in window) {
-          try {
-            const cache = await caches.open(CACHE_NAME);
-            const resp = await cache.match("/__examsafe_lock_status__");
-            if (resp) {
-              const data = await resp.json();
-              if (data && data.state) return { state: data.state, reason: data.reason || "" };
-            }
-          } catch (e) {}
-        }
-
-        return { state: null, reason: "" };
-      }
-
-      // =========================================================================
-      // 2. DETEKSI ANTI-SPLITSCREEN & ANTI-FLOATING WINDOW
-      // =========================================================================
       function isSplitOrFloatingWindow() {
         const sw = Math.min(window.screen.width, window.screen.height);
         const sh = Math.max(window.screen.width, window.screen.height);
         const ow = Math.min(window.outerWidth || window.innerWidth, window.outerHeight || window.innerHeight);
         const oh = Math.max(window.outerWidth || window.innerWidth, window.outerHeight || window.innerHeight);
-
         return (ow < sw * 0.88) || (oh < sh * 0.82);
       }
 
@@ -692,18 +530,19 @@
         }
       }
 
-
-      
-      
       // =========================================================================
-      // 3. PELINDUNG ANTI-DEVELOPER TOOLS
+      // 2. PELINDUNG ANTI-DEVELOPER TOOLS
       // =========================================================================
       function nukeDomAndLock(reasonText) {
         if (devtoolsTriggered) return;
         devtoolsTriggered = true;
         violationActive = true;
 
-        writeVault("VIOLATION", reasonText);
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+          localStorage.setItem(STORAGE_KEY_REASON, reasonText);
+        } catch (e) {}
+
         stopCameraScan();
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
 
@@ -755,7 +594,7 @@
       setInterval(runDevToolsGuard, 900);
 
       // =========================================================================
-      // 4. KRIPTOGRAFI AES-128-CBC & VALIDASI TANGGAL HARIAN
+      // 3. KRIPTOGRAFI AES-128-CBC & VALIDASI TANGGAL HARIAN
       // =========================================================================
       const AES128Decryptor = (() => {
         const INV_SBOX = new Uint8Array([
@@ -968,7 +807,7 @@
       }
 
       // =========================================================================
-      // 5. AUDIO ANTI-MUTE & PEMINDAI KAMERA
+      // 4. AUDIO ANTI-MUTE & PEMINDAI KAMERA
       // =========================================================================
       function initKeepAliveAudio() {
         if (keepAliveAudio) return;
@@ -1157,7 +996,7 @@
       }
 
       // =========================================================================
-      // 6. ALUR MASUK, UJIAN, KELUAR & RESET
+      // 5. ALUR MASUK, UJIAN, KELUAR & RESET
       // =========================================================================
       async function initEntryScanner() {
         if (!enforcePreExamWindowCheck()) return;
@@ -1197,7 +1036,11 @@
         examActive = true;
         violationActive = false;
 
-        writeVault("ACTIVE", "");
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, "ACTIVE");
+          localStorage.removeItem(STORAGE_KEY_REASON);
+        } catch (e) {}
+
         lockBrowserBackHistory();
 
         document.getElementById("screenStart").style.display = "none";
@@ -1260,7 +1103,10 @@
         examActive = false;
         violationActive = false;
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
-        clearVault();
+        try {
+          localStorage.removeItem(STORAGE_KEY_STATE);
+          localStorage.removeItem(STORAGE_KEY_REASON);
+        } catch (e) {}
         closeSupervisorScanner();
 
         const oldFrame = document.getElementById("examFrame");
@@ -1279,131 +1125,41 @@
 
       async function executeViolationReset() {
         stopSirenAlarm();
+        const shield = document.getElementById("privacyShield");
+        if (shield) shield.style.display = "none";
         document.getElementById("overlayViolation").style.display = "none";
         await executeLegitimateExit();
       }
 
-
-      function initAntiScreenshot() {
-    let locked = false;
-    let lastTrigger = 0;
-
-    function setShield(show) {
-      const el = document.getElementById("asShield");
-      if (el) el.style.display = show ? "flex" : "none";
-    }
-
-    function clearClipboard() {
-      try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          navigator.clipboard.writeText("").catch(function () {});
-        }
-      } catch (e) {}
-    }
-
-    function isScreenshotKey(e) {
-      const key = (e.key || "").toLowerCase();
-      const code = e.code || "";
-      const ctrlOrCmd = Boolean(e.ctrlKey || e.metaKey);
-
-      if (key === "printscreen" || code === "PrintScreen") return true;
-      if (ctrlOrCmd && e.shiftKey && ["s", "3", "4", "5"].includes(key)) return true;
-      if (e.metaKey && e.shiftKey && ["KeyS", "Digit3", "Digit4", "Digit5"].includes(code)) return true;
-      return false;
-    }
-
-    function onViolation(reason) {
-      const now = Date.now();
-      if (locked || (now - lastTrigger) < 1200) return;
-
-      locked = true;
-      lastTrigger = now;
-
-      setShield(true);
-      clearClipboard();
-
-      if (typeof window.onScreenshotViolation === "function") {
-        try {
-          window.onScreenshotViolation(reason);
-        } catch (e) {}
-      } else if (typeof window.triggerViolation === "function") {
-        try {
-          window.triggerViolation(reason);
-        } catch (e) {}
-      } else {
-        document.body.innerHTML =
-          '<div style="position:fixed;inset:0;background:#b91c1c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;z-index:2147483647;">' +
-          '<div style="font-size:1.7rem;font-weight:800;margin-bottom:12px;">PELANGGARAN TERDETEKSI!</div>' +
-          '<div style="max-width:440px;font-size:1rem;line-height:1.6;color:#fee2e2;">' + reason + "</div>" +
-          "</div>";
-      }
-
-      setTimeout(function () {
-        locked = false;
-      }, 1500);
-    }
-
-    window.addEventListener("keydown", function (e) {
-      if (isScreenshotKey(e)) {
-        e.preventDefault();
-        e.stopPropagation();
-        onViolation("Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.");
-      }
-    }, true);
-
-    window.addEventListener("keyup", function (e) {
-      if (isScreenshotKey(e)) {
-        e.preventDefault();
-        e.stopPropagation();
-        onViolation("Tombol tangkapan layar terdeteksi.");
-      }
-    }, true);
-
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden) {
-        onViolation("Layar disembunyikan atau berpindah aplikasi / overlay.");
-      }
-    });
-
-    window.addEventListener("blur", function () {
-      setTimeout(function () {
-        if (!document.hasFocus()) {
-          onViolation("Fokus layar hilang / upaya tangkapan layar terdeteksi.");
-        }
-      }, 90);
-    });
-
-    ["contextmenu", "copy", "cut", "dragstart"].forEach(function (evt) {
-      document.addEventListener(evt, function (e) {
-        e.preventDefault();
-      }, true);
-    });
-
-    setInterval(function () {
-      const wm = document.getElementById("asWatermark");
-      if (!wm) return;
-      const now = new Date();
-      const jam = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-      const devId = window.examDeviceId || "SMKN 1 SAMPIT";
-      wm.textContent = devId + " • " + jam + " • NO SCREENSHOT";
-    }, 1000);
-      
       // =========================================================================
-      // 7. PENGUNCIAN PELANGGARAN & LISTENER REAL-TIME
+      // 6. PENGUNCIAN PELANGGARAN & SCREENSHOT LANGSUNG PELANGGARAN
       // =========================================================================
       function isInteractingWithExamFrame() {
         const frame = document.getElementById("examFrame");
         return frame && document.activeElement === frame;
       }
 
-      function triggerViolation(reasonText) {
-        if (violationActive) return;
+      function clearClipboardSafely() {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText("").catch(function () {});
+          }
+        } catch (e) {}
+      }
 
+      function triggerViolation(reasonText) {
+        const now = Date.now();
+        if (violationActive && (now - lastViolationAt) < 1200) return;
+
+        lastViolationAt = now;
         violationActive = true;
         examActive = false;
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
 
-        writeVault("VIOLATION", reasonText);
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+          localStorage.setItem(STORAGE_KEY_REASON, reasonText);
+        } catch (e) {}
 
         const oldFrame = document.getElementById("examFrame");
         if (oldFrame) oldFrame.remove();
@@ -1415,11 +1171,29 @@
         if (startEl) startEl.style.display = "none";
 
         document.getElementById("violationReason").innerHTML =
-          `${reasonText}<br><br>Sesi ujian telah dikunci. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
+          `${reasonText}<br><br>Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
         document.getElementById("violationDeviceId").textContent = `ID Perangkat: ${deviceSignatureId}`;
         document.getElementById("overlayViolation").style.display = "flex";
 
         startSirenAlarm();
+      }
+
+      function triggerScreenshotViolation(reasonText) {
+        if (!examActive || violationActive) return;
+        const shield = document.getElementById("privacyShield");
+        if (shield) shield.style.display = "flex";
+        clearClipboardSafely();
+        triggerViolation(reasonText || "Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.");
+      }
+
+      function isScreenshotShortcut(e) {
+        const key = (e.key || "").toLowerCase();
+        const code = e.code || "";
+        const ctrlOrCmd = Boolean(e.ctrlKey || e.metaKey);
+        if (key === "printscreen" || code === "PrintScreen") return true;
+        if (ctrlOrCmd && e.shiftKey && ["s", "3", "4", "5"].includes(key)) return true;
+        if (e.metaKey && e.shiftKey && ["KeyS", "Digit3", "Digit4", "Digit5"].includes(code)) return true;
+        return false;
       }
 
       function lockBrowserBackHistory() {
@@ -1431,7 +1205,11 @@
 
       window.addEventListener("beforeunload", (e) => {
         if (examActive || violationActive) {
-          writeVault("VIOLATION", "Percobaan menutup paksa tab atau aplikasi browser saat ujian.");
+          const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
+          try {
+            localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+            localStorage.setItem(STORAGE_KEY_REASON, msg);
+          } catch (err) {}
           e.preventDefault();
           e.returnValue = "Ujian sedang terkunci!";
         }
@@ -1439,7 +1217,11 @@
 
       window.addEventListener("pagehide", () => {
         if (examActive || violationActive) {
-          writeVault("VIOLATION", "Aplikasi browser ditutup paksa saat sesi ujian aktif.");
+          const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
+          try {
+            localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+            localStorage.setItem(STORAGE_KEY_REASON, msg);
+          } catch (err) {}
         }
       });
 
@@ -1447,23 +1229,19 @@
         if (!examActive || violationActive) return;
         setTimeout(() => {
           if (isInteractingWithExamFrame()) return;
-          const shield = document.getElementById("privacyShield");
-          if (shield) shield.style.display = "flex";
-          triggerViolation("Terdeteksi meninggalkan layar ujian atau mengambil tangkapan layar.");
+          triggerScreenshotViolation("Terdeteksi meninggalkan layar ujian atau mengambil tangkapan layar.");
         }, 80);
       });
 
       window.addEventListener("focus", () => {
         const shield = document.getElementById("privacyShield");
-        if (shield) shield.style.display = "none";
+        if (shield && !violationActive) shield.style.display = "none";
         if (violationActive) startSirenAlarm();
       });
 
       document.addEventListener("visibilitychange", () => {
         if (document.hidden && examActive) {
-          const shield = document.getElementById("privacyShield");
-          if (shield) shield.style.display = "flex";
-          triggerViolation("Terdeteksi membuka aplikasi lain, pindah tab, atau mengambil tangkapan layar.");
+          triggerScreenshotViolation("Terdeteksi membuka aplikasi lain, pindah tab, atau mengambil tangkapan layar.");
         }
       });
 
@@ -1484,7 +1262,7 @@
       });
 
       window.addEventListener("keydown", (e) => {
-        const k = e.key.toLowerCase();
+        const k = (e.key || "").toLowerCase();
         const isDevShortcut =
           e.key === "F12" ||
           ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c", "k"].includes(k)) ||
@@ -1498,12 +1276,11 @@
           return;
         }
 
-        if (e.key === "PrintScreen" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["s", "3", "4", "5"].includes(k))) {
+        if (isScreenshotShortcut(e)) {
           e.preventDefault();
-          const shield = document.getElementById("privacyShield");
-          if (shield) shield.style.display = "flex";
-          navigator.clipboard?.writeText("").catch(() => {});
-          triggerViolation("Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.");
+          e.stopPropagation();
+          triggerScreenshotViolation("Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.");
+          return;
         }
 
         if (e.key === "AudioVolumeDown" || e.key === "AudioVolumeMute") {
@@ -1515,10 +1292,17 @@
         if (e.key === "F5") e.preventDefault();
       }, true);
 
-      document.addEventListener("contextmenu", (e) => e.preventDefault(), true);
-      document.addEventListener("copy", (e) => e.preventDefault(), true);
-      document.addEventListener("cut", (e) => e.preventDefault(), true);
-      document.addEventListener("paste", (e) => e.preventDefault(), true);
+      window.addEventListener("keyup", (e) => {
+        if (isScreenshotShortcut(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerScreenshotViolation("Tombol tangkapan layar terdeteksi saat sesi ujian berlangsung.");
+        }
+      }, true);
+
+      ["contextmenu", "copy", "cut", "paste", "dragstart"].forEach((evt) => {
+        document.addEventListener(evt, (e) => e.preventDefault(), true);
+      });
 
       function bindUIEvents() {
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
@@ -1544,9 +1328,12 @@
         const tagEl = document.getElementById("elDeviceTag");
         if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
 
-        const vault = await readVault();
-        if (vault.state === "ACTIVE" || vault.state === "VIOLATION") {
-          const reason = vault.reason || "Aplikasi browser ditutup paksa saat sesi ujian berlangsung.";
+        let savedState = null;
+        try { savedState = localStorage.getItem(STORAGE_KEY_STATE); } catch (e) {}
+
+        if (savedState === "ACTIVE" || savedState === "VIOLATION") {
+          let reason = "Aplikasi browser ditutup paksa saat sesi ujian berlangsung.";
+          try { reason = localStorage.getItem(STORAGE_KEY_REASON) || reason; } catch (e) {}
           lockBrowserBackHistory();
           triggerViolation(reason);
         }
