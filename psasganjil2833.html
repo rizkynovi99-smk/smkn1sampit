@@ -779,7 +779,9 @@
 
       const iframe = document.createElement("iframe");
       iframe.id = "examFrame";
-      iframe.src = url;
+      
+const sep = url.includes("?") ? "&" : "?";
+iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
       iframe.allow = "camera; microphone; fullscreen";
       container.appendChild(iframe);
     }
