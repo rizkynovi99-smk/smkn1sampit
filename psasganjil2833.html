@@ -131,6 +131,7 @@
       color: #38bdf8;
       font-weight: 600;
       width: 100%;
+      line-height: 1.4;
     }
 
     /* LAYAR 2: RUANG UJIAN TERKUNCI */
@@ -197,7 +198,6 @@
       z-index: 2;
     }
 
-    /* Watermark tipis anti-foto layar */
     #antiPhotoWatermark {
       position: absolute;
       inset: 0;
@@ -226,7 +226,6 @@
       color: #0f172a;
     }
 
-    /* OVERLAY & MODAL */
     .overlay {
       display: none;
       position: fixed;
@@ -264,7 +263,6 @@
       cursor: pointer;
     }
 
-    /* LAYAR MERAH PELANGGARAN */
     #overlayViolation {
       background: var(--danger);
       z-index: 9995;
@@ -288,18 +286,17 @@
 </head>
 <body>
 
-  <!-- PERISAI HITAM ANTI-SCREENSHOT -->
   <div id="privacyShield">LAYAR TERKUNCI — TANGKAPAN LAYAR DIBLOKIR</div>
 
   <!-- 1. LAYAR AWAL & SCANNER MASUK -->
   <div id="screenStart">
     <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
-      Tekan tombol di bawah untuk mengunci layar penuh dan memindai <b>Barcode Masuk Ujian</b> harian.
+      Tekan tombol di bawah untuk mengunci layar penuh dan memindai <b>Barcode Masuk Ujian</b> sesuai tanggal hari ini.
     </p>
 
     <div id="httpsWarning">
-      <b>Peringatan Protokol:</b> Halaman ini dibuka lewat <code>file://</code>. Browser memblokir kamera pada alamat lokal. Unggah file ini ke GitHub Pages (<code>https://</code>) agar pemindai barcode aktif.
+      <b>Peringatan Protokol:</b> Halaman ini dibuka lewat <code>file://</code>. Unggah file ini ke GitHub Pages (<code>https://</code>) agar pemindai kamera aktif.
     </div>
 
     <button id="btnInitStart" class="btn-primary" onclick="initEntryScanner()">
@@ -381,7 +378,7 @@
 
   <script>
     // =========================================================================
-    // 1. KRIPTOGRAFI AES-128-CBC (IDENTIK DENGAN GENERATOR QR)
+    // 1. KRIPTOGRAFI AES-128-CBC & VALIDASI TANGGAL HARIAN
     // =========================================================================
     const SECRET_KEY_STR = "SMKN1SPT_PSAS26!";
     const ALLOWED_HOST = "psassmkn1spt.edukati.com";
@@ -524,39 +521,104 @@
       };
     })();
 
+    function getLocalTodayString() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatIndoDate(yyyyMmDd) {
+      const p = yyyyMmDd.split("-");
+      return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : yyyyMmDd;
+    }
+
+    function checkBarcodeDate(activeDate) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(activeDate)) {
+        return { valid: false, reason: "Format tanggal barcode tidak valid." };
+      }
+      const today = getLocalTodayString();
+      if (today > activeDate) {
+        return {
+          valid: false,
+          reason: `BARCODE EXPIRED! Berlaku hanya pada tanggal ${formatIndoDate(activeDate)}.`
+        };
+      }
+      if (today < activeDate) {
+        return {
+          valid: false,
+          reason: `BARCODE BELUM AKTIF! Baru dapat digunakan pada tanggal ${formatIndoDate(activeDate)}.`
+        };
+      }
+      return { valid: true };
+    }
+
+    // Format plaintext: ENTRY|YYYY-MM-DD|TOKEN|URL
     function parseEntryBarcode(raw) {
       const clean = raw.trim();
-      if (!clean.startsWith("EXAMSAFE://")) return null;
+      if (!clean.startsWith("EXAMSAFE://")) {
+        return { valid: false, reason: "Barcode ditolak! Gunakan Barcode Masuk Ujian resmi." };
+      }
       const plain = AES128Decryptor.decryptFromBase64(clean.slice(11), SECRET_KEY_STR);
-      if (!plain) return null;
+      if (!plain) {
+        return { valid: false, reason: "Kunci enkripsi barcode tidak cocok." };
+      }
 
-      const firstPipe = plain.indexOf("|");
-      const secondPipe = plain.indexOf("|", firstPipe + 1);
-      if (firstPipe === -1 || secondPipe === -1) return null;
+      const p1 = plain.indexOf("|");
+      const p2 = plain.indexOf("|", p1 + 1);
+      const p3 = plain.indexOf("|", p2 + 1);
+      if (p1 === -1 || p2 === -1 || p3 === -1) {
+        return { valid: false, reason: "Struktur barcode tidak dikenali." };
+      }
 
-      const tag = plain.slice(0, firstPipe);
-      const urlStr = plain.slice(secondPipe + 1).trim();
-      if (tag !== "ENTRY") return null;
+      const tag = plain.slice(0, p1);
+      const activeDate = plain.slice(p1 + 1, p2);
+      const urlStr = plain.slice(p3 + 1).trim();
+
+      if (tag !== "ENTRY") {
+        return { valid: false, reason: "Bukan Barcode Masuk Ujian." };
+      }
+
+      const dateCheck = checkBarcodeDate(activeDate);
+      if (!dateCheck.valid) return dateCheck;
 
       try {
         const u = new URL(urlStr);
-        if (u.protocol === "https:" && u.hostname === ALLOWED_HOST) return u.href;
+        if (u.protocol === "https:" && u.hostname === ALLOWED_HOST) {
+          return { valid: true, url: u.href };
+        }
       } catch (e) {}
-      return null;
+      return { valid: false, reason: "Domain tujuan ujian tidak diizinkan." };
     }
 
+    // Format plaintext: EXIT|SMKN1SPT|YYYY-MM-DD|TOKEN|NORMAL
     function verifyExitBarcode(raw) {
       const clean = raw.trim();
-      if (!clean.startsWith("EXAMEXIT://")) return false;
+      if (!clean.startsWith("EXAMEXIT://")) {
+        return { valid: false, reason: "Wajib gunakan Barcode Keluar Normal (EXAMEXIT)." };
+      }
       const plain = AES128Decryptor.decryptFromBase64(clean.slice(11), SECRET_KEY_STR);
-      return plain !== null && plain.startsWith("EXIT|SMKN1SPT|");
+      if (!plain) return { valid: false, reason: "Enkripsi barcode tidak valid." };
+
+      const parts = plain.split("|");
+      if (parts.length < 5 || parts[0] !== "EXIT" || parts[1] !== "SMKN1SPT") {
+        return { valid: false, reason: "Barcode Keluar tidak sah." };
+      }
+      return checkBarcodeDate(parts[2]);
     }
 
+    // Format plaintext: RESET|SMKN1SPT|YYYY-MM-DD|TOKEN|ALARM
     function verifyResetBarcode(raw) {
       const clean = raw.trim();
-      if (!clean.startsWith("EXAMRESET://")) return false;
+      if (!clean.startsWith("EXAMRESET://")) {
+        return { valid: false, reason: "Wajib gunakan Barcode Reset Alarm (EXAMRESET)." };
+      }
       const plain = AES128Decryptor.decryptFromBase64(clean.slice(12), SECRET_KEY_STR);
-      return plain !== null && plain.startsWith("RESET|SMKN1SPT|");
+      if (!plain) return { valid: false, reason: "Enkripsi barcode tidak valid." };
+
+      const parts = plain.split("|");
+      if (parts.length < 5 || parts[0] !== "RESET" || parts[1] !== "SMKN1SPT") {
+        return { valid: false, reason: "Barcode Reset tidak sah." };
+      }
+      return checkBarcodeDate(parts[2]);
     }
 
     // =========================================================================
@@ -739,18 +801,19 @@
       document.getElementById("btnInitStart").style.display = "none";
       document.getElementById("scannerBoxStart").style.display = "flex";
       const statusEl = document.getElementById("statusStart");
+      statusEl.style.color = "#38bdf8";
       statusEl.textContent = "Arahkan kamera ke Barcode Masuk (EXAMSAFE)...";
 
       startCameraScan(document.getElementById("videoStart"), (rawText) => {
-        const validUrl = parseEntryBarcode(rawText);
-        if (validUrl) {
+        const res = parseEntryBarcode(rawText);
+        if (res.valid) {
           statusEl.style.color = "#4ade80";
           statusEl.textContent = "Barcode valid! Membuka halaman ujian...";
           stopCameraScan();
-          enterExamRoom(validUrl);
+          enterExamRoom(res.url);
         } else {
           statusEl.style.color = "#f87171";
-          statusEl.textContent = "Barcode ditolak! Gunakan Barcode Masuk Ujian resmi.";
+          statusEl.textContent = res.reason;
         }
       });
     }
@@ -777,11 +840,10 @@
       const oldFrame = document.getElementById("examFrame");
       if (oldFrame) oldFrame.remove();
 
+      const sep = url.includes("?") ? "&" : "?";
       const iframe = document.createElement("iframe");
       iframe.id = "examFrame";
-      
-const sep = url.includes("?") ? "&" : "?";
-iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
+      iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
       iframe.allow = "camera; microphone; fullscreen";
       container.appendChild(iframe);
     }
@@ -817,20 +879,31 @@ iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
 
       if (mode === "EXIT") {
         title.textContent = "Scan Barcode Keluar Normal";
-        hint.textContent = "Gunakan Barcode Keluar (EXAMEXIT) dari pengawas";
+        hint.style.color = "#cbd5e1";
+        hint.textContent = "Gunakan Barcode Keluar (EXAMEXIT) hari ini dari pengawas";
       } else {
         title.textContent = "Scan Barcode Reset Pelanggaran";
-        hint.textContent = "Gunakan Barcode Reset Alarm (EXAMRESET) dari pengawas";
+        hint.style.color = "#cbd5e1";
+        hint.textContent = "Gunakan Barcode Reset Alarm (EXAMRESET) hari ini dari pengawas";
       }
 
       startCameraScan(document.getElementById("videoSupervisor"), (rawText) => {
-        if (supervisorMode === "EXIT" && verifyExitBarcode(rawText)) {
-          executeLegitimateExit();
-        } else if (supervisorMode === "RESET" && verifyResetBarcode(rawText)) {
-          executeViolationReset();
-        } else {
-          hint.style.color = "#f87171";
-          hint.textContent = "Barcode salah! Gunakan barcode pengawas yang sesuai.";
+        if (supervisorMode === "EXIT") {
+          const res = verifyExitBarcode(rawText);
+          if (res.valid) {
+            executeLegitimateExit();
+          } else {
+            hint.style.color = "#f87171";
+            hint.textContent = res.reason;
+          }
+        } else if (supervisorMode === "RESET") {
+          const res = verifyResetBarcode(rawText);
+          if (res.valid) {
+            executeViolationReset();
+          } else {
+            hint.style.color = "#f87171";
+            hint.textContent = res.reason;
+          }
         }
       });
     }
@@ -921,7 +994,6 @@ iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
       }
     });
 
-    // Perbaikan: Abaikan blur jika fokus berpindah ke kolom input di dalam iframe Moodle
     window.addEventListener("blur", () => {
       if (!examActive || navigatingDirect || violationActive) return;
       setTimeout(() => {
@@ -936,7 +1008,6 @@ iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
       if (violationActive) startSirenAlarm();
     });
 
-    // Deteksi pindah tab / aplikasi / tombol Home / screenshot sistem yang menyembunyikan halaman
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && examActive && !navigatingDirect) {
         document.getElementById("privacyShield").style.display = "flex";
@@ -944,32 +1015,27 @@ iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
       }
     });
 
-    // Deteksi keluar Fullscreen
     document.addEventListener("fullscreenchange", () => {
       if (!document.fullscreenElement && examActive && !violationActive && !navigatingDirect) {
         triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen).");
       }
     });
 
-    // Perbaikan: Bedakan kemunculan keyboard HP saat mengetik login dengan mode Split-Screen
     window.addEventListener("resize", () => {
       if (!examActive || violationActive || navigatingDirect) return;
       const wRatio = window.innerWidth / baselineWidth;
       const hRatio = window.innerHeight / baselineHeight;
 
-      // Split-screen menyamping (lebar menyusut drastis)
       if (wRatio < 0.85) {
         triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen).");
         return;
       }
 
-      // Tinggi menyusut: abaikan jika siswa sedang mengetik di dalam iframe Moodle (keyboard muncul)
       if (hRatio < 0.55 && !isInteractingWithExamFrame()) {
         triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen).");
       }
     });
 
-    // Blokir tombol PrintScreen, shortcut screenshot, volume turun/mute, dan copy-paste
     window.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();
       if (e.key === "PrintScreen" || ((e.ctrlKey || e.metaKey) && e.shiftKey && ["s", "3", "4", "5"].includes(k))) {
