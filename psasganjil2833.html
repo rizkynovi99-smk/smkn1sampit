@@ -319,7 +319,43 @@
       cursor: pointer;
     }
 
+    .as-shield {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    background: #000000;
+    color: #ffffff;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-weight: 800;
+    font-size: 1.05rem;
+  }
+
+  .as-watermark {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483640;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    color: rgba(148, 163, 184, 0.08);
+    transform: rotate(-22deg);
+    text-align: center;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+    
     canvas { display: none; }
+    
   </style>
 </head>
 <body>
@@ -417,6 +453,14 @@
     <button id="btnCloseSupScan" class="btn-secondary" style="margin-top: 10px;">Kembali</button>
   </div>
 
+  <div id="asShield" class="as-shield" aria-hidden="true">
+  PELANGGARAN — TANGKAPAN LAYAR TERDETEKSI
+</div>
+
+<div id="asWatermark" class="as-watermark" aria-hidden="true">
+  SMKN 1 SAMPIT • NO SCREENSHOT
+</div>
+  
   <canvas id="qrCanvas"></canvas>
 
   <script>
@@ -1446,6 +1490,112 @@
           b.addEventListener("levelchange", fn);
         });
       }
+     (function () {
+  "use strict";
+
+  let locked = false;
+  let lastTrigger = 0;
+
+  function setShield(show) {
+    const el = document.getElementById("asShield");
+    if (el) el.style.display = show ? "flex" : "none";
+  }
+
+  function clearClipboard() {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText("").catch(function () {});
+      }
+    } catch (e) {}
+  }
+
+  function isScreenshotKey(e) {
+    const key = (e.key || "").toLowerCase();
+    const code = e.code || "";
+    const ctrlOrCmd = Boolean(e.ctrlKey || e.metaKey);
+
+    if (key === "printscreen" || code === "PrintScreen") return true;
+    if (ctrlOrCmd && e.shiftKey && ["s", "3", "4", "5"].includes(key)) return true;
+    if (e.metaKey && e.shiftKey && ["KeyS", "Digit3", "Digit4", "Digit5"].includes(code)) return true;
+    return false;
+  }
+
+  function onViolation(reason) {
+    const now = Date.now();
+    if (locked || (now - lastTrigger) < 1200) return;
+
+    locked = true;
+    lastTrigger = now;
+
+    setShield(true);
+    clearClipboard();
+
+    if (typeof window.onScreenshotViolation === "function") {
+      try {
+        window.onScreenshotViolation(reason);
+      } catch (e) {}
+    } else if (typeof window.triggerViolation === "function") {
+      try {
+        window.triggerViolation(reason);
+      } catch (e) {}
+    } else {
+      document.body.innerHTML =
+        '<div style="position:fixed;inset:0;background:#b91c1c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;z-index:2147483647;">' +
+        '<div style="font-size:1.7rem;font-weight:800;margin-bottom:12px;">PELANGGARAN TERDETEKSI!</div>' +
+        '<div style="max-width:440px;font-size:1rem;line-height:1.6;color:#fee2e2;">' + reason + "</div>" +
+        "</div>";
+    }
+
+    setTimeout(function () {
+      locked = false;
+    }, 1500);
+  }
+
+  window.addEventListener("keydown", function (e) {
+    if (isScreenshotKey(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      onViolation("Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.");
+    }
+  }, true);
+
+  window.addEventListener("keyup", function (e) {
+    if (isScreenshotKey(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      onViolation("Tombol tangkapan layar terdeteksi.");
+    }
+  }, true);
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      onViolation("Layar disembunyikan atau berpindah aplikasi / overlay.");
+    }
+  });
+
+  window.addEventListener("blur", function () {
+    setTimeout(function () {
+      if (!document.hasFocus()) {
+        onViolation("Fokus layar hilang / upaya tangkapan layar terdeteksi.");
+      }
+    }, 90);
+  });
+
+  ["contextmenu", "copy", "cut", "dragstart"].forEach(function (evt) {
+    document.addEventListener(evt, function (e) {
+      e.preventDefault();
+    }, true);
+  });
+
+  setInterval(function () {
+    const wm = document.getElementById("asWatermark");
+    if (!wm) return;
+    const now = new Date();
+    const jam = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    const devId = window.examDeviceId || "SMKN 1 SAMPIT";
+    wm.textContent = devId + " • " + jam + " • NO SCREENSHOT";
+  }, 1000);
+ 
     })();
   </script>
 </body>
