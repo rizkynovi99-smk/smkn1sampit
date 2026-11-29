@@ -25,6 +25,12 @@
       -webkit-touch-callout: none;
     }
 
+    input.nis-input {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+
     html, body {
       width: 100%;
       height: 100%;
@@ -56,13 +62,43 @@
     }
 
     .brand-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 8px; }
-    .brand-sub { font-size: 0.92rem; color: var(--text-muted); max-width: 440px; margin-bottom: 16px; line-height: 1.5; }
+    .brand-sub { font-size: 0.92rem; color: var(--text-muted); max-width: 440px; margin-bottom: 14px; line-height: 1.5; }
 
     .device-tag {
       font-family: monospace;
       font-size: 0.78rem;
       color: #64748b;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
+    }
+
+    .nis-box {
+      width: 100%;
+      max-width: 340px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    .nis-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+
+    .nis-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .nis-input:focus {
+      border-color: #38bdf8;
     }
 
     #splitScreenBlock {
@@ -276,6 +312,7 @@
       font-size: 0.85rem;
       color: #fecaca;
       margin-bottom: 22px;
+      line-height: 1.5;
     }
     .btn-white {
       background: #ffffff;
@@ -295,12 +332,17 @@
 
   <!-- 1. LAYAR AWAL & SCANNER MASUK -->
   <div id="screenStart">
-    <span class="ver-pill">APPS SCRIPT DEVICE LOCK • CROSS-BROWSER ID</span>
+    <span class="ver-pill">APPS SCRIPT LOCK • ID PERANGKAT &amp; NIS</span>
     <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
-      Pastikan layar penuh (tidak dalam mode Split-Screen / jendela mengambang), lalu pindai <b>Barcode Masuk Ujian</b> hari ini.
+      Masukkan <b>ID Peserta / NIS</b>, pastikan layar penuh (tanpa Split-Screen), lalu pindai <b>Barcode Masuk Ujian</b> hari ini.
     </p>
     <div class="device-tag" id="elDeviceTag">Memeriksa identitas perangkat...</div>
+
+    <div class="nis-box">
+      <label for="inputNis" class="nis-label">ID Peserta / NIS</label>
+      <input id="inputNis" class="nis-input" type="text" inputmode="text" autocomplete="off" placeholder="Contoh: 261045 atau NIS-001" />
+    </div>
 
     <div id="splitScreenBlock">
       <b>Mode Layar Terbatas Terdeteksi!</b><br>
@@ -363,10 +405,10 @@
   <div id="overlayViolation" class="overlay">
     <div class="violation-title">PELANGGARAN TERDETEKSI!</div>
     <p class="violation-desc" id="violationReason">
-      Perangkat ini terkunci karena pelanggaran ujian.<br><br>
+      Sesi ini terkunci karena pelanggaran ujian.<br><br>
       Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.
     </p>
-    <div class="violation-devid" id="violationDeviceId">ID Perangkat: -</div>
+    <div class="violation-devid" id="violationDeviceId">ID Perangkat: - | NIS: -</div>
     <button id="btnResetViolation" class="btn-white">
       Scan Barcode Reset Pengawas
     </button>
@@ -390,7 +432,7 @@
       "use strict";
 
       // GANTI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
-      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyx1AC7xdXZeqdnvZVqrhe2yvlJQinSdszuUpvSPrpvdl1gxAYVnCfcbCpJsW2Py6Pu/exec";
+      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwIA3g5uzxdudLAgNnlvW8KfdBXatNlhYV7ruAKgIjwn24UGvgXTB52SYdg3TfCnYaV0g/exec";
 
       try {
         if (document.currentScript) document.currentScript.remove();
@@ -408,6 +450,7 @@
 
       const STORAGE_KEY_STATE = "SMKN1SPT_EXAM_LOCK_STATE";
       const STORAGE_KEY_REASON = "SMKN1SPT_EXAM_VIOLATION_REASON";
+      const STORAGE_KEY_NIS = "SMKN1SPT_EXAM_STUDENT_NIS";
 
       let examActive = false;
       let violationActive = false;
@@ -415,6 +458,7 @@
       let currentExamUrl = "";
       let handshakeTimer = null;
       let deviceSignatureId = "";
+      let studentNisId = "";
       let lastViolationAt = 0;
 
       let activeStream = null;
@@ -426,41 +470,71 @@
       let sirenInterval = null;
       let keepAliveAudio = null;
 
+      function sanitizeCode(val) {
+        return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      }
+
+      function getCurrentNis() {
+        const inp = document.getElementById("inputNis");
+        const fromInput = inp ? sanitizeCode(inp.value) : "";
+        if (fromInput) {
+          studentNisId = fromInput;
+          try { localStorage.setItem(STORAGE_KEY_NIS, fromInput); } catch (e) {}
+          return fromInput;
+        }
+        return studentNisId;
+      }
+
+      function updateViolationIdentityLabel() {
+        const el = document.getElementById("violationDeviceId");
+        if (el) {
+          el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}`;
+        }
+      }
+
       // =========================================================================
-      // 1. IDENTITAS PERANGKAT LINTAS BROWSER & KONEKSI GOOGLE APPS SCRIPT
+      // 1. IDENTITAS PERANGKAT & KONEKSI GOOGLE APPS SCRIPT (DEV + NIS)
       // =========================================================================
-     
       async function computeCrossBrowserDeviceId() {
-  const sw = Math.min(window.screen.width, window.screen.height);
-  const sh = Math.max(window.screen.width, window.screen.height);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "WIB";
+        const urlDev = new URLSearchParams(window.location.search).get("dev");
+        if (urlDev && /^DEV-[A-Z0-9]{4,24}$/i.test(urlDev.trim())) {
+          return sanitizeCode(urlDev);
+        }
 
-  // Jika ada parameter ?dev=DEV-XXXX di URL, pakai ID tersebut agar identik lintas browser
-  const urlDev = new URLSearchParams(window.location.search).get("dev");
-  if (urlDev && /^DEV-[A-Z0-9]{4,24}$/i.test(urlDev.trim())) {
-    return urlDev.trim().toUpperCase();
-  }
+        const sw = Math.min(window.screen.width, window.screen.height);
+        const sh = Math.max(window.screen.width, window.screen.height);
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "WIB";
 
-  const rawSignals = [sw + "x" + sh, tz].join("::");
-  const msgBuf = new TextEncoder().encode(rawSignals);
-  const hashBuf = await crypto.subtle.digest("SHA-256", msgBuf);
-  const hex = Array.from(new Uint8Array(hashBuf))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-  return "DEV-" + hex.slice(0, 12).toUpperCase();
-}
+        const rawSignals = [sw + "x" + sh, tz].join("::");
+        const msgBuf = new TextEncoder().encode(rawSignals);
+        const hashBuf = await crypto.subtle.digest("SHA-256", msgBuf);
+        const hex = Array.from(new Uint8Array(hashBuf))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+        return "DEV-" + hex.slice(0, 12).toUpperCase();
+      }
 
       function hasAppsScriptEndpoint() {
         return typeof APPS_SCRIPT_WEB_APP_URL === "string" &&
           APPS_SCRIPT_WEB_APP_URL.startsWith("https://script.google.com/macros/s/");
       }
 
-      async function checkLockFromAppsScript() {
-        if (!hasAppsScriptEndpoint() || !deviceSignatureId) return null;
+      async function checkLockFromAppsScript(nisOverride) {
+        const nisVal = sanitizeCode(nisOverride || getCurrentNis());
+        if (!hasAppsScriptEndpoint() || (!deviceSignatureId && !nisVal)) return null;
+
         try {
           const sep = APPS_SCRIPT_WEB_APP_URL.includes("?") ? "&" : "?";
-          const url = `${APPS_SCRIPT_WEB_APP_URL}${sep}action=check&dev=${encodeURIComponent(deviceSignatureId)}&_t=${Date.now()}`;
-          const res = await fetch(url, { method: "GET", cache: "no-store" });
+          const query = new URLSearchParams({
+            action: "check",
+            dev: deviceSignatureId || "",
+            nis: nisVal || "",
+            _t: String(Date.now())
+          });
+          const res = await fetch(`${APPS_SCRIPT_WEB_APP_URL}${sep}${query.toString()}`, {
+            method: "GET",
+            cache: "no-store"
+          });
           if (!res.ok) return null;
           return await res.json();
         } catch (e) {
@@ -469,14 +543,17 @@
       }
 
       async function sendLockActionToAppsScript(action, reasonText) {
-        if (!hasAppsScriptEndpoint() || !deviceSignatureId) return null;
+        const nisVal = sanitizeCode(getCurrentNis());
+        if (!hasAppsScriptEndpoint() || (!deviceSignatureId && !nisVal)) return null;
+
         try {
           const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
             method: "POST",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
               action: action,
-              dev: deviceSignatureId,
+              dev: deviceSignatureId || "",
+              nis: nisVal || "",
               reason: reasonText || ""
             }),
             keepalive: true
@@ -525,6 +602,7 @@
         if (devtoolsTriggered) return;
         devtoolsTriggered = true;
         violationActive = true;
+        getCurrentNis();
 
         try {
           localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
@@ -543,7 +621,7 @@
               <div style="max-width:440px;font-size:1rem;line-height:1.6;color:#fee2e2;margin-bottom:16px;">
                 ${reasonText}<br><br>Tutup Developer Tools, muat ulang halaman, lalu minta pengawas memindai <b>Barcode Reset Alarm</b>.
               </div>
-              <div style="font-family:monospace;background:rgba(0,0,0,0.35);padding:6px 14px;border-radius:8px;font-size:0.85rem;">${deviceSignatureId}</div>
+              <div style="font-family:monospace;background:rgba(0,0,0,0.35);padding:6px 14px;border-radius:8px;font-size:0.85rem;">ID Perangkat: ${deviceSignatureId} | NIS: ${studentNisId || "-"}</div>
             </div>
           `;
         } catch (e) {}
@@ -990,20 +1068,27 @@
       async function initEntryScanner() {
         if (!enforcePreExamWindowCheck()) return;
 
+        const nisVal = getCurrentNis();
+        if (!nisVal) {
+          alert("Silakan isi ID Peserta / NIS terlebih dahulu sebelum memindai barcode ujian.");
+          document.getElementById("inputNis")?.focus();
+          return;
+        }
+
         unlockAudioContext();
         await requestFullscreenSafe();
 
         if (hasAppsScriptEndpoint()) {
           const startBtn = document.getElementById("btnInitStart");
           startBtn.disabled = true;
-          startBtn.textContent = "Memeriksa Status Perangkat...";
-          const checkRes = await checkLockFromAppsScript();
+          startBtn.textContent = "Memeriksa Status Perangkat & NIS...";
+          const checkRes = await checkLockFromAppsScript(nisVal);
           startBtn.disabled = false;
           startBtn.textContent = "Mulai & Scan Barcode Ujian";
 
           if (checkRes && checkRes.locked) {
             triggerViolation(
-              checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya.",
+              checkRes.reason || "Perangkat atau ID Peserta/NIS ini terkunci akibat pelanggaran sebelumnya.",
               false
             );
             return;
@@ -1014,7 +1099,7 @@
         document.getElementById("scannerBoxStart").style.display = "flex";
         const statusEl = document.getElementById("statusStart");
         statusEl.style.color = "#38bdf8";
-        statusEl.textContent = "Arahkan kamera ke Barcode Masuk Ujian...";
+        statusEl.textContent = `NIS ${nisVal} siap • Arahkan kamera ke Barcode Masuk Ujian...`;
 
         startCameraScan(document.getElementById("videoStart"), (rawText) => {
           const res = parseEntryBarcode(rawText);
@@ -1148,6 +1233,7 @@
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
+        getCurrentNis();
         lastViolationAt = now;
         violationActive = true;
         examActive = false;
@@ -1172,8 +1258,8 @@
         if (startEl) startEl.style.display = "none";
 
         document.getElementById("violationReason").innerHTML =
-          `${reasonText}<br><br>Status kunci tersimpan di server untuk ID perangkat ini. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
-        document.getElementById("violationDeviceId").textContent = `ID Perangkat: ${deviceSignatureId}`;
+          `${reasonText}<br><br>Kunci tersimpan di server untuk ID Perangkat dan ID Peserta/NIS. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
+        updateViolationIdentityLabel();
         document.getElementById("overlayViolation").style.display = "flex";
 
         startSirenAlarm();
@@ -1245,6 +1331,7 @@
       });
 
       window.addEventListener("keydown", (e) => {
+        const isInput = e.target && e.target.id === "inputNis";
         const k = (e.key || "").toLowerCase();
         const isDevShortcut =
           e.key === "F12" ||
@@ -1264,15 +1351,27 @@
           if (keepAliveAudio) { keepAliveAudio.volume = 1.0; keepAliveAudio.muted = false; }
         }
 
-        if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "r"].includes(k)) e.preventDefault();
+        if (!isInput && (e.ctrlKey || e.metaKey) && ["c", "v", "x", "r"].includes(k)) e.preventDefault();
         if (e.key === "F5") e.preventDefault();
       }, true);
 
       ["contextmenu", "copy", "cut", "paste", "dragstart"].forEach((evt) => {
-        document.addEventListener(evt, (e) => e.preventDefault(), true);
+        document.addEventListener(evt, (e) => {
+          if (e.target && e.target.id === "inputNis") return;
+          e.preventDefault();
+        }, true);
       });
 
       function bindUIEvents() {
+        const nisInput = document.getElementById("inputNis");
+        nisInput?.addEventListener("input", () => {
+          studentNisId = sanitizeCode(nisInput.value);
+          try {
+            if (studentNisId) localStorage.setItem(STORAGE_KEY_NIS, studentNisId);
+            else localStorage.removeItem(STORAGE_KEY_NIS);
+          } catch (e) {}
+        });
+
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
         document.getElementById("btnTorch")?.addEventListener("click", toggleTorch);
         document.getElementById("btnFrameBack")?.addEventListener("click", goIframeBack);
@@ -1296,6 +1395,15 @@
         const tagEl = document.getElementById("elDeviceTag");
         if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
 
+        try {
+          const savedNis = sanitizeCode(localStorage.getItem(STORAGE_KEY_NIS));
+          if (savedNis) {
+            studentNisId = savedNis;
+            const nisInput = document.getElementById("inputNis");
+            if (nisInput) nisInput.value = savedNis;
+          }
+        } catch (e) {}
+
         let savedState = null;
         try { savedState = localStorage.getItem(STORAGE_KEY_STATE); } catch (e) {}
 
@@ -1308,11 +1416,16 @@
         }
 
         if (hasAppsScriptEndpoint()) {
-          const checkRes = await checkLockFromAppsScript();
+          const checkRes = await checkLockFromAppsScript(studentNisId);
           if (checkRes && checkRes.locked) {
+            if (checkRes.nis) {
+              studentNisId = sanitizeCode(checkRes.nis);
+              const nisInput = document.getElementById("inputNis");
+              if (nisInput && !nisInput.value) nisInput.value = studentNisId;
+            }
             lockBrowserBackHistory();
             triggerViolation(
-              checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya.",
+              checkRes.reason || "Perangkat atau ID Peserta/NIS ini terkunci akibat pelanggaran sebelumnya.",
               false
             );
           }
