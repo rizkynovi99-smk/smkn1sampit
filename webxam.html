@@ -33,40 +33,6 @@
       color: var(--text-light);
     }
 
-    #privacyShield {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
-      background: #000000;
-      color: #ffffff;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      font-weight: 800;
-      font-size: 1.05rem;
-    }
-
-    .as-watermark {
-      position: fixed;
-      inset: 0;
-      z-index: 2147483640;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: monospace;
-      font-size: 1rem;
-      font-weight: 700;
-      color: rgba(148, 163, 184, 0.08);
-      transform: rotate(-22deg);
-      text-align: center;
-      -webkit-user-select: none;
-      user-select: none;
-    }
-
     #screenStart {
       width: 100%;
       height: 100%;
@@ -245,21 +211,6 @@
       z-index: 2;
     }
 
-    #antiPhotoWatermark {
-      position: absolute;
-      inset: 0;
-      z-index: 3;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: rgba(15, 23, 42, 0.045);
-      transform: rotate(-24deg);
-      text-align: center;
-    }
-
     #frameHelper {
       position: absolute;
       inset: 0;
@@ -342,12 +293,9 @@
 </head>
 <body>
 
-  <div id="privacyShield">PELANGGARAN — TANGKAPAN LAYAR TERDETEKSI</div>
-  <div id="asWatermark" class="as-watermark" aria-hidden="true">SMKN 1 SAMPIT • NO SCREENSHOT</div>
-
   <!-- 1. LAYAR AWAL & SCANNER MASUK -->
   <div id="screenStart">
-    <span class="ver-pill">APPS SCRIPT CLOUD LOCK • INCOGNITO READY</span>
+    <span class="ver-pill">APPS SCRIPT DEVICE LOCK • CROSS-BROWSER ID</span>
     <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
       Pastikan layar penuh (tidak dalam mode Split-Screen / jendela mengambang), lalu pindai <b>Barcode Masuk Ujian</b> hari ini.
@@ -389,7 +337,6 @@
     </div>
 
     <div id="iframeContainer">
-      <div id="antiPhotoWatermark">SMKN 1 SAMPIT • EXAMSAFE LOCKED</div>
       <div id="frameHelper">
         <h3 style="margin-bottom:8px;">Menghubungkan ke Server Ujian...</h3>
         <p style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
@@ -480,35 +427,23 @@
       let keepAliveAudio = null;
 
       // =========================================================================
-      // 1. HARDWARE FINGERPRINT & KONEKSI GOOGLE APPS SCRIPT (INCOGNITO READY)
+      // 1. IDENTITAS PERANGKAT LINTAS BROWSER & KONEKSI GOOGLE APPS SCRIPT
       // =========================================================================
-      async function computeHardwareFingerprint() {
-        let gpuInfo = "NO_WEBGL";
-        try {
-          const glCanvas = document.createElement("canvas");
-          const gl = glCanvas.getContext("webgl") || glCanvas.getContext("experimental-webgl");
-          if (gl) {
-            const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-            if (dbg) {
-              gpuInfo = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) + "|" + gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
-            } else {
-              gpuInfo = gl.getParameter(gl.RENDERER);
-            }
-          }
-        } catch (e) {}
-
+      async function computeCrossBrowserDeviceId() {
         const sw = Math.min(window.screen.width, window.screen.height);
         const sh = Math.max(window.screen.width, window.screen.height);
+        const dpr = Number((window.devicePixelRatio || 1).toFixed(1));
+        const depth = window.screen.colorDepth || 24;
+        const cores = navigator.hardwareConcurrency || 0;
         const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "WIB";
 
+        // Tanpa WebGL renderer agar ID perangkat konsisten saat ganti browser
         const rawSignals = [
           sw + "x" + sh,
-          window.devicePixelRatio || 1,
-          window.screen.colorDepth || 24,
-          navigator.hardwareConcurrency || 0,
-          navigator.maxTouchPoints || 0,
-          tz,
-          gpuInfo
+          dpr,
+          depth,
+          cores,
+          tz
         ].join("::");
 
         try {
@@ -531,7 +466,6 @@
           APPS_SCRIPT_WEB_APP_URL.startsWith("https://script.google.com/macros/s/");
       }
 
-      // Cek status kunci ke Apps Script lewat GET (mudah dibaca lintas Incognito)
       async function checkLockFromAppsScript() {
         if (!hasAppsScriptEndpoint() || !deviceSignatureId) return null;
         try {
@@ -545,7 +479,6 @@
         }
       }
 
-      // Kirim lock / unlock ke Apps Script (tanpa polling interval)
       async function sendLockActionToAppsScript(action, reasonText) {
         if (!hasAppsScriptEndpoint() || !deviceSignatureId) return null;
         try {
@@ -1071,7 +1004,6 @@
         unlockAudioContext();
         await requestFullscreenSafe();
 
-        // Cek status ke Apps Script sebelum memulai pemindaian (menangkap Incognito)
         if (hasAppsScriptEndpoint()) {
           const startBtn = document.getElementById("btnInitStart");
           startBtn.disabled = true;
@@ -1082,7 +1014,7 @@
 
           if (checkRes && checkRes.locked) {
             triggerViolation(
-              checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya (terdeteksi lintas Incognito).",
+              checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya.",
               false
             );
             return;
@@ -1211,26 +1143,16 @@
       async function executeViolationReset() {
         stopSirenAlarm();
         await sendLockActionToAppsScript("unlock", "");
-        const shield = document.getElementById("privacyShield");
-        if (shield) shield.style.display = "none";
         document.getElementById("overlayViolation").style.display = "none";
         await executeLegitimateExit();
       }
 
       // =========================================================================
-      // 7. PENGUNCIAN PELANGGARAN & SCREENSHOT LANGSUNG PELANGGARAN
+      // 7. PENGUNCIAN PELANGGARAN
       // =========================================================================
       function isInteractingWithExamFrame() {
         const frame = document.getElementById("examFrame");
         return frame && document.activeElement === frame;
-      }
-
-      function clearClipboardSafely() {
-        try {
-          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-            navigator.clipboard.writeText("").catch(function () {});
-          }
-        } catch (e) {}
       }
 
       function triggerViolation(reasonText, shouldSendToServer) {
@@ -1261,29 +1183,11 @@
         if (startEl) startEl.style.display = "none";
 
         document.getElementById("violationReason").innerHTML =
-          `${reasonText}<br><br>Kunci perangkat aktif di server sehingga tetap terbaca di mode Incognito. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
+          `${reasonText}<br><br>Status kunci tersimpan di server untuk ID perangkat ini. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
         document.getElementById("violationDeviceId").textContent = `ID Perangkat: ${deviceSignatureId}`;
         document.getElementById("overlayViolation").style.display = "flex";
 
         startSirenAlarm();
-      }
-
-      function triggerScreenshotViolation(reasonText) {
-        if (!examActive || violationActive) return;
-        const shield = document.getElementById("privacyShield");
-        if (shield) shield.style.display = "flex";
-        clearClipboardSafely();
-        triggerViolation(reasonText || "Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.", true);
-      }
-
-      function isScreenshotShortcut(e) {
-        const key = (e.key || "").toLowerCase();
-        const code = e.code || "";
-        const ctrlOrCmd = Boolean(e.ctrlKey || e.metaKey);
-        if (key === "printscreen" || code === "PrintScreen") return true;
-        if (ctrlOrCmd && e.shiftKey && ["s", "3", "4", "5"].includes(key)) return true;
-        if (e.metaKey && e.shiftKey && ["KeyS", "Digit3", "Digit4", "Digit5"].includes(code)) return true;
-        return false;
       }
 
       function lockBrowserBackHistory() {
@@ -1321,19 +1225,17 @@
         if (!examActive || violationActive) return;
         setTimeout(() => {
           if (isInteractingWithExamFrame()) return;
-          triggerScreenshotViolation("Terdeteksi meninggalkan layar ujian atau mengambil tangkapan layar.");
+          triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
         }, 80);
       });
 
       window.addEventListener("focus", () => {
-        const shield = document.getElementById("privacyShield");
-        if (shield && !violationActive) shield.style.display = "none";
         if (violationActive) startSirenAlarm();
       });
 
       document.addEventListener("visibilitychange", () => {
         if (document.hidden && examActive) {
-          triggerScreenshotViolation("Terdeteksi membuka aplikasi lain, pindah tab, atau mengambil tangkapan layar.");
+          triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
         }
       });
 
@@ -1368,13 +1270,6 @@
           return;
         }
 
-        if (isScreenshotShortcut(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          triggerScreenshotViolation("Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.");
-          return;
-        }
-
         if (e.key === "AudioVolumeDown" || e.key === "AudioVolumeMute") {
           e.preventDefault();
           if (keepAliveAudio) { keepAliveAudio.volume = 1.0; keepAliveAudio.muted = false; }
@@ -1382,14 +1277,6 @@
 
         if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "r"].includes(k)) e.preventDefault();
         if (e.key === "F5") e.preventDefault();
-      }, true);
-
-      window.addEventListener("keyup", (e) => {
-        if (isScreenshotShortcut(e)) {
-          e.preventDefault();
-          e.stopPropagation();
-          triggerScreenshotViolation("Tombol tangkapan layar terdeteksi saat sesi ujian berlangsung.");
-        }
       }, true);
 
       ["contextmenu", "copy", "cut", "paste", "dragstart"].forEach((evt) => {
@@ -1416,11 +1303,10 @@
         bindUIEvents();
         enforcePreExamWindowCheck();
 
-        deviceSignatureId = await computeHardwareFingerprint();
+        deviceSignatureId = await computeCrossBrowserDeviceId();
         const tagEl = document.getElementById("elDeviceTag");
         if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
 
-        // 1. Cek penyimpanan lokal browser saat ini
         let savedState = null;
         try { savedState = localStorage.getItem(STORAGE_KEY_STATE); } catch (e) {}
 
@@ -1432,13 +1318,12 @@
           return;
         }
 
-        // 2. Cek ke Google Apps Script berdasarkan Hardware Fingerprint (aktif di Incognito)
         if (hasAppsScriptEndpoint()) {
           const checkRes = await checkLockFromAppsScript();
           if (checkRes && checkRes.locked) {
             lockBrowserBackHistory();
             triggerViolation(
-              checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya (terdeteksi lewat mode Incognito).",
+              checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya.",
               false
             );
           }
@@ -1463,13 +1348,9 @@
         const now = new Date();
         const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
         const clockEl = document.getElementById("elClock");
-        const wmEl = document.getElementById("antiPhotoWatermark");
-        const asWmEl = document.getElementById("asWatermark");
         const netEl = document.getElementById("elNetwork");
 
         if (clockEl) clockEl.textContent = timeStr;
-        if (wmEl) wmEl.textContent = `SMKN 1 SAMPIT • ${timeStr} • ${deviceSignatureId}`;
-        if (asWmEl) asWmEl.textContent = `${deviceSignatureId} • ${timeStr} • NO SCREENSHOT`;
         if (netEl) {
           netEl.textContent = navigator.onLine ? "ONLINE" : "OFFLINE";
           netEl.style.color = navigator.onLine ? "#4ade80" : "#f87171";
