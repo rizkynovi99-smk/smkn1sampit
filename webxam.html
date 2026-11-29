@@ -429,37 +429,26 @@
       // =========================================================================
       // 1. IDENTITAS PERANGKAT LINTAS BROWSER & KONEKSI GOOGLE APPS SCRIPT
       // =========================================================================
+     
       async function computeCrossBrowserDeviceId() {
-        const sw = Math.min(window.screen.width, window.screen.height);
-        const sh = Math.max(window.screen.width, window.screen.height);
-        const dpr = Number((window.devicePixelRatio || 1).toFixed(1));
-        const depth = window.screen.colorDepth || 24;
-        const cores = navigator.hardwareConcurrency || 0;
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "WIB";
+  const sw = Math.min(window.screen.width, window.screen.height);
+  const sh = Math.max(window.screen.width, window.screen.height);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "WIB";
 
-        // Tanpa WebGL renderer agar ID perangkat konsisten saat ganti browser
-        const rawSignals = [
-          sw + "x" + sh,
-          dpr,
-          depth,
-          cores,
-          tz
-        ].join("::");
+  // Jika ada parameter ?dev=DEV-XXXX di URL, pakai ID tersebut agar identik lintas browser
+  const urlDev = new URLSearchParams(window.location.search).get("dev");
+  if (urlDev && /^DEV-[A-Z0-9]{4,24}$/i.test(urlDev.trim())) {
+    return urlDev.trim().toUpperCase();
+  }
 
-        try {
-          const msgBuf = new TextEncoder().encode(rawSignals);
-          const hashBuf = await crypto.subtle.digest("SHA-256", msgBuf);
-          const hex = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-          return "DEV-" + hex.slice(0, 16).toUpperCase();
-        } catch (e) {
-          let h = 2166136261;
-          for (let i = 0; i < rawSignals.length; i++) {
-            h ^= rawSignals.charCodeAt(i);
-            h = Math.imul(h, 16777619);
-          }
-          return "DEV-" + (h >>> 0).toString(16).toUpperCase();
-        }
-      }
+  const rawSignals = [sw + "x" + sh, tz].join("::");
+  const msgBuf = new TextEncoder().encode(rawSignals);
+  const hashBuf = await crypto.subtle.digest("SHA-256", msgBuf);
+  const hex = Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return "DEV-" + hex.slice(0, 12).toUpperCase();
+}
 
       function hasAppsScriptEndpoint() {
         return typeof APPS_SCRIPT_WEB_APP_URL === "string" &&
