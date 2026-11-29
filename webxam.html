@@ -1,0 +1,1497 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ExamBrowser Web — SMKN 1 Sampit</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-panel: #1e293b;
+      --text-light: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #0284c7;
+      --danger: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-dark);
+      color: var(--text-light);
+    }
+
+    #privacyShield {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #000000;
+      color: #ffffff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .as-watermark {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483640;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: monospace;
+      font-size: 1rem;
+      font-weight: 700;
+      color: rgba(148, 163, 184, 0.08);
+      transform: rotate(-22deg);
+      text-align: center;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    #screenStart {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .ver-pill {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #334155;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .brand-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 8px; }
+    .brand-sub { font-size: 0.92rem; color: var(--text-muted); max-width: 440px; margin-bottom: 16px; line-height: 1.5; }
+
+    .device-tag {
+      font-family: monospace;
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-bottom: 18px;
+    }
+
+    #splitScreenBlock {
+      display: none;
+      background: #7f1d1d;
+      color: #fecaca;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      max-width: 440px;
+      margin-bottom: 16px;
+      line-height: 1.5;
+      border: 1px solid #ef4444;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 14px 26px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    #scannerBoxStart {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .video-frame {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 3px solid #38bdf8;
+      background: #000;
+      margin-bottom: 14px;
+    }
+
+    video { width: 100%; height: 100%; object-fit: cover; }
+
+    .scan-line {
+      position: absolute;
+      left: 0; right: 0; height: 3px;
+      background: #38bdf8;
+      box-shadow: 0 0 12px #38bdf8;
+      animation: scanMove 1.8s infinite ease-in-out;
+    }
+
+    @keyframes scanMove {
+      0%, 100% { top: 10%; }
+      50% { top: 90%; }
+    }
+
+    .status-pill {
+      background: var(--bg-panel);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: #38bdf8;
+      font-weight: 600;
+      width: 100%;
+      line-height: 1.45;
+    }
+
+    .btn-flash {
+      margin-top: 10px;
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 9px 18px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #screenExam {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background: #fff;
+      position: relative;
+    }
+
+    .top-bar {
+      height: 52px;
+      background: var(--bg-dark);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    #elBattery { color: #38BDF8; }
+    #elNetwork { color: #4ADE80; }
+
+    .nav-group { display: flex; align-items: center; gap: 6px; }
+    .nav-btn {
+      border: none;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: #334155;
+      color: #fff;
+    }
+    .nav-btn.exit { background: #dc2626; }
+
+    #iframeContainer {
+      flex: 1;
+      width: 100%;
+      position: relative;
+      background: #f8fafc;
+    }
+
+    #examFrame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      position: relative;
+      z-index: 2;
+    }
+
+    #antiPhotoWatermark {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: rgba(15, 23, 42, 0.045);
+      transform: rotate(-24deg);
+      text-align: center;
+    }
+
+    #frameHelper {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: #0f172a;
+    }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      background: rgba(15, 23, 42, 0.96);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      color: #0f172a;
+      padding: 24px;
+      border-radius: 14px;
+      max-width: 380px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .modal-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
+    .modal-card p { font-size: 0.9rem; color: #475569; line-height: 1.5; margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #overlayViolation {
+      background: var(--danger);
+      z-index: 9995;
+    }
+
+    .violation-title { font-size: 1.65rem; font-weight: 800; margin-bottom: 12px; }
+    .violation-desc { max-width: 440px; font-size: 0.98rem; line-height: 1.6; color: #fee2e2; margin-bottom: 14px; }
+    .violation-devid {
+      font-family: monospace;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #fecaca;
+      margin-bottom: 22px;
+    }
+    .btn-white {
+      background: #ffffff;
+      color: var(--danger);
+      border: none;
+      padding: 15px 24px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    canvas { display: none; }
+  </style>
+</head>
+<body>
+
+  <div id="privacyShield">PELANGGARAN — TANGKAPAN LAYAR TERDETEKSI</div>
+  <div id="asWatermark" class="as-watermark" aria-hidden="true">SMKN 1 SAMPIT • NO SCREENSHOT</div>
+
+  <!-- 1. LAYAR AWAL & SCANNER MASUK -->
+  <div id="screenStart">
+    <span class="ver-pill">APPS SCRIPT CLOUD LOCK • INCOGNITO READY</span>
+    <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
+    <p class="brand-sub">
+      Pastikan layar penuh (tidak dalam mode Split-Screen / jendela mengambang), lalu pindai <b>Barcode Masuk Ujian</b> hari ini.
+    </p>
+    <div class="device-tag" id="elDeviceTag">Memeriksa identitas perangkat...</div>
+
+    <div id="splitScreenBlock">
+      <b>Mode Layar Terbatas Terdeteksi!</b><br>
+      Matikan <b>Split-Screen</b> atau <b>Jendela Mengambang (Floating Window)</b>, lalu maksimalkan tampilan browser untuk melanjutkan.
+    </div>
+
+    <button id="btnInitStart" class="btn-primary">
+      Mulai &amp; Scan Barcode Ujian
+    </button>
+
+    <div id="scannerBoxStart">
+      <div class="video-frame">
+        <video id="videoStart" playsinline muted></video>
+        <div class="scan-line"></div>
+      </div>
+      <div id="statusStart" class="status-pill">Menyiapkan kamera...</div>
+      <button id="btnTorch" class="btn-flash">Nyalakan Lampu Flash</button>
+    </div>
+  </div>
+
+  <!-- 2. LAYAR UJIAN TERKUNCI -->
+  <div id="screenExam">
+    <div class="top-bar">
+      <div class="status-group">
+        <span id="elClock">00:00</span>
+        <span id="elBattery">BAT: --%</span>
+        <span id="elNetwork">ONLINE</span>
+      </div>
+      <div class="nav-group">
+        <button id="btnFrameBack" class="nav-btn">Back</button>
+        <button id="btnFrameReload" class="nav-btn">Reload</button>
+        <button id="btnFrameExit" class="nav-btn exit">Keluar</button>
+      </div>
+    </div>
+
+    <div id="iframeContainer">
+      <div id="antiPhotoWatermark">SMKN 1 SAMPIT • EXAMSAFE LOCKED</div>
+      <div id="frameHelper">
+        <h3 style="margin-bottom:8px;">Menghubungkan ke Server Ujian...</h3>
+        <p style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
+          Pastikan koneksi internet aktif. Jika halaman login belum muncul dalam beberapa detik, tekan tombol di bawah.
+        </p>
+        <button id="btnRetryFrame" class="btn-primary">Muat Ulang Koneksi Ujian</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. MODAL KONFIRMASI RELOAD -->
+  <div id="overlayReload" class="overlay">
+    <div class="modal-card">
+      <h3>Muat Ulang Halaman?</h3>
+      <p>Pastikan jawaban Anda sudah tersimpan otomatis sebelum melakukan reload.</p>
+      <div class="modal-actions">
+        <button id="btnCancelReload" class="btn-secondary">Batal</button>
+        <button id="btnConfirmReload" class="btn-primary" style="padding:10px 16px;font-size:0.9rem;">Ya, Reload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. LAYAR MERAH PELANGGARAN & ALARM -->
+  <div id="overlayViolation" class="overlay">
+    <div class="violation-title">PELANGGARAN TERDETEKSI!</div>
+    <p class="violation-desc" id="violationReason">
+      Perangkat ini terkunci karena pelanggaran ujian.<br><br>
+      Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.
+    </p>
+    <div class="violation-devid" id="violationDeviceId">ID Perangkat: -</div>
+    <button id="btnResetViolation" class="btn-white">
+      Scan Barcode Reset Pengawas
+    </button>
+  </div>
+
+  <!-- 5. SCANNER PENGAWAS (KELUAR / RESET) -->
+  <div id="overlaySupervisorScan" class="overlay" style="z-index: 9998;">
+    <h3 id="supScanTitle" style="margin-bottom: 6px; font-size: 1.2rem;">Scan Barcode Pengawas</h3>
+    <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 16px;">Arahkan kamera ke barcode...</p>
+    <div class="video-frame">
+      <video id="videoSupervisor" playsinline muted></video>
+      <div class="scan-line"></div>
+    </div>
+    <button id="btnCloseSupScan" class="btn-secondary" style="margin-top: 10px;">Kembali</button>
+  </div>
+
+  <canvas id="qrCanvas"></canvas>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // GANTI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
+      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyx1AC7xdXZeqdnvZVqrhe2yvlJQinSdszuUpvSPrpvdl1gxAYVnCfcbCpJsW2Py6Pu/exec";
+
+      try {
+        if (document.currentScript) document.currentScript.remove();
+        document.querySelectorAll("script").forEach(function (s) { s.remove(); });
+      } catch (e) {}
+
+      const _d = (arr) => arr.map((c) => String.fromCharCode(c - 3)).join("");
+      const _K = _d([86,80,78,81,52,86,83,87,98,83,86,68,86,53,57,36]);
+      const _H = _d([115,118,100,118,118,112,110,113,52,118,115,119,49,104,103,120,110,100,119,108,49,102,114,112]);
+      const _B = _d([107,119,119,115,118,61,50,50]) + _H;
+      const _T = _d([86,80,78,81,52,86,83,87,98,53,51,53,57,98,82,78]);
+      const _P1 = _d([72,91,68,80,86,68,73,72,61,50,50]);
+      const _P2 = _d([72,91,68,80,72,91,76,87,61,50,50]);
+      const _P3 = _d([72,91,68,80,85,72,86,72,87,61,50,50]);
+
+      const STORAGE_KEY_STATE = "SMKN1SPT_EXAM_LOCK_STATE";
+      const STORAGE_KEY_REASON = "SMKN1SPT_EXAM_VIOLATION_REASON";
+
+      let examActive = false;
+      let violationActive = false;
+      let devtoolsTriggered = false;
+      let currentExamUrl = "";
+      let handshakeTimer = null;
+      let deviceSignatureId = "";
+      let lastViolationAt = 0;
+
+      let activeStream = null;
+      let scanRafId = null;
+      let supervisorMode = null;
+      let torchEnabled = false;
+
+      let audioCtx = null;
+      let sirenInterval = null;
+      let keepAliveAudio = null;
+
+      // =========================================================================
+      // 1. HARDWARE FINGERPRINT & KONEKSI GOOGLE APPS SCRIPT (INCOGNITO READY)
+      // =========================================================================
+      async function computeHardwareFingerprint() {
+        let gpuInfo = "NO_WEBGL";
+        try {
+          const glCanvas = document.createElement("canvas");
+          const gl = glCanvas.getContext("webgl") || glCanvas.getContext("experimental-webgl");
+          if (gl) {
+            const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+            if (dbg) {
+              gpuInfo = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) + "|" + gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+            } else {
+              gpuInfo = gl.getParameter(gl.RENDERER);
+            }
+          }
+        } catch (e) {}
+
+        const sw = Math.min(window.screen.width, window.screen.height);
+        const sh = Math.max(window.screen.width, window.screen.height);
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "WIB";
+
+        const rawSignals = [
+          sw + "x" + sh,
+          window.devicePixelRatio || 1,
+          window.screen.colorDepth || 24,
+          navigator.hardwareConcurrency || 0,
+          navigator.maxTouchPoints || 0,
+          tz,
+          gpuInfo
+        ].join("::");
+
+        try {
+          const msgBuf = new TextEncoder().encode(rawSignals);
+          const hashBuf = await crypto.subtle.digest("SHA-256", msgBuf);
+          const hex = Array.from(new Uint8Array(hashBuf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+          return "DEV-" + hex.slice(0, 16).toUpperCase();
+        } catch (e) {
+          let h = 2166136261;
+          for (let i = 0; i < rawSignals.length; i++) {
+            h ^= rawSignals.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          return "DEV-" + (h >>> 0).toString(16).toUpperCase();
+        }
+      }
+
+      function hasAppsScriptEndpoint() {
+        return typeof APPS_SCRIPT_WEB_APP_URL === "string" &&
+          APPS_SCRIPT_WEB_APP_URL.startsWith("https://script.google.com/macros/s/");
+      }
+
+      // Cek status kunci ke Apps Script lewat GET (mudah dibaca lintas Incognito)
+      async function checkLockFromAppsScript() {
+        if (!hasAppsScriptEndpoint() || !deviceSignatureId) return null;
+        try {
+          const sep = APPS_SCRIPT_WEB_APP_URL.includes("?") ? "&" : "?";
+          const url = `${APPS_SCRIPT_WEB_APP_URL}${sep}action=check&dev=${encodeURIComponent(deviceSignatureId)}&_t=${Date.now()}`;
+          const res = await fetch(url, { method: "GET", cache: "no-store" });
+          if (!res.ok) return null;
+          return await res.json();
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // Kirim lock / unlock ke Apps Script (tanpa polling interval)
+      async function sendLockActionToAppsScript(action, reasonText) {
+        if (!hasAppsScriptEndpoint() || !deviceSignatureId) return null;
+        try {
+          const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: action,
+              dev: deviceSignatureId,
+              reason: reasonText || ""
+            }),
+            keepalive: true
+          });
+          if (!res.ok) return null;
+          return await res.json();
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // =========================================================================
+      // 2. ANTI-SPLITSCREEN & ANTI-FLOATING WINDOW
+      // =========================================================================
+      function isSplitOrFloatingWindow() {
+        const sw = Math.min(window.screen.width, window.screen.height);
+        const sh = Math.max(window.screen.width, window.screen.height);
+        const ow = Math.min(window.outerWidth || window.innerWidth, window.outerHeight || window.innerHeight);
+        const oh = Math.max(window.outerWidth || window.innerWidth, window.outerHeight || window.innerHeight);
+        return (ow < sw * 0.88) || (oh < sh * 0.82);
+      }
+
+      function enforcePreExamWindowCheck() {
+        if (examActive || violationActive) return true;
+        const blockEl = document.getElementById("splitScreenBlock");
+        const startBtn = document.getElementById("btnInitStart");
+        if (!blockEl || !startBtn) return true;
+
+        if (isSplitOrFloatingWindow()) {
+          blockEl.style.display = "block";
+          startBtn.style.display = "none";
+          return false;
+        } else {
+          blockEl.style.display = "none";
+          if (document.getElementById("scannerBoxStart").style.display !== "flex") {
+            startBtn.style.display = "inline-block";
+          }
+          return true;
+        }
+      }
+
+      // =========================================================================
+      // 3. PELINDUNG ANTI-DEVELOPER TOOLS
+      // =========================================================================
+      function nukeDomAndLock(reasonText) {
+        if (devtoolsTriggered) return;
+        devtoolsTriggered = true;
+        violationActive = true;
+
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+          localStorage.setItem(STORAGE_KEY_REASON, reasonText);
+        } catch (e) {}
+
+        sendLockActionToAppsScript("lock", reasonText);
+        stopCameraScan();
+        if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
+
+        try {
+          if (document.head) document.head.innerHTML = "";
+          document.body.innerHTML = `
+            <div style="position:fixed;inset:0;background:#b91c1c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;z-index:2147483647;">
+              <div style="font-size:1.7rem;font-weight:800;margin-bottom:12px;">AKSES DIBLOKIR!</div>
+              <div style="max-width:440px;font-size:1rem;line-height:1.6;color:#fee2e2;margin-bottom:16px;">
+                ${reasonText}<br><br>Tutup Developer Tools, muat ulang halaman, lalu minta pengawas memindai <b>Barcode Reset Alarm</b>.
+              </div>
+              <div style="font-family:monospace;background:rgba(0,0,0,0.35);padding:6px 14px;border-radius:8px;font-size:0.85rem;">${deviceSignatureId}</div>
+            </div>
+          `;
+        } catch (e) {}
+
+        startSirenAlarm();
+      }
+
+      const consoleTrap = new Image();
+      Object.defineProperty(consoleTrap, "id", {
+        get: function () {
+          nukeDomAndLock("Terdeteksi membuka Developer Tools / Console browser.");
+          return "";
+        }
+      });
+
+      function runDevToolsGuard() {
+        if (devtoolsTriggered) return;
+        const t0 = performance.now();
+        (function () {}).constructor("debugger")();
+        if (performance.now() - t0 > 110) {
+          nukeDomAndLock("Terdeteksi mengaktifkan mode inspeksi kode (Developer Tools).");
+          return;
+        }
+        try {
+          console.log(consoleTrap);
+          console.clear();
+        } catch (e) {}
+
+        if (window.innerWidth > 620) {
+          if ((window.outerWidth - window.innerWidth) > 170 || (window.outerHeight - window.innerHeight) > 230) {
+            nukeDomAndLock("Terdeteksi membuka panel Developer Tools di sisi layar.");
+          }
+        }
+      }
+
+      runDevToolsGuard();
+      setInterval(runDevToolsGuard, 900);
+
+      // =========================================================================
+      // 4. KRIPTOGRAFI AES-128-CBC & VALIDASI TANGGAL HARIAN
+      // =========================================================================
+      const AES128Decryptor = (() => {
+        const INV_SBOX = new Uint8Array([
+          0x52,0x09,0x6a,0xd5,0x30,0x36,0xa5,0x38,0xbf,0x40,0xa3,0x9e,0x81,0xf3,0xd7,0xfb,
+          0x7c,0xe3,0x39,0x82,0x9b,0x2f,0xff,0x87,0x34,0x8e,0x43,0x44,0xc4,0xde,0xe9,0xcb,
+          0x54,0x7b,0x94,0x32,0xa6,0xc2,0x23,0x3d,0xee,0x4c,0x95,0x0b,0x42,0xfa,0xc3,0x4e,
+          0x08,0x2e,0xa1,0x66,0x28,0xd9,0x24,0xb2,0x76,0x5b,0xa2,0x49,0x6d,0x8b,0xd1,0x25,
+          0x72,0xf8,0xf6,0x64,0x86,0x68,0x98,0x16,0xd4,0xa4,0x5c,0xcc,0x5d,0x65,0xb6,0x92,
+          0x6c,0x70,0x48,0x50,0xfd,0xed,0xb9,0xda,0x5e,0x15,0x46,0x57,0xa7,0x8d,0x9d,0x84,
+          0x90,0xd8,0xab,0x00,0x8c,0xbc,0xd3,0x0a,0xf7,0xe4,0x58,0x05,0xb8,0xb3,0x45,0x06,
+          0xd0,0x2c,0x1e,0x8f,0xca,0x3f,0x0f,0x02,0xc1,0xaf,0xbd,0x03,0x01,0x13,0x8a,0x6b,
+          0x3a,0x91,0x11,0x41,0x4f,0x67,0xdc,0xea,0x97,0xf2,0xcf,0xce,0xf0,0xb4,0xe6,0x73,
+          0x96,0xac,0x74,0x22,0xe7,0xad,0x35,0x85,0xe2,0xf9,0x37,0xe8,0x1c,0x75,0xdf,0x6e,
+          0x47,0xf1,0x1a,0x71,0x1d,0x29,0xc5,0x89,0x6f,0xb7,0x62,0x0e,0xaa,0x18,0xbe,0x1b,
+          0xfc,0x56,0x3e,0x4b,0xc6,0xd2,0x79,0x20,0x9a,0xdb,0xc0,0xfe,0x78,0xcd,0x5a,0xf4,
+          0x1f,0xdd,0xa8,0x33,0x88,0x07,0xc7,0x31,0xb1,0x12,0x10,0x59,0x27,0x80,0xec,0x5f,
+          0x60,0x51,0x7f,0xa9,0x19,0xb5,0x4a,0x0d,0x2d,0xe5,0x7a,0x9f,0x93,0xc9,0x9c,0xef,
+          0xa0,0xe0,0x3b,0x4d,0xae,0x2a,0xf5,0xb0,0xc8,0xeb,0xbb,0x3c,0x83,0x53,0x99,0x61,
+          0x17,0x2b,0x04,0x7e,0xba,0x77,0xd6,0x26,0xe1,0x69,0x14,0x63,0x55,0x21,0x0c,0x7d
+        ]);
+        const SBOX = new Uint8Array([
+          0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+          0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+          0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+          0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+          0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+          0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+          0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+          0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+          0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+          0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+          0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+          0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+          0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+          0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+          0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+          0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16
+        ]);
+        const RCON = [0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80,0x1b,0x36];
+
+        function expandKey(keyBytes) {
+          const w = new Uint8Array(176);
+          w.set(keyBytes);
+          for (let i = 16; i < 176; i += 4) {
+            let t0 = w[i - 4], t1 = w[i - 3], t2 = w[i - 2], t3 = w[i - 1];
+            if (i % 16 === 0) {
+              const tmp = t0;
+              t0 = SBOX[t1] ^ RCON[(i / 16) - 1];
+              t1 = SBOX[t2]; t2 = SBOX[t3]; t3 = SBOX[tmp];
+            }
+            w[i] = w[i - 16] ^ t0; w[i + 1] = w[i - 15] ^ t1;
+            w[i + 2] = w[i - 14] ^ t2; w[i + 3] = w[i - 13] ^ t3;
+          }
+          return w;
+        }
+
+        function addRoundKey(s, w, round) {
+          const off = round * 16;
+          for (let i = 0; i < 16; i++) s[i] ^= w[off + i];
+        }
+
+        function invSubBytes(s) { for (let i = 0; i < 16; i++) s[i] = INV_SBOX[s[i]]; }
+
+        function invShiftRows(s) {
+          let t = s[13]; s[13] = s[9]; s[9] = s[5]; s[5] = s[1]; s[1] = t;
+          t = s[2]; s[2] = s[10]; s[10] = t;
+          t = s[6]; s[6] = s[14]; s[14] = t;
+          t = s[3]; s[3] = s[7]; s[7] = s[11]; s[11] = s[15]; s[15] = t;
+        }
+
+        function gmul(a, b) {
+          let p = 0;
+          for (let i = 0; i < 8; i++) {
+            if (b & 1) p ^= a;
+            const hi = a & 0x80;
+            a = (a << 1) & 0xff;
+            if (hi) a ^= 0x1b;
+            b >>= 1;
+          }
+          return p;
+        }
+
+        function invMixColumns(s) {
+          for (let c = 0; c < 4; c++) {
+            const i = c * 4;
+            const a0 = s[i], a1 = s[i + 1], a2 = s[i + 2], a3 = s[i + 3];
+            s[i]     = gmul(a0, 0x0e) ^ gmul(a1, 0x0b) ^ gmul(a2, 0x0d) ^ gmul(a3, 0x09);
+            s[i + 1] = gmul(a0, 0x09) ^ gmul(a1, 0x0e) ^ gmul(a2, 0x0b) ^ gmul(a3, 0x0d);
+            s[i + 2] = gmul(a0, 0x0d) ^ gmul(a1, 0x09) ^ gmul(a2, 0x0e) ^ gmul(a3, 0x0b);
+            s[i + 3] = gmul(a0, 0x0b) ^ gmul(a1, 0x0d) ^ gmul(a2, 0x09) ^ gmul(a3, 0x0e);
+          }
+        }
+
+        function decryptBlock(block, w) {
+          const s = new Uint8Array(block);
+          addRoundKey(s, w, 10);
+          for (let r = 9; r >= 1; r--) {
+            invShiftRows(s); invSubBytes(s); addRoundKey(s, w, r); invMixColumns(s);
+          }
+          invShiftRows(s); invSubBytes(s); addRoundKey(s, w, 0);
+          return s;
+        }
+
+        return {
+          decryptFromBase64(base64Str, keyStr) {
+            try {
+              const binary = atob(base64Str.trim());
+              if (binary.length <= 16 || (binary.length - 16) % 16 !== 0) return null;
+              const bytes = new Uint8Array(binary.length);
+              for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+              const iv = bytes.slice(0, 16);
+              const cipherBytes = bytes.slice(16);
+              const w = expandKey(new TextEncoder().encode(keyStr));
+              const plainPadded = new Uint8Array(cipherBytes.length);
+              let prev = iv;
+
+              for (let i = 0; i < cipherBytes.length; i += 16) {
+                const cBlock = cipherBytes.slice(i, i + 16);
+                const decBlock = decryptBlock(cBlock, w);
+                for (let j = 0; j < 16; j++) plainPadded[i + j] = decBlock[j] ^ prev[j];
+                prev = cBlock;
+              }
+
+              const padLen = plainPadded[plainPadded.length - 1];
+              if (padLen < 1 || padLen > 16) return null;
+              for (let i = plainPadded.length - padLen; i < plainPadded.length; i++) {
+                if (plainPadded[i] !== padLen) return null;
+              }
+              return new TextDecoder().decode(plainPadded.slice(0, plainPadded.length - padLen));
+            } catch (e) {
+              return null;
+            }
+          }
+        };
+      })();
+
+      function getLocalTodayString() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function formatIndoDate(yyyyMmDd) {
+        const p = yyyyMmDd.split("-");
+        return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : yyyyMmDd;
+      }
+
+      function checkBarcodeDate(activeDate) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(activeDate)) {
+          return { valid: false, reason: "Format tanggal barcode tidak valid." };
+        }
+        const today = getLocalTodayString();
+        if (today > activeDate) {
+          return { valid: false, reason: `BARCODE EXPIRED! Berlaku hanya pada tanggal ${formatIndoDate(activeDate)}.` };
+        }
+        if (today < activeDate) {
+          return { valid: false, reason: `BARCODE BELUM AKTIF! Baru dapat digunakan pada tanggal ${formatIndoDate(activeDate)}.` };
+        }
+        return { valid: true };
+      }
+
+      function parseEntryBarcode(raw) {
+        const clean = raw.trim();
+        if (clean.startsWith(_P2)) return { valid: false, reason: "Ini Barcode KELUAR, bukan Barcode Masuk Ujian." };
+        if (clean.startsWith(_P3)) return { valid: false, reason: "Ini Barcode RESET ALARM, bukan Barcode Masuk Ujian." };
+        if (!clean.startsWith(_P1)) return { valid: false, reason: "Bukan barcode ujian resmi!" };
+
+        const plain = AES128Decryptor.decryptFromBase64(clean.slice(_P1.length), _K);
+        if (!plain) return { valid: false, reason: "Gagal dekripsi barcode!" };
+
+        const parts = plain.split("|");
+        if (parts.length < 4 || (parts[0] !== "E" && parts[0] !== "ENTRY")) {
+          return { valid: false, reason: "Struktur barcode tidak dikenali." };
+        }
+
+        const dateCheck = checkBarcodeDate(parts[1].trim());
+        if (!dateCheck.valid) return dateCheck;
+
+        const rawTarget = parts.slice(3).join("|").trim();
+        const fullUrl = rawTarget.startsWith("/") ? `${_B}${rawTarget}` : rawTarget;
+        try {
+          const u = new URL(fullUrl);
+          if (u.protocol === "https:" && u.hostname === _H) return { valid: true, url: u.href };
+        } catch (e) {}
+        return { valid: false, reason: "Tujuan ujian tidak diizinkan." };
+      }
+
+      function verifyExitBarcode(raw) {
+        const clean = raw.trim();
+        if (!clean.startsWith(_P2)) return { valid: false, reason: "Wajib gunakan Barcode Keluar Normal." };
+        const plain = AES128Decryptor.decryptFromBase64(clean.slice(_P2.length), _K);
+        if (!plain) return { valid: false, reason: "Enkripsi barcode tidak valid." };
+
+        const parts = plain.split("|");
+        if (parts.length >= 3 && parts[0] === "X") return checkBarcodeDate(parts[1].trim());
+        if (parts.length >= 5 && parts[0] === "EXIT") return checkBarcodeDate(parts[2].trim());
+        return { valid: false, reason: "Barcode Keluar tidak sah." };
+      }
+
+      function verifyResetBarcode(raw) {
+        const clean = raw.trim();
+        if (!clean.startsWith(_P3)) return { valid: false, reason: "Wajib gunakan Barcode Reset Alarm." };
+        const plain = AES128Decryptor.decryptFromBase64(clean.slice(_P3.length), _K);
+        if (!plain) return { valid: false, reason: "Enkripsi barcode tidak valid." };
+
+        const parts = plain.split("|");
+        if (parts.length >= 3 && parts[0] === "R") return checkBarcodeDate(parts[1].trim());
+        if (parts.length >= 5 && parts[0] === "RESET") return checkBarcodeDate(parts[2].trim());
+        return { valid: false, reason: "Barcode Reset tidak sah." };
+      }
+
+      // =========================================================================
+      // 5. AUDIO ANTI-MUTE & PEMINDAI KAMERA
+      // =========================================================================
+      function initKeepAliveAudio() {
+        if (keepAliveAudio) return;
+        const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+        keepAliveAudio = new Audio(silentWav);
+        keepAliveAudio.loop = true;
+        keepAliveAudio.volume = 1.0;
+        keepAliveAudio.muted = false;
+        keepAliveAudio.play().catch(() => {});
+        keepAliveAudio.addEventListener("volumechange", () => {
+          if (examActive || violationActive) {
+            keepAliveAudio.volume = 1.0;
+            keepAliveAudio.muted = false;
+          }
+        });
+      }
+
+      function unlockAudioContext() {
+        initKeepAliveAudio();
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      function startSirenAlarm() {
+        unlockAudioContext();
+        if (sirenInterval) return;
+
+        let highTone = true;
+        const playTone = () => {
+          if (!audioCtx || !violationActive) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+
+          const comp = audioCtx.createDynamicsCompressor();
+          comp.threshold.setValueAtTime(-10, audioCtx.currentTime);
+          comp.ratio.setValueAtTime(12, audioCtx.currentTime);
+          comp.connect(audioCtx.destination);
+
+          const osc1 = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc1.type = "sawtooth";
+          osc2.type = "square";
+          osc1.frequency.setValueAtTime(highTone ? 1380 : 860, audioCtx.currentTime);
+          osc2.frequency.setValueAtTime(highTone ? 1388 : 868, audioCtx.currentTime);
+
+          gain.gain.setValueAtTime(1.0, audioCtx.currentTime);
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(comp);
+
+          osc1.start();
+          osc2.start();
+          osc1.stop(audioCtx.currentTime + 0.28);
+          osc2.stop(audioCtx.currentTime + 0.28);
+          highTone = !highTone;
+        };
+
+        playTone();
+        sirenInterval = setInterval(playTone, 300);
+      }
+
+      function stopSirenAlarm() {
+        if (sirenInterval) {
+          clearInterval(sirenInterval);
+          sirenInterval = null;
+        }
+      }
+
+      async function toggleTorch() {
+        if (!activeStream) return;
+        const track = activeStream.getVideoTracks()[0];
+        if (!track || !track.getCapabilities) return;
+        const caps = track.getCapabilities();
+        if (!caps.torch) {
+          alert("Perangkat ini tidak mendukung lampu flash pada kamera web.");
+          return;
+        }
+        torchEnabled = !torchEnabled;
+        try {
+          await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
+          const btn = document.getElementById("btnTorch");
+          if (btn) btn.textContent = torchEnabled ? "Matikan Lampu Flash" : "Nyalakan Lampu Flash";
+        } catch (e) {}
+      }
+
+      async function startCameraScan(videoEl, onCodeDetected) {
+        stopCameraScan();
+        const canvas = document.getElementById("qrCanvas");
+        if (!canvas || !videoEl) return;
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+        const nativeDetector = ("BarcodeDetector" in window)
+          ? new window.BarcodeDetector({ formats: ["qr_code"] })
+          : null;
+
+        try {
+          activeStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          videoEl.srcObject = activeStream;
+          await videoEl.play();
+
+          let busy = false;
+          const tick = async () => {
+            if (!activeStream) return;
+            if (!busy && videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
+              busy = true;
+              try {
+                if (nativeDetector) {
+                  const codes = await nativeDetector.detect(videoEl);
+                  if (codes.length > 0 && codes[0].rawValue) {
+                    onCodeDetected(codes[0].rawValue);
+                    busy = false;
+                    scanRafId = requestAnimationFrame(tick);
+                    return;
+                  }
+                }
+                const vw = videoEl.videoWidth;
+                const vh = videoEl.videoHeight;
+                const cropSize = Math.min(720, Math.floor(Math.min(vw, vh) * 0.78));
+                const sx = Math.floor((vw - cropSize) / 2);
+                const sy = Math.floor((vh - cropSize) / 2);
+
+                canvas.width = cropSize;
+                canvas.height = cropSize;
+                ctx.drawImage(videoEl, sx, sy, cropSize, cropSize, 0, 0, cropSize, cropSize);
+                const imgData = ctx.getImageData(0, 0, cropSize, cropSize);
+                const qr = jsQR(imgData.data, cropSize, cropSize, { inversionAttempts: "attemptBoth" });
+                if (qr && qr.data) onCodeDetected(qr.data);
+              } catch (e) {}
+              busy = false;
+            }
+            scanRafId = requestAnimationFrame(tick);
+          };
+          scanRafId = requestAnimationFrame(tick);
+        } catch (err) {
+          alert("Gagal mengakses kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.");
+        }
+      }
+
+      function stopCameraScan() {
+        torchEnabled = false;
+        if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
+        if (activeStream) { activeStream.getTracks().forEach((t) => t.stop()); activeStream = null; }
+      }
+
+      async function requestFullscreenSafe() {
+        const el = document.documentElement;
+        try {
+          if (!document.fullscreenElement) {
+            if (el.requestFullscreen) await el.requestFullscreen();
+            else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+          }
+        } catch (e) {}
+      }
+
+      function sendHandshakeToFrame() {
+        const frame = document.getElementById("examFrame");
+        if (frame && frame.contentWindow) {
+          try {
+            frame.contentWindow.postMessage({ type: "EXAMSAFE_HANDSHAKE", token: _T }, _B);
+          } catch (e) {}
+        }
+      }
+
+      function loadExamFrame(url) {
+        const container = document.getElementById("iframeContainer");
+        const oldFrame = document.getElementById("examFrame");
+        if (oldFrame) oldFrame.remove();
+
+        const sep = url.includes("?") ? "&" : "?";
+        const iframe = document.createElement("iframe");
+        iframe.id = "examFrame";
+        iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
+        iframe.allow = "camera; microphone; fullscreen";
+        iframe.addEventListener("load", sendHandshakeToFrame);
+        container.appendChild(iframe);
+
+        if (handshakeTimer) clearInterval(handshakeTimer);
+        handshakeTimer = setInterval(sendHandshakeToFrame, 400);
+      }
+
+      // =========================================================================
+      // 6. ALUR MASUK, UJIAN, KELUAR & RESET
+      // =========================================================================
+      async function initEntryScanner() {
+        if (!enforcePreExamWindowCheck()) return;
+
+        unlockAudioContext();
+        await requestFullscreenSafe();
+
+        // Cek status ke Apps Script sebelum memulai pemindaian (menangkap Incognito)
+        if (hasAppsScriptEndpoint()) {
+          const startBtn = document.getElementById("btnInitStart");
+          startBtn.disabled = true;
+          startBtn.textContent = "Memeriksa Status Perangkat...";
+          const checkRes = await checkLockFromAppsScript();
+          startBtn.disabled = false;
+          startBtn.textContent = "Mulai & Scan Barcode Ujian";
+
+          if (checkRes && checkRes.locked) {
+            triggerViolation(
+              checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya (terdeteksi lintas Incognito).",
+              false
+            );
+            return;
+          }
+        }
+
+        document.getElementById("btnInitStart").style.display = "none";
+        document.getElementById("scannerBoxStart").style.display = "flex";
+        const statusEl = document.getElementById("statusStart");
+        statusEl.style.color = "#38bdf8";
+        statusEl.textContent = "Arahkan kamera ke Barcode Masuk Ujian...";
+
+        startCameraScan(document.getElementById("videoStart"), (rawText) => {
+          const res = parseEntryBarcode(rawText);
+          if (res.valid) {
+            statusEl.style.color = "#4ade80";
+            statusEl.textContent = "Barcode valid! Membuka ruang ujian...";
+            stopCameraScan();
+            enterExamRoom(res.url);
+          } else {
+            statusEl.style.color = "#f87171";
+            statusEl.textContent = res.reason;
+          }
+        });
+      }
+
+      async function enterExamRoom(url) {
+        await requestFullscreenSafe();
+
+        if (isSplitOrFloatingWindow()) {
+          triggerViolation("Terdeteksi memasuki ruang ujian menggunakan Split-Screen / Jendela Mengambang.");
+          return;
+        }
+
+        currentExamUrl = url;
+        examActive = true;
+        violationActive = false;
+
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, "ACTIVE");
+          localStorage.removeItem(STORAGE_KEY_REASON);
+        } catch (e) {}
+
+        lockBrowserBackHistory();
+
+        document.getElementById("screenStart").style.display = "none";
+        document.getElementById("screenExam").style.display = "flex";
+
+        loadExamFrame(url);
+      }
+
+      function goIframeBack() {
+        const frame = document.getElementById("examFrame");
+        if (!frame) return;
+        try { frame.contentWindow.history.back(); } catch (e) { loadExamFrame(currentExamUrl); }
+      }
+
+      function openReloadModal() { document.getElementById("overlayReload").style.display = "flex"; }
+      function closeReloadModal() { document.getElementById("overlayReload").style.display = "none"; }
+      function confirmReload() {
+        closeReloadModal();
+        if (currentExamUrl) loadExamFrame(currentExamUrl);
+      }
+
+      function openSupervisorScanner(mode) {
+        unlockAudioContext();
+        supervisorMode = mode;
+        const overlay = document.getElementById("overlaySupervisorScan");
+        const title = document.getElementById("supScanTitle");
+        const hint = document.getElementById("supScanHint");
+        overlay.style.display = "flex";
+
+        if (mode === "EXIT") {
+          title.textContent = "Scan Barcode Keluar Normal";
+          hint.style.color = "#cbd5e1";
+          hint.textContent = "Gunakan Barcode Keluar hari ini dari pengawas";
+        } else {
+          title.textContent = "Scan Barcode Reset Pelanggaran";
+          hint.style.color = "#cbd5e1";
+          hint.textContent = "Gunakan Barcode Reset Alarm hari ini dari pengawas";
+        }
+
+        startCameraScan(document.getElementById("videoSupervisor"), (rawText) => {
+          if (supervisorMode === "EXIT") {
+            const res = verifyExitBarcode(rawText);
+            if (res.valid) executeLegitimateExit();
+            else { hint.style.color = "#f87171"; hint.textContent = res.reason; }
+          } else if (supervisorMode === "RESET") {
+            const res = verifyResetBarcode(rawText);
+            if (res.valid) executeViolationReset();
+            else { hint.style.color = "#f87171"; hint.textContent = res.reason; }
+          }
+        });
+      }
+
+      function closeSupervisorScanner() {
+        stopCameraScan();
+        supervisorMode = null;
+        document.getElementById("overlaySupervisorScan").style.display = "none";
+      }
+
+      async function executeLegitimateExit() {
+        examActive = false;
+        violationActive = false;
+        if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
+        try {
+          localStorage.removeItem(STORAGE_KEY_STATE);
+          localStorage.removeItem(STORAGE_KEY_REASON);
+        } catch (e) {}
+        closeSupervisorScanner();
+
+        const oldFrame = document.getElementById("examFrame");
+        if (oldFrame) oldFrame.remove();
+
+        if (document.fullscreenElement) {
+          try { await document.exitFullscreen(); } catch (e) {}
+        }
+
+        document.getElementById("screenExam").style.display = "none";
+        document.getElementById("screenStart").style.display = "flex";
+        document.getElementById("btnInitStart").style.display = "inline-block";
+        document.getElementById("scannerBoxStart").style.display = "none";
+        enforcePreExamWindowCheck();
+      }
+
+      async function executeViolationReset() {
+        stopSirenAlarm();
+        await sendLockActionToAppsScript("unlock", "");
+        const shield = document.getElementById("privacyShield");
+        if (shield) shield.style.display = "none";
+        document.getElementById("overlayViolation").style.display = "none";
+        await executeLegitimateExit();
+      }
+
+      // =========================================================================
+      // 7. PENGUNCIAN PELANGGARAN & SCREENSHOT LANGSUNG PELANGGARAN
+      // =========================================================================
+      function isInteractingWithExamFrame() {
+        const frame = document.getElementById("examFrame");
+        return frame && document.activeElement === frame;
+      }
+
+      function clearClipboardSafely() {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText("").catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function triggerViolation(reasonText, shouldSendToServer) {
+        const now = Date.now();
+        if (violationActive && (now - lastViolationAt) < 1200) return;
+
+        lastViolationAt = now;
+        violationActive = true;
+        examActive = false;
+        if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
+
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+          localStorage.setItem(STORAGE_KEY_REASON, reasonText);
+        } catch (e) {}
+
+        if (shouldSendToServer !== false) {
+          sendLockActionToAppsScript("lock", reasonText);
+        }
+
+        const oldFrame = document.getElementById("examFrame");
+        if (oldFrame) oldFrame.remove();
+
+        closeReloadModal();
+        closeSupervisorScanner();
+
+        const startEl = document.getElementById("screenStart");
+        if (startEl) startEl.style.display = "none";
+
+        document.getElementById("violationReason").innerHTML =
+          `${reasonText}<br><br>Kunci perangkat aktif di server sehingga tetap terbaca di mode Incognito. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
+        document.getElementById("violationDeviceId").textContent = `ID Perangkat: ${deviceSignatureId}`;
+        document.getElementById("overlayViolation").style.display = "flex";
+
+        startSirenAlarm();
+      }
+
+      function triggerScreenshotViolation(reasonText) {
+        if (!examActive || violationActive) return;
+        const shield = document.getElementById("privacyShield");
+        if (shield) shield.style.display = "flex";
+        clearClipboardSafely();
+        triggerViolation(reasonText || "Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.", true);
+      }
+
+      function isScreenshotShortcut(e) {
+        const key = (e.key || "").toLowerCase();
+        const code = e.code || "";
+        const ctrlOrCmd = Boolean(e.ctrlKey || e.metaKey);
+        if (key === "printscreen" || code === "PrintScreen") return true;
+        if (ctrlOrCmd && e.shiftKey && ["s", "3", "4", "5"].includes(key)) return true;
+        if (e.metaKey && e.shiftKey && ["KeyS", "Digit3", "Digit4", "Digit5"].includes(code)) return true;
+        return false;
+      }
+
+      function lockBrowserBackHistory() {
+        history.pushState(null, "", location.href);
+        window.addEventListener("popstate", () => {
+          if (examActive || violationActive) history.pushState(null, "", location.href);
+        });
+      }
+
+      window.addEventListener("beforeunload", (e) => {
+        if (examActive || violationActive) {
+          const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
+          try {
+            localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+            localStorage.setItem(STORAGE_KEY_REASON, msg);
+          } catch (err) {}
+          sendLockActionToAppsScript("lock", msg);
+          e.preventDefault();
+          e.returnValue = "Ujian sedang terkunci!";
+        }
+      });
+
+      window.addEventListener("pagehide", () => {
+        if (examActive || violationActive) {
+          const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
+          try {
+            localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
+            localStorage.setItem(STORAGE_KEY_REASON, msg);
+          } catch (err) {}
+          sendLockActionToAppsScript("lock", msg);
+        }
+      });
+
+      window.addEventListener("blur", () => {
+        if (!examActive || violationActive) return;
+        setTimeout(() => {
+          if (isInteractingWithExamFrame()) return;
+          triggerScreenshotViolation("Terdeteksi meninggalkan layar ujian atau mengambil tangkapan layar.");
+        }, 80);
+      });
+
+      window.addEventListener("focus", () => {
+        const shield = document.getElementById("privacyShield");
+        if (shield && !violationActive) shield.style.display = "none";
+        if (violationActive) startSirenAlarm();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && examActive) {
+          triggerScreenshotViolation("Terdeteksi membuka aplikasi lain, pindah tab, atau mengambil tangkapan layar.");
+        }
+      });
+
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && examActive && !violationActive) {
+          triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        if (!examActive && !violationActive) {
+          enforcePreExamWindowCheck();
+          return;
+        }
+        if (examActive && !violationActive && isSplitOrFloatingWindow()) {
+          triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen) atau Jendela Mengambang.", true);
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        const k = (e.key || "").toLowerCase();
+        const isDevShortcut =
+          e.key === "F12" ||
+          ((e.ctrlKey || e.metaKey) && e.shiftKey && ["i", "j", "c", "k"].includes(k)) ||
+          ((e.ctrlKey || e.metaKey) && e.altKey && ["i", "j", "c", "u"].includes(k)) ||
+          ((e.ctrlKey || e.metaKey) && ["u", "s", "p"].includes(k));
+
+        if (isDevShortcut) {
+          e.preventDefault();
+          e.stopPropagation();
+          nukeDomAndLock("Percobaan membuka Developer Tools atau melihat kode sumber diblokir.");
+          return;
+        }
+
+        if (isScreenshotShortcut(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerScreenshotViolation("Percobaan mengambil tangkapan layar (Screenshot) terdeteksi.");
+          return;
+        }
+
+        if (e.key === "AudioVolumeDown" || e.key === "AudioVolumeMute") {
+          e.preventDefault();
+          if (keepAliveAudio) { keepAliveAudio.volume = 1.0; keepAliveAudio.muted = false; }
+        }
+
+        if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "r"].includes(k)) e.preventDefault();
+        if (e.key === "F5") e.preventDefault();
+      }, true);
+
+      window.addEventListener("keyup", (e) => {
+        if (isScreenshotShortcut(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerScreenshotViolation("Tombol tangkapan layar terdeteksi saat sesi ujian berlangsung.");
+        }
+      }, true);
+
+      ["contextmenu", "copy", "cut", "paste", "dragstart"].forEach((evt) => {
+        document.addEventListener(evt, (e) => e.preventDefault(), true);
+      });
+
+      function bindUIEvents() {
+        document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
+        document.getElementById("btnTorch")?.addEventListener("click", toggleTorch);
+        document.getElementById("btnFrameBack")?.addEventListener("click", goIframeBack);
+        document.getElementById("btnFrameReload")?.addEventListener("click", openReloadModal);
+        document.getElementById("btnFrameExit")?.addEventListener("click", () => openSupervisorScanner("EXIT"));
+        document.getElementById("btnRetryFrame")?.addEventListener("click", () => {
+          if (currentExamUrl) loadExamFrame(currentExamUrl);
+        });
+        document.getElementById("btnCancelReload")?.addEventListener("click", closeReloadModal);
+        document.getElementById("btnConfirmReload")?.addEventListener("click", confirmReload);
+        document.getElementById("btnResetViolation")?.addEventListener("click", () => openSupervisorScanner("RESET"));
+        document.getElementById("btnCloseSupScan")?.addEventListener("click", closeSupervisorScanner);
+      }
+
+      async function bootApp() {
+        if (devtoolsTriggered) return;
+        bindUIEvents();
+        enforcePreExamWindowCheck();
+
+        deviceSignatureId = await computeHardwareFingerprint();
+        const tagEl = document.getElementById("elDeviceTag");
+        if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
+
+        // 1. Cek penyimpanan lokal browser saat ini
+        let savedState = null;
+        try { savedState = localStorage.getItem(STORAGE_KEY_STATE); } catch (e) {}
+
+        if (savedState === "ACTIVE" || savedState === "VIOLATION") {
+          let reason = "Aplikasi browser ditutup paksa saat sesi ujian berlangsung.";
+          try { reason = localStorage.getItem(STORAGE_KEY_REASON) || reason; } catch (e) {}
+          lockBrowserBackHistory();
+          triggerViolation(reason, true);
+          return;
+        }
+
+        // 2. Cek ke Google Apps Script berdasarkan Hardware Fingerprint (aktif di Incognito)
+        if (hasAppsScriptEndpoint()) {
+          const checkRes = await checkLockFromAppsScript();
+          if (checkRes && checkRes.locked) {
+            lockBrowserBackHistory();
+            triggerViolation(
+              checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya (terdeteksi lewat mode Incognito).",
+              false
+            );
+          }
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootApp);
+      } else {
+        bootApp();
+      }
+
+      setInterval(() => {
+        if (devtoolsTriggered) return;
+
+        if (!examActive && !violationActive) {
+          enforcePreExamWindowCheck();
+        } else if (examActive && !violationActive && isSplitOrFloatingWindow()) {
+          triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen) atau Jendela Mengambang.", true);
+        }
+
+        const now = new Date();
+        const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        const clockEl = document.getElementById("elClock");
+        const wmEl = document.getElementById("antiPhotoWatermark");
+        const asWmEl = document.getElementById("asWatermark");
+        const netEl = document.getElementById("elNetwork");
+
+        if (clockEl) clockEl.textContent = timeStr;
+        if (wmEl) wmEl.textContent = `SMKN 1 SAMPIT • ${timeStr} • ${deviceSignatureId}`;
+        if (asWmEl) asWmEl.textContent = `${deviceSignatureId} • ${timeStr} • NO SCREENSHOT`;
+        if (netEl) {
+          netEl.textContent = navigator.onLine ? "ONLINE" : "OFFLINE";
+          netEl.style.color = navigator.onLine ? "#4ade80" : "#f87171";
+        }
+
+        if ((examActive || violationActive) && keepAliveAudio) {
+          keepAliveAudio.volume = 1.0;
+          keepAliveAudio.muted = false;
+        }
+      }, 300);
+
+      if ("getBattery" in navigator) {
+        navigator.getBattery().then((b) => {
+          const fn = () => {
+            const batEl = document.getElementById("elBattery");
+            if (batEl) batEl.textContent = `BAT: ${Math.round(b.level * 100)}%`;
+          };
+          fn();
+          b.addEventListener("levelchange", fn);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
