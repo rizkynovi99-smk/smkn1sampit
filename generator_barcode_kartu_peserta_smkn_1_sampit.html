@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generator Barcode Kartu Peserta - SMKN 1 Sampit</title>
+    <!-- Tailwind CSS untuk UI modern dan responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Library QRCode.js & JsBarcode (Code 128) ringan via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Aturan Khusus Cetak Kertas F4 / Folio (21cm x 33cm) */
+        @media print {
+            @page {
+                size: 210mm 330mm;
+                margin: 10mm;
+            }
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #print-area {
+                display: block !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                background: transparent !important;
+            }
+            .cards-grid {
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr) !important;
+                gap: 5mm !important;
+            }
+            .student-card {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+                border: 1.5px solid #1e293b !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navbar / Header (Disembunyikan saat Print) -->
+    <header class="no-print bg-slate-900 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg shadow-inner">
+                    QR
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight">Generator Barcode Kartu Peserta</h1>
+                    <p class="text-xs text-slate-400">SMKN 1 Sampit • Payload Ringan (Hanya NIS 5 Digit)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                <button onclick="generateCards()" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow transition flex items-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    Generate Kartu
+                </button>
+                <button onclick="window.print()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow transition flex items-center gap-2 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    Cetak / Simpan PDF (F4)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Panel Kontrol & Input Data (Kiri - Disembunyikan saat Print) -->
+        <aside class="no-print lg:col-span-4 space-y-5">
+            
+            <!-- Pengaturan Kartu & Jenis Barcode -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+                <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                    Pengaturan Kartu & Kode
+                </h2>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Ujian / Header Kartu</label>
+                    <input type="text" id="examTitle" value="KARTU PESERTA UJIAN" oninput="generateCards()"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Sub-Judul / Tahun Pelajaran</label>
+                    <input type="text" id="examSubtitle" value="AAS DESEMBER 2026 • SMKN 1 SAMPIT" oninput="generateCards()"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Format Barcode (Isi: Hanya NIS)</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="codeType" value="qrcode" checked onchange="generateCards()" class="peer sr-only">
+                            <div class="p-2.5 text-center rounded-xl border border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 text-xs font-semibold transition">
+                                QR Code (Kotak)
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="codeType" value="code128" onchange="generateCards()" class="peer sr-only">
+                            <div class="p-2.5 text-center rounded-xl border border-slate-200 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:text-blue-700 text-xs font-semibold transition">
+                                Barcode 1D (Garis)
+                            </div>
+                        </label>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1.5">
+                        *QR Code versi 1 (21×21 modul) sangat direkomendasikan karena cepat terbaca dari berbagai sudut kamera HP.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Input Data Peserta Massal -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                        Data Peserta (Copy dari Excel)
+                    </h2>
+                    <button onclick="loadSampleData()" class="text-xs text-blue-600 hover:underline font-medium cursor-pointer">
+                        Reset Contoh
+                    </button>
+                </div>
+
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Tempel (Paste) kolom dari Excel dengan urutan:<br>
+                    <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800 font-semibold">Username [Tab] Password [Tab] Nama Siswa [Tab] KELAS [Tab] NIS</code>
+                </p>
+
+                <textarea id="bulkInput" rows="10" oninput="generateCards()" placeholder="XIITL1001&#9;12345*&#9;ACHMAD REHAN&#9;XII TL 1&#9;23117"
+                    class="w-full p-3 text-xs font-mono-code border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none leading-relaxed"></textarea>
+
+                <!-- Status Ringkasan -->
+                <div id="statusBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                    <span class="text-slate-600">Total Kartu Valid:</span>
+                    <span id="validCount" class="font-bold text-blue-700 bg-blue-100 px-2.5 py-0.5 rounded-lg">0 Peserta</span>
+                </div>
+                <div id="warningBox" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800"></div>
+            </div>
+
+        </aside>
+
+        <!-- Area Preview & Cetak Kartu (Kanan) -->
+        <section id="print-area" class="lg:col-span-8">
+            <div class="no-print mb-3 flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Pratinjau Cetak (Ukuran Kertas F4: 21cm × 33cm • 2 Kolom)
+                </span>
+                <span class="text-xs text-slate-500">
+                    Tip: Pilih ukuran kertas <b>Folio / F4 / Custom (210×330mm)</b> & aktifkan <b>Background Graphics</b> saat print
+                </span>
+            </div>
+
+            <!-- Grid Kartu Peserta -->
+            <div id="cardsContainer" class="cards-grid grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Kartu akan dirender secara dinamis oleh JavaScript -->
+            </div>
+
+            <!-- Empty State jika input kosong -->
+            <div id="emptyState" class="hidden bg-white rounded-2xl border-2 border-dashed border-slate-300 p-12 text-center">
+                <p class="text-slate-500 font-medium text-sm">Belum ada data peserta yang valid.</p>
+                <p class="text-slate-400 text-xs mt-1">Masukkan minimal 1 baris data dengan NIS 5 digit angka di kolom sebelah kiri.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Data awal diambil dari file Excel dengan 5 kolom (Username, Password, Nama Siswa, KELAS, NIS)
+        const SAMPLE_DATA = `XIITL1001\t12345*\tACHMAD REHAN\tXII TL 1\t23117
+XIITL1002\t12345*\tADI NUR ROCHIM\tXII TL 1\t23118
+XIITL1003\t12345*\tADITYA FEBRIAN\tXII TL 1\t23119
+XIITL1004\t12345*\tADRIAN SAPUTRA\tXII TL 1\t23120
+XIITL1005\t12345*\tAGUNG SYAHPUTRA\tXII TL 1\t23121
+XIITL1006\t12345*\tAGUS PURWANTO\tXII TL 1\t23122
+XIITL1007\t12345*\tAHMAD BADAWI\tXII TL 1\t23123
+XIITL1008\t12345*\tAHMAD DANI\tXII TL 1\t23124
+XIITL1009\t12345*\tAHMAD RIZKI\tXII TL 1\t23125
+XIITL1010\t12345*\tAHMAD ZAINUDDIN\tXII TL 1\t23126
+XIITL1011\t12345*\tALDIANSYAH\tXII TL 1\t23127
+XIITL1012\t12345*\tALFATHIR RAHMAN\tXII TL 1\t23128`;
+
+        /**
+         * Memuat ulang data contoh ke textarea
+         */
+        function loadSampleData() {
+            document.getElementById('bulkInput').value = SAMPLE_DATA;
+            generateCards();
+        }
+
+        /**
+         * Mem-parsing baris input dari Excel (Username, Password, Nama Siswa, KELAS, NIS)
+         * Mendukung juga melewati baris header otomatis jika ikut ter-copy
+         */
+        function parseStudentData(rawText) {
+            const lines = rawText.split(/\r?\n/);
+            const validStudents = [];
+            let invalidLines = 0;
+
+            lines.forEach((line) => {
+                const trimmed = line.trim();
+                if (!trimmed) return;
+
+                // Deteksi pemisah otomatis: Tab (dari Excel), titik koma, atau koma
+                let parts = trimmed.split('\t');
+                if (parts.length < 2) {
+                    parts = trimmed.includes(';') ? trimmed.split(';') : trimmed.split(',');
+                }
+
+                // Lewati baris header jika user ikut menyalin judul kolom Excel
+                const firstColLower = (parts[0] || '').trim().toLowerCase();
+                if (firstColLower === 'username' || firstColLower === 'no') return;
+
+                // Urutan kolom: Username | Password | Nama Siswa | KELAS | NIS
+                const username = (parts[0] || '').trim().toUpperCase();
+                // Hilangkan spasi tidak sengaja di password (misal "12345 *" -> "12345*")
+                const password = (parts[1] || '-').replace(/\s+/g, '');
+                const name = (parts[2] || 'PESERTA UJIAN').trim().toUpperCase();
+                const kelas = (parts[3] || '-').trim().toUpperCase();
+                const nis = (parts[4] || '').trim();
+
+                // Validasi NIS tepat 5 digit angka
+                if (/^\d{5}$/.test(nis)) {
+                    validStudents.push({ username, password, name, kelas, nis });
+                } else {
+                    invalidLines++;
+                }
+            });
+
+            return { validStudents, invalidLines };
+        }
+
+        /**
+         * Merender seluruh kartu peserta beserta QR Code / Barcode 1D (hanya berisi string NIS)
+         */
+        function generateCards() {
+            const rawText = document.getElementById('bulkInput').value;
+            const examTitle = document.getElementById('examTitle').value.trim() || 'KARTU PESERTA UJIAN';
+            const examSubtitle = document.getElementById('examSubtitle').value.trim() || 'SMKN 1 SAMPIT';
+            const codeType = document.querySelector('input[name="codeType"]:checked').value;
+
+            const container = document.getElementById('cardsContainer');
+            const emptyState = document.getElementById('emptyState');
+            const validCountEl = document.getElementById('validCount');
+            const warningBox = document.getElementById('warningBox');
+
+            const { validStudents, invalidLines } = parseStudentData(rawText);
+
+            // Update statistik & peringatan baris tidak valid
+            validCountEl.textContent = `${validStudents.length} Peserta`;
+            if (invalidLines > 0) {
+                warningBox.classList.remove('hidden');
+                warningBox.textContent = `⚠️ Terdapat ${invalidLines} baris diabaikan karena kolom ke-5 (NIS) tidak tepat 5 digit angka.`;
+            } else {
+                warningBox.classList.add('hidden');
+            }
+
+            // Bersihkan kontainer
+            container.innerHTML = '';
+
+            if (validStudents.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            // Render setiap kartu
+            validStudents.forEach((student, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'student-card bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col justify-between';
+
+                const codeContainerId = `code-target-${index}`;
+
+                cardEl.innerHTML = `
+                    <!-- Header Kartu -->
+                    <div class="bg-slate-900 text-white px-3.5 py-2 flex items-center justify-between border-b border-slate-800">
+                        <div>
+                            <div class="text-[11px] font-bold tracking-wide leading-tight">${escapeHtml(examTitle)}</div>
+                            <div class="text-[9px] text-slate-300 tracking-wider uppercase">${escapeHtml(examSubtitle)}</div>
+                        </div>
+                        <span class="text-[10px] font-mono-code font-bold bg-blue-600 text-white px-2 py-0.5 rounded">
+                            NIS: ${escapeHtml(student.nis)}
+                        </span>
+                    </div>
+
+                    <!-- Isi Kartu: Identitas & Akun Kiri, Barcode NIS Kanan -->
+                    <div class="p-3.5 flex items-center justify-between gap-3 bg-white flex-1">
+                        <div class="min-w-0 flex-1 space-y-2">
+                            <div>
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Nama Peserta</span>
+                                    <span class="text-[9px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded border border-slate-200">${escapeHtml(student.kelas)}</span>
+                                </div>
+                                <div class="text-xs font-bold text-slate-900 leading-snug break-words mt-0.5">${escapeHtml(student.name)}</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+                                <div>
+                                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Username</div>
+                                    <div class="text-[11px] font-mono-code font-bold text-blue-700">${escapeHtml(student.username)}</div>
+                                </div>
+                                <div>
+                                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Password</div>
+                                    <div class="text-[11px] font-mono-code font-bold text-slate-800 bg-slate-100 inline-block px-1.5 py-0.5 rounded">${escapeHtml(student.password)}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Area Render Barcode / QR Code (Hanya berisi NIS) -->
+                        <div class="shrink-0 flex flex-col items-center justify-center p-1.5 bg-white border border-slate-200 rounded-lg">
+                            <div id="${codeContainerId}" class="flex items-center justify-center"></div>
+                            <span class="text-[9px] font-mono-code font-bold text-slate-700 mt-1 tracking-widest">${escapeHtml(student.nis)}</span>
+                        </div>
+                    </div>
+
+                    <!-- Footer Instruksi Singkat -->
+                    <div class="bg-slate-50 px-3.5 py-1.5 border-t border-slate-200 flex items-center justify-between text-[9px] text-slate-500">
+                        <span>Scan barcode NIS ini pada ExamBrowser</span>
+                        <span class="font-semibold text-slate-700">1 Kartu = 1 Perangkat</span>
+                    </div>
+                `;
+
+                container.appendChild(cardEl);
+
+                // Generate QR Code atau Barcode 1D dengan isi MURNI NIS (5 digit)
+                const targetEl = document.getElementById(codeContainerId);
+                try {
+                    if (codeType === 'qrcode') {
+                        new QRCode(targetEl, {
+                            text: student.nis, // HANYA NIS SAJA
+                            width: 76,
+                            height: 76,
+                            colorDark: "#000000",
+                            colorLight: "#ffffff",
+                            correctLevel: QRCode.CorrectLevel.H // Koreksi tinggi, tetap sangat renggang untuk 5 digit
+                        });
+                    } else {
+                        const svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                        targetEl.appendChild(svgEl);
+                        JsBarcode(svgEl, student.nis, { // HANYA NIS SAJA
+                            format: "CODE128",
+                            width: 1.6,
+                            height: 48,
+                            displayValue: false,
+                            margin: 2
+                        });
+                    }
+                } catch (err) {
+                    console.error("Gagal membuat kode untuk NIS:", student.nis, err);
+                }
+            });
+        }
+
+        /**
+         * Mencegah karakter khusus merusak struktur HTML
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Inisialisasi saat halaman selesai dimuat
+        window.onload = function () {
+            loadSampleData();
+        };
+    </script>
+</body>
+</html>
