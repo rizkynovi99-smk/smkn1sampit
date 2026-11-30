@@ -318,8 +318,8 @@
 
   <!-- 1. LAYAR AWAL & SCANNER 2 TAHAP (KARTU UJIAN -> BARCODE UJIAN) -->
   <div id="screenStart">
-    <span class="ver-pill">2-STEP SCAN • KARTU UJIAN → BARCODE UJIAN</span>
-    <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
+    <span class="ver-pill">Karya Tim IT</span>
+    <div class="brand-title">WebxamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
       Langkah 1: Scan <b>Barcode Kartu Ujian</b> Anda. Langkah 2: Setelah kartu terverifikasi, scan <b>Barcode Masuk Ujian</b> hari ini.
     </p>
@@ -327,7 +327,7 @@
 
     <div class="step-badge-box" id="elStepInfo">
       Status Tahap: <b>1. Menunggu Scan Kartu Ujian</b><br>
-      NIS Terbaca: <b>-</b>
+      
     </div>
 
     <div id="splitScreenBlock">
@@ -471,13 +471,13 @@
         const stepLabel = cardVerified
           ? "<b>2. Kartu Valid — Menunggu Scan Barcode Ujian</b>"
           : "<b>1. Wajib Scan Barcode Kartu Ujian</b>";
-        el.innerHTML = `Status Tahap: ${stepLabel}<br>NIS Terbaca: <b>${studentNisId || "-"}</b>`;
+        el.innerHTML = `Status Tahap: ${stepLabel}</b>`;
       }
 
       function updateViolationIdentityLabel() {
         const el = document.getElementById("violationDeviceId");
         if (el) {
-          el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}`;
+          el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} `;
         }
       }
 
