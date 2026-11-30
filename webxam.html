@@ -1162,7 +1162,7 @@
               updateStepInfoBox();
 
               statusEl.style.color = "#38bdf8";
-              statusEl.textContent = `Kartu terbaca (NIS: ${studentNisId}). Memeriksa status kunci...`;
+              statusEl.textContent = `Kartu terbaca. Memeriksa status kunci...`;
 
               if (hasAppsScriptEndpoint()) {
                 const checkRes = await checkLockFromAppsScript(studentNisId);
