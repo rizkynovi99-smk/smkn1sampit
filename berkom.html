@@ -22,6 +22,11 @@
             color: #ffffff;
             border-color: #0f172a;
         }
+        .realita-btn-active {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
         .card-hover {
             transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
         }
@@ -59,15 +64,16 @@
                     <p class="text-xs text-slate-500 font-medium">KKA • Kelas X SMK Negeri 1 Sampit</p>
                 </div>
             </div>
-            <nav class="hidden lg:flex items-center gap-5 text-xs xl:text-sm font-semibold text-slate-600">
+            <nav class="hidden lg:flex items-center gap-4 text-xs font-semibold text-slate-600">
                 <a href="#pengantar" class="hover:text-blue-600 transition">Konsep</a>
                 <a href="#sejarah" class="hover:text-blue-600 transition">Sejarah</a>
                 <a href="#alasan" class="hover:text-blue-600 transition">Urgensi</a>
                 <a href="#pembelajaran" class="hover:text-blue-600 transition">Pembelajaran</a>
-                <a href="#empat-pilar" class="hover:text-blue-600 transition">4 Pilar Mendalam</a>
-                <a href="#studi-kasus" class="hover:text-blue-600 transition">Studi Kasus</a>
+                <a href="#empat-pilar" class="hover:text-blue-600 transition">4 Pilar</a>
+                <a href="#realita-kehidupan" class="hover:text-blue-600 transition">5 Realita</a>
+                <a href="#studi-kasus" class="hover:text-blue-600 transition">Kejuruan</a>
                 <a href="#simulasi" class="hover:text-blue-600 transition">Simulasi</a>
-                <a href="#latihan" class="px-3.5 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">Latihan Soal</a>
+                <a href="#latihan" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition">Latihan</a>
             </nav>
             <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Menu">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
@@ -80,9 +86,10 @@
             <a href="#alasan" class="block py-1.5 hover:text-blue-600">3. Alasan & Urgensi</a>
             <a href="#pembelajaran" class="block py-1.5 hover:text-blue-600">4. Capaian & Alur Pembelajaran</a>
             <a href="#empat-pilar" class="block py-1.5 hover:text-blue-600">5. Empat Pilar Mendalam</a>
-            <a href="#studi-kasus" class="block py-1.5 hover:text-blue-600">6. Studi Kasus (DKV, BD, BR)</a>
-            <a href="#simulasi" class="block py-1.5 hover:text-blue-600">7. Simulasi Algoritma</a>
-            <a href="#latihan" class="block py-1.5 text-blue-600">8. Latihan Soal & Pembahasan</a>
+            <a href="#realita-kehidupan" class="block py-1.5 hover:text-blue-600">6. 5 Contoh Realita Kehidupan</a>
+            <a href="#studi-kasus" class="block py-1.5 hover:text-blue-600">7. Studi Kasus Kejuruan (DKV, BD, BR)</a>
+            <a href="#simulasi" class="block py-1.5 hover:text-blue-600">8. Simulasi Algoritma</a>
+            <a href="#latihan" class="block py-1.5 text-blue-600">9. Latihan Soal & Pembahasan</a>
         </div>
     </header>
 
@@ -107,8 +114,8 @@
                         <a href="#empat-pilar" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition">
                             Bedah 4 Pilar Mendalam
                         </a>
-                        <a href="#sejarah" class="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition">
-                            Sejarah & Alasan
+                        <a href="#realita-kehidupan" class="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition">
+                            Lihat 5 Realita Kehidupan
                         </a>
                     </div>
                 </div>
@@ -121,8 +128,8 @@
                             <li class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">1</span><span><strong>Sejarah:</strong> Dari Seymour Papert (1980) hingga Jeannette Wing (2006) & Era AI.</span></li>
                             <li class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">2</span><span><strong>Alasan & Urgensi:</strong> Mengapa wajib dikuasai siswa SMK lintas kejuruan.</span></li>
                             <li class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">3</span><span><strong>Pembelajaran:</strong> Capaian pembelajaran, metode <em>Unplugged</em>, <em>Plugged</em> & TEFA.</span></li>
-                            <li class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">4</span><span><strong>4 Pilar Mendalam:</strong> Teknik, ciri, jebakan umum, & bedah interaktif tiap pilar.</span></li>
-                            <li class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">5</span><span><strong>Studi Kasus & Evaluasi:</strong> DKV, Bisnis Digital, Bisnis Ritel, Simulasi & Kuis.</span></li>
+                            <li class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">4</span><span><strong>4 Pilar & 5 Realita:</strong> Bedah pilar + 5 kasus nyata kehidupan sehari-hari.</span></li>
+                            <li class="flex items-center gap-2.5"><span class="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">5</span><span><strong>Kejuruan & Evaluasi:</strong> Studi kasus DKV, BD, BR, Simulasi & Latihan Soal.</span></li>
                         </ol>
                     </div>
                 </div>
@@ -313,7 +320,6 @@
                 <p class="text-slate-600 text-sm sm:text-base mt-2 max-w-3xl">Keempat pilar ini bukan sekadar istilah hafalan, melainkan rangkaian kerja kognitif yang saling mengunci: memecah masalah, membaca keteraturan, menyaring inti, lalu merancang instruksi eksekusi.</p>
             </div>
 
-            <!-- Alur Keterkaitan 4 Pilar -->
             <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 mb-8">
                 <p class="text-xs font-bold uppercase tracking-wider text-blue-300 mb-3">Rantai Logika Keterkaitan Antar-Pilar</p>
                 <div class="grid sm:grid-cols-4 gap-3 text-xs">
@@ -336,14 +342,12 @@
                 </div>
             </div>
 
-            <!-- Grid Kartu 4 Pilar yang Diperkuat -->
             <div class="grid md:grid-cols-2 gap-6 mb-10">
-                <!-- Pilar 1 -->
                 <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 card-hover flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="px-3 py-1 rounded-lg bg-blue-100 text-blue-700 font-extrabold text-xs">PILAR 01 • DECOMPOSITION</span>
-                            <span class="text-xs font-bold text-blue-600">Pertanyaan Kunci: "Dipecah jadi apa?"</span>
+                            <span class="text-xs font-bold text-blue-600">"Dipecah jadi apa?"</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2">Dekomposisi (Penguraian Masalah)</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-4">
@@ -359,12 +363,11 @@
                     </div>
                 </div>
 
-                <!-- Pilar 2 -->
                 <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 card-hover flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="px-3 py-1 rounded-lg bg-indigo-100 text-indigo-700 font-extrabold text-xs">PILAR 02 • PATTERN RECOGNITION</span>
-                            <span class="text-xs font-bold text-indigo-600">Pertanyaan Kunci: "Apa yang berulang/mirip?"</span>
+                            <span class="text-xs font-bold text-indigo-600">"Apa yang berulang/mirip?"</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2">Pengenalan Pola (Pattern Recognition)</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-4">
@@ -380,12 +383,11 @@
                     </div>
                 </div>
 
-                <!-- Pilar 3 -->
                 <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 card-hover flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="px-3 py-1 rounded-lg bg-amber-100 text-amber-800 font-extrabold text-xs">PILAR 03 • ABSTRACTION</span>
-                            <span class="text-xs font-bold text-amber-700">Pertanyaan Kunci: "Apa intinya & apa yang dibuang?"</span>
+                            <span class="text-xs font-bold text-amber-700">"Apa intinya & apa yang dibuang?"</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2">Abstraksi (Penyaringan Esensi)</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-4">
@@ -401,12 +403,11 @@
                     </div>
                 </div>
 
-                <!-- Pilar 4 -->
                 <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 card-hover flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between mb-3">
                             <span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-xs">PILAR 04 • ALGORITHMIC THINKING</span>
-                            <span class="text-xs font-bold text-emerald-700">Pertanyaan Kunci: "Bagaimana langkah pastinya?"</span>
+                            <span class="text-xs font-bold text-emerald-700">"Bagaimana langkah pastinya?"</span>
                         </div>
                         <h3 class="text-xl font-bold text-slate-900 mb-2">Berpikir Algoritmik (Perancangan Langkah)</h3>
                         <p class="text-slate-600 text-sm leading-relaxed mb-4">
@@ -423,7 +424,6 @@
                 </div>
             </div>
 
-            <!-- Interactive Pillar Explorer (Laboratorium 4 Pilar) -->
             <div class="bg-slate-50 rounded-2xl p-6 sm:p-8 border border-slate-200">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
                     <div>
@@ -438,14 +438,37 @@
                         <button onclick="switchPillar('algo')" id="pbtn-algo" class="p-tab bg-white hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold transition cursor-pointer">4. Algoritma</button>
                     </div>
                 </div>
-                <div id="pillar-detail-box" class="pt-6">
-                    <!-- Rendered by JS -->
-                </div>
+                <div id="pillar-detail-box" class="pt-6"></div>
             </div>
         </div>
     </section>
 
-    <!-- 6. Studi Kasus Terapan per Kompetensi Keahlian -->
+    <!-- 6. 5 Contoh Realita Kehidupan (BARU DIINTEGRASIKAN) -->
+    <section id="realita-kehidupan" class="py-14 px-4 sm:px-6 bg-blue-50/50 border-t border-slate-200">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Aplikasi Sehari-Hari (Unplugged)</span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">5 Contoh Realita Kehidupan dengan 4 Pilar</h2>
+                    <p class="text-slate-600 text-sm sm:text-base mt-2 max-w-2xl">Lihat bagaimana masalah sehari-hari di rumah, perjalanan sekolah, keuangan, dan kegiatan bersama diselesaikan secara runtut menggunakan 4 pilar.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterRealita('all')" id="rbtn-all" class="r-btn realita-btn-active px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold transition cursor-pointer">Semua (5)</button>
+                    <button onclick="filterRealita('1')" id="rbtn-1" class="r-btn bg-white hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold transition cursor-pointer">#1 Berangkat Sekolah</button>
+                    <button onclick="filterRealita('2')" id="rbtn-2" class="r-btn bg-white hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold transition cursor-pointer">#2 Uang Saku</button>
+                    <button onclick="filterRealita('3')" id="rbtn-3" class="r-btn bg-white hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold transition cursor-pointer">#3 Syukuran</button>
+                    <button onclick="filterRealita('4')" id="rbtn-4" class="r-btn bg-white hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold transition cursor-pointer">#4 Masak Nasi Goreng</button>
+                    <button onclick="filterRealita('5')" id="rbtn-5" class="r-btn bg-white hover:bg-slate-100 text-slate-700 px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold transition cursor-pointer">#5 Antrean Pembagian</button>
+                </div>
+            </div>
+
+            <div id="realita-grid" class="space-y-6">
+                <!-- Rendered via JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. Studi Kasus Terapan per Kompetensi Keahlian -->
     <section id="studi-kasus" class="py-14 px-4 sm:px-6 bg-slate-50 border-y border-slate-200">
         <div class="max-w-6xl mx-auto">
             <div class="mb-8">
@@ -466,12 +489,11 @@
                 </button>
             </div>
 
-            <div id="case-content" class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
-            </div>
+            <div id="case-content" class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm"></div>
         </div>
     </section>
 
-    <!-- 7. Simulasi Interaktif Algoritma & Pencarian -->
+    <!-- 8. Simulasi Interaktif Algoritma & Pencarian -->
     <section id="simulasi" class="py-14 px-4 sm:px-6 max-w-6xl mx-auto">
         <div class="mb-8">
             <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Laboratorium Mini</span>
@@ -521,17 +543,16 @@
         </div>
     </section>
 
-    <!-- 8. Latihan Soal & Pembahasan Interaktif -->
+    <!-- 9. Latihan Soal & Pembahasan Interaktif -->
     <section id="latihan" class="py-14 px-4 sm:px-6 bg-slate-100/80 border-t border-slate-200">
         <div class="max-w-4xl mx-auto">
             <div class="text-center mb-10">
                 <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Evaluasi Mandiri</span>
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Latihan Soal & Pembahasan</h2>
-                <p class="text-slate-600 text-sm sm:text-base mt-2">Uji pemahamanmu mengenai sejarah, urgensi, pembelajaran, dan 4 pilar berpikir komputasional.</p>
+                <p class="text-slate-600 text-sm sm:text-base mt-2">Uji pemahamanmu mengenai sejarah, urgensi, pembelajaran, 4 pilar, dan penerapan kehidupan nyata.</p>
             </div>
 
-            <div id="quiz-container" class="space-y-6">
-            </div>
+            <div id="quiz-container" class="space-y-6"></div>
 
             <div class="mt-8 bg-white p-6 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
@@ -557,6 +578,106 @@
         mobileBtn.addEventListener('click', () => {
             mobileMenu.classList.toggle('hidden');
         });
+
+        // 5 Contoh Realita Kehidupan
+        const realitaExamples = [
+            {
+                id: "1",
+                tag: "KASUS #01 • RUTINITAS & WAKTU",
+                title: "Mengatasi Keterlambatan Berangkat Sekolah di Pagi Hari",
+                problem: "Siswa sering terlambat tiba di sekolah pada hari Senin karena waktu persiapan pagi yang berantakan.",
+                decomp: "Membagi rutinitas pagi menjadi tahapan kecil: bangun tidur, mandi & berpakaian, sarapan, memeriksa perlengkapan tas, dan perjalanan ke sekolah.",
+                pattern: "Mengamati bahwa keterlambatan selalu terjadi di hari Senin karena harus mencari atribut upacara (topi, dasi, sabuk) yang lupa disimpan, serta kepadatan lalu lintas di persimpangan utama meningkat mulai pukul 06.40.",
+                abstract: "Mengabaikan kegiatan tidak mendesak di pagi hari (seperti bermain game, menggulir media sosial, atau memilih-milih sepatu) dan fokus hanya pada kesiapan atribut wajib serta jam keberangkatan.",
+                algo: "1) Siapkan seragam & atribut upacara pada Minggu malam. 2) Pasang alarm pukul 05.15. 3) Mandi & berpakaian maks. 20 menit. 4) Sarapan praktis maks. 15 menit. 5) JIKA jam menunjukkan 06.25, MAKA berangkat lewat rute alternatif menghindari persimpangan macet."
+            },
+            {
+                id: "2",
+                tag: "KASUS #02 • PENGELOLAAN KEUANGAN",
+                title: "Mengatur Keuangan Uang Saku Bulanan Agar Tidak Habis di Tengah Bulan",
+                problem: "Uang saku bulanan selalu habis pada minggu kedua sehingga terpaksa berutang atau menahan lapar di akhir bulan.",
+                decomp: "Memecah seluruh pos pengeluaran menjadi kategori: transportasi/bensin, makan siang di kantin, kuota internet, kebutuhan tugas sekolah, dan jajan hiburan.",
+                pattern: "Mencatat pengeluaran selama 2 minggu dan menemukan pola bahwa kebocoran terbesar terjadi saat membeli minuman kekinian dan ongkos pesan-antar makanan secara impulsif setiap pulang sekolah.",
+                abstract: "Menyederhanakan rincian pengeluaran dengan fokus hanya pada 3 angka kunci: total pemasukan, batas pengeluaran harian wajib, dan target tabungan—tanpa memperumit jenis merek jajanan.",
+                algo: "1) Sisihkan 20% uang saku di awal bulan untuk tabungan darurat. 2) Hitung sisa uang dibagi jumlah hari sekolah (misal Rp20.000/hari). 3) SETIAP HARI, masukkan hanya Rp20.000 ke dompet utama. 4) JIKA ingin jajan tambahan, MAKA cek sisa uang hari itu; JIKA kurang, tunda ke hari berikutnya."
+            },
+            {
+                id: "3",
+                tag: "KASUS #03 • KEGIATAN KELUARGA",
+                title: "Menyiapkan Acara Syukuran Keluarga di Rumah (Budget & Konsumsi)",
+                problem: "Keluarga ingin mengadakan acara syukuran dengan 60 tamu undangan, namun sering terjadi makanan kurang atau justru terbuang banyak dan ruangan terasa sempit.",
+                decomp: "Memecah persiapan acara menjadi 4 bidang kerja: pendataan tamu, penyusunan menu konsumsi, penataan ruang tamu, dan alur penyambutan/pencucian piring.",
+                pattern: "Berdasarkan acara keluarga sebelumnya, rata-rata 85% tamu yang diundang hadir, tamu cenderung mengambil porsi lauk lebih banyak daripada nasi, dan tamu datang berkelompok pukul 19.30–20.30.",
+                abstract: "Mengabaikan dekorasi berlebihan yang memakan tempat di ruang tamu, dan memfokuskan penataan hanya pada sirkulasi jalan tamu dari pintu masuk menuju meja prasmanan dan area duduk.",
+                algo: "1) Hitung estimasi porsi makan: (60 × 85%) + 10 porsi cadangan = 61 porsi. 2) Susun meja prasmanan merapat ke dinding dengan urutan: piring → nasi → lauk utama → sayur → minuman. 3) JIKA sisa lauk di meja prasmanan tinggal 25%, MAKA petugas dapur segera mengisi ulang dari stok cadangan."
+            },
+            {
+                id: "4",
+                tag: "KASUS #04 • DAPUR & EFISIENSI",
+                title: "Memasak Nasi Goreng untuk 5 Orang Anggota Keluarga dalam Waktu Cepat",
+                problem: "Memasak satu per satu porsi memakan waktu terlalu lama dan rasa antar-porsi tidak konsisten.",
+                decomp: "Memecah proses memasak menjadi: persiapan bahan (nasi dingin, telur, bawang, cabai), racikan bumbu, proses menumis & mencampur, serta penyajian ke piring.",
+                pattern: "Mengenali pola takaran standar: setiap 1 piring nasi membutuhkan 1 siung bawang putih, setengah butir telur, dan setengah sendok makan kecap manis agar rasa pas.",
+                abstract: "Mengabaikan hiasan piring (garnish rumit) karena tujuan utamanya adalah sarapan cepat sebelum anggota keluarga berangkat kerja dan sekolah.",
+                algo: "1) Kalikan takaran pola dengan 5 porsi (5 siung bawang, 3 butir telur, 2,5 sdm kecap). 2) Haluskan seluruh bumbu sekaligus dalam satu waktu. 3) Panaskan wajan besar, orak-arik telur, lalu tumis bumbu hingga harum. 4) Masukkan seluruh nasi dan kecap, aduk merata selama 5 menit hingga matang, lalu bagi ke 5 piring."
+            },
+            {
+                id: "5",
+                tag: "KASUS #05 • OPERASIONAL & ANTJenis ANTREAN",
+                title: "Mengatasi Kemacetan Antrean saat Pembagian Makanan / Paket Bantuan",
+                problem: "Terjadi kerumunan dan antrean panjang saat panitia membagikan paket konsumsi atau bantuan kepada ratusan peserta.",
+                decomp: "Memecah alur pembagian menjadi: verifikasi penerima (kupon/daftar nama), pengambilan paket dari tumpukan stok, penyerahan paket, dan jalur keluar penerima.",
+                pattern: "Mengamati penyebab antrean menumpuk selalu terjadi di titik yang sama: panitia baru mencari nama peserta di kertas daftar saat peserta sudah berdiri di depan meja pengambilan.",
+                abstract: "Menghilangkan proses pencatatan ulang nama lengkap di meja pembagian; cukup menggunakan nomor urut pada kupon atau kode warna per kelompok/kelas sebagai identitas utama.",
+                algo: "1) Bagi meja pembagian menjadi 3 loket berdasarkan kelompok nomor kupon (Loket A: 001–100, Loket B: 101–200, Loket C: 201–300). 2) Peserta mengantre sesuai kode loket di kupon. 3) Petugas mengecek kupon → JIKA sah, sobek ujung kupon dan serahkan paket siap ambil → arahkan peserta keluar lewat jalur kiri."
+            }
+        ];
+
+        function filterRealita(selectedId) {
+            document.querySelectorAll('.r-btn').forEach(btn => {
+                btn.classList.remove('realita-btn-active');
+                btn.classList.add('bg-white', 'text-slate-700');
+            });
+            const activeBtn = document.getElementById('rbtn-' + selectedId);
+            activeBtn.classList.add('realita-btn-active');
+            activeBtn.classList.remove('bg-white', 'text-slate-700');
+
+            const filtered = selectedId === 'all'
+                ? realitaExamples
+                : realitaExamples.filter(item => item.id === selectedId);
+
+            document.getElementById('realita-grid').innerHTML = filtered.map(item => `
+                <div class="bg-white rounded-2xl p-6 sm:p-7 border border-slate-200 shadow-sm">
+                    <div class="mb-5">
+                        <span class="inline-block px-3 py-1 rounded-md bg-blue-100 text-blue-800 font-bold text-xs mb-2">${item.tag}</span>
+                        <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">${item.title}</h3>
+                        <p class="mt-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700">
+                            <strong>Masalah Realita:</strong> ${item.problem}
+                        </p>
+                    </div>
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
+                        <div class="p-4 rounded-xl bg-blue-50/50 border border-blue-100">
+                            <h4 class="font-bold text-blue-700 mb-1.5">1. Dekomposisi</h4>
+                            <p class="text-slate-600 leading-relaxed">${item.decomp}</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100">
+                            <h4 class="font-bold text-indigo-700 mb-1.5">2. Pengenalan Pola</h4>
+                            <p class="text-slate-600 leading-relaxed">${item.pattern}</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-100">
+                            <h4 class="font-bold text-amber-800 mb-1.5">3. Abstraksi</h4>
+                            <p class="text-slate-600 leading-relaxed">${item.abstract}</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-emerald-50/50 border border-emerald-100">
+                            <h4 class="font-bold text-emerald-800 mb-1.5">4. Algoritma</h4>
+                            <p class="text-slate-600 leading-relaxed">${item.algo}</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        filterRealita('all');
 
         // Data Bedah Interaktif 4 Pilar
         const pillarDeepDive = {
