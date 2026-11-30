@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>WebxamBrowser Web — SMKN 1 Sampit</title>
+  <title>ExamBrowser Web — SMKN 1 Sampit</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
     :root {
@@ -23,12 +23,6 @@
       -webkit-user-select: none;
       user-select: none;
       -webkit-touch-callout: none;
-    }
-
-    input.nis-input {
-      -webkit-user-select: text;
-      user-select: text;
-      -webkit-touch-callout: default;
     }
 
     html, body {
@@ -68,38 +62,23 @@
       font-family: monospace;
       font-size: 0.78rem;
       color: #64748b;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
-    .nis-box {
-      width: 100%;
-      max-width: 340px;
-      margin-bottom: 16px;
-      text-align: left;
-    }
-
-    .nis-label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #cbd5e1;
-      margin-bottom: 6px;
-    }
-
-    .nis-input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
+    .step-badge-box {
+      background: var(--bg-panel);
       border: 1px solid #334155;
-      background: #1e293b;
-      color: #f8fafc;
-      font-size: 0.95rem;
-      outline: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      max-width: 380px;
+      width: 100%;
+      margin-bottom: 16px;
+      line-height: 1.45;
     }
 
-    .nis-input:focus {
-      border-color: #38bdf8;
-    }
+    .step-badge-box b { color: #38bdf8; }
 
     #splitScreenBlock {
       display: none;
@@ -172,12 +151,19 @@
       line-height: 1.45;
     }
 
-    .btn-flash {
+    .scanner-actions {
+      display: flex;
+      gap: 8px;
       margin-top: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-flash {
       background: #334155;
       color: #f8fafc;
       border: 1px solid #475569;
-      padding: 9px 18px;
+      padding: 9px 16px;
       border-radius: 8px;
       font-size: 0.85rem;
       font-weight: 600;
@@ -330,18 +316,18 @@
 </head>
 <body>
 
-  <!-- 1. LAYAR AWAL & SCANNER MASUK -->
+  <!-- 1. LAYAR AWAL & SCANNER 2 TAHAP (KARTU UJIAN -> BARCODE UJIAN) -->
   <div id="screenStart">
-    <span class="ver-pill">Karya Tim IT SMKN 1 Sampit</span>
-    <div class="brand-title">WebxamBrowser SMKN 1 Sampit</div>
+    <span class="ver-pill">2-STEP SCAN • KARTU UJIAN → BARCODE UJIAN</span>
+    <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
-      Masukkan <b>ID Peserta / NIS</b>, pastikan layar penuh (tanpa Split-Screen), lalu pindai <b>Barcode Masuk Ujian</b> hari ini.
+      Langkah 1: Scan <b>Barcode Kartu Ujian</b> Anda. Langkah 2: Setelah kartu terverifikasi, scan <b>Barcode Masuk Ujian</b> hari ini.
     </p>
     <div class="device-tag" id="elDeviceTag">Memeriksa identitas perangkat...</div>
 
-    <div class="nis-box">
-      <label for="inputNis" class="nis-label">ID Peserta / NIS</label>
-      <input id="inputNis" class="nis-input" type="text" inputmode="text" autocomplete="off" placeholder="Contoh: 261045 atau NIS-001" />
+    <div class="step-badge-box" id="elStepInfo">
+      Status Tahap: <b>1. Menunggu Scan Kartu Ujian</b><br>
+      NIS Terbaca: <b>-</b>
     </div>
 
     <div id="splitScreenBlock">
@@ -350,7 +336,7 @@
     </div>
 
     <button id="btnInitStart" class="btn-primary">
-      Mulai &amp; Scan Barcode Ujian
+      Mulai Scan Kartu Ujian
     </button>
 
     <div id="scannerBoxStart">
@@ -359,7 +345,10 @@
         <div class="scan-line"></div>
       </div>
       <div id="statusStart" class="status-pill">Menyiapkan kamera...</div>
-      <button id="btnTorch" class="btn-flash">Nyalakan Lampu Flash</button>
+      <div class="scanner-actions">
+        <button id="btnTorch" class="btn-flash">Nyalakan Lampu Flash</button>
+        <button id="btnResetCardStep" class="btn-flash">Ulang Kartu</button>
+      </div>
     </div>
   </div>
 
@@ -432,7 +421,8 @@
       "use strict";
 
       // GANTI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
-      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxOL91BLdOtRFXJZ1qZAl-egmtZHdPymeReHoF8gIcIuQYu6zIQC0C2dU16ie-sE169Qw/exec";
+      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKTX9_ALZLVSPrNGRxViwXifZ3AXr6oFKd74RLv4iRh4SdKK-OzTNTvsyYOO4L4XCC3w/exec";
+      const FETCH_TIMEOUT_MS = 12000;
 
       try {
         if (document.currentScript) document.currentScript.remove();
@@ -459,6 +449,7 @@
       let handshakeTimer = null;
       let deviceSignatureId = "";
       let studentNisId = "";
+      let cardVerified = false;
       let lastViolationAt = 0;
 
       let activeStream = null;
@@ -474,21 +465,19 @@
         return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       }
 
-      function getCurrentNis() {
-        const inp = document.getElementById("inputNis");
-        const fromInput = inp ? sanitizeCode(inp.value) : "";
-        if (fromInput) {
-          studentNisId = fromInput;
-          try { localStorage.setItem(STORAGE_KEY_NIS, fromInput); } catch (e) {}
-          return fromInput;
-        }
-        return studentNisId;
+      function updateStepInfoBox() {
+        const el = document.getElementById("elStepInfo");
+        if (!el) return;
+        const stepLabel = cardVerified
+          ? "<b>2. Kartu Valid — Menunggu Scan Barcode Ujian</b>"
+          : "<b>1. Wajib Scan Barcode Kartu Ujian</b>";
+        el.innerHTML = `Status Tahap: ${stepLabel}<br>NIS Terbaca: <b>${studentNisId || "-"}</b>`;
       }
 
       function updateViolationIdentityLabel() {
         const el = document.getElementById("violationDeviceId");
         if (el) {
-          el.textContent = ``;
+          el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}`;
         }
       }
 
@@ -519,8 +508,18 @@
           APPS_SCRIPT_WEB_APP_URL.startsWith("https://script.google.com/macros/s/");
       }
 
+      async function fetchWithTimeout(url, options) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+        try {
+          return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
       async function checkLockFromAppsScript(nisOverride) {
-        const nisVal = sanitizeCode(nisOverride || getCurrentNis());
+        const nisVal = sanitizeCode(nisOverride || studentNisId);
         if (!hasAppsScriptEndpoint() || (!deviceSignatureId && !nisVal)) return null;
 
         try {
@@ -531,7 +530,7 @@
             nis: nisVal || "",
             _t: String(Date.now())
           });
-          const res = await fetch(`${APPS_SCRIPT_WEB_APP_URL}${sep}${query.toString()}`, {
+          const res = await fetchWithTimeout(`${APPS_SCRIPT_WEB_APP_URL}${sep}${query.toString()}`, {
             method: "GET",
             cache: "no-store"
           });
@@ -543,30 +542,84 @@
       }
 
       async function sendLockActionToAppsScript(action, reasonText) {
-        const nisVal = sanitizeCode(getCurrentNis());
+        const nisVal = sanitizeCode(studentNisId);
         if (!hasAppsScriptEndpoint() || (!deviceSignatureId && !nisVal)) return null;
 
-        try {
-          const res = await fetch(APPS_SCRIPT_WEB_APP_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: action,
-              dev: deviceSignatureId || "",
-              nis: nisVal || "",
-              reason: reasonText || ""
-            }),
-            keepalive: true
-          });
-          if (!res.ok) return null;
-          return await res.json();
-        } catch (e) {
-          return null;
+        const maxAttempts = action === "lock" ? 2 : 1;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+          try {
+            const res = await fetchWithTimeout(APPS_SCRIPT_WEB_APP_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify({
+                action: action,
+                dev: deviceSignatureId || "",
+                nis: nisVal || "",
+                reason: reasonText || ""
+              }),
+              keepalive: true
+            });
+            if (res.ok) return await res.json();
+          } catch (e) {
+            if (attempt < maxAttempts) {
+              await new Promise((r) => setTimeout(r, 350));
+            }
+          }
         }
+        return null;
       }
 
       // =========================================================================
-      // 2. ANTI-SPLITSCREEN & ANTI-FLOATING WINDOW
+      // 2. PARSER BARCODE KARTU UJIAN (TAHAP 1) & BARCODE UJIAN (TAHAP 2)
+      // =========================================================================
+      function parseExamCardBarcode(raw) {
+        const trimmed = String(raw || "").trim();
+        if (!trimmed) {
+          return { valid: false, reason: "Barcode kartu ujian kosong." };
+        }
+
+        // Tolak jika siswa langsung menyorot barcode masuk/keluar/reset ujian di Tahap 1
+        if (trimmed.startsWith(_P1) || trimmed.startsWith(_P2) || trimmed.startsWith(_P3)) {
+          return {
+            valid: false,
+            reason: "Ini barcode sistem/ujian, bukan Barcode Kartu Ujian. Scan barcode pada kartu peserta dulu."
+          };
+        }
+
+        let extractedNis = "";
+
+        // Format JSON opsional: {"nis":"261045"} atau {"id":"261045"}
+        if (trimmed.startsWith("{")) {
+          try {
+            const obj = JSON.parse(trimmed);
+            extractedNis = sanitizeCode(obj.nis || obj.id || obj.kode || obj.peserta);
+          } catch (_) {}
+        }
+
+        // Format berprefiks opsional: CARD|261045 atau NIS:261045 atau NIS=261045
+        if (!extractedNis) {
+          const upper = trimmed.toUpperCase();
+          if (upper.startsWith("CARD|") || upper.startsWith("KARTU|")) {
+            extractedNis = sanitizeCode(trimmed.split("|")[1] || "");
+          } else if (/^(NIS|ID|NO_PESERTA)\s*[:=]\s*/i.test(trimmed)) {
+            extractedNis = sanitizeCode(trimmed.replace(/^(NIS|ID|NO_PESERTA)\s*[:=]\s*/i, ""));
+          } else {
+            extractedNis = sanitizeCode(trimmed);
+          }
+        }
+
+        if (!extractedNis || extractedNis.length < 3) {
+          return {
+            valid: false,
+            reason: "Format Barcode Kartu Ujian tidak dikenali atau NIS terlalu pendek."
+          };
+        }
+
+        return { valid: true, nis: extractedNis };
+      }
+
+      // =========================================================================
+      // 3. ANTI-SPLITSCREEN & ANTI-FLOATING WINDOW
       // =========================================================================
       function isSplitOrFloatingWindow() {
         const sw = Math.min(window.screen.width, window.screen.height);
@@ -596,13 +649,12 @@
       }
 
       // =========================================================================
-      // 3. PELINDUNG ANTI-DEVELOPER TOOLS
+      // 4. PELINDUNG ANTI-DEVELOPER TOOLS
       // =========================================================================
       function nukeDomAndLock(reasonText) {
         if (devtoolsTriggered) return;
         devtoolsTriggered = true;
         violationActive = true;
-        getCurrentNis();
 
         try {
           localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
@@ -661,7 +713,7 @@
       setInterval(runDevToolsGuard, 900);
 
       // =========================================================================
-      // 4. KRIPTOGRAFI AES-128-CBC & VALIDASI TANGGAL HARIAN
+      // 5. KRIPTOGRAFI AES-128-CBC & VALIDASI TANGGAL HARIAN
       // =========================================================================
       const AES128Decryptor = (() => {
         const INV_SBOX = new Uint8Array([
@@ -827,7 +879,7 @@
         const clean = raw.trim();
         if (clean.startsWith(_P2)) return { valid: false, reason: "Ini Barcode KELUAR, bukan Barcode Masuk Ujian." };
         if (clean.startsWith(_P3)) return { valid: false, reason: "Ini Barcode RESET ALARM, bukan Barcode Masuk Ujian." };
-        if (!clean.startsWith(_P1)) return { valid: false, reason: "Bukan barcode ujian resmi!" };
+        if (!clean.startsWith(_P1)) return { valid: false, reason: "Bukan barcode masuk ujian resmi!" };
 
         const plain = AES128Decryptor.decryptFromBase64(clean.slice(_P1.length), _K);
         if (!plain) return { valid: false, reason: "Gagal dekripsi barcode!" };
@@ -874,7 +926,7 @@
       }
 
       // =========================================================================
-      // 5. AUDIO ANTI-MUTE & PEMINDAI KAMERA
+      // 6. AUDIO ANTI-MUTE & PEMINDAI KAMERA
       // =========================================================================
       function initKeepAliveAudio() {
         if (keepAliveAudio) return;
@@ -1053,7 +1105,7 @@
         const sep = url.includes("?") ? "&" : "?";
         const iframe = document.createElement("iframe");
         iframe.id = "examFrame";
-        iframe.src = `${url}${sep}examsafe_ts=${Date.now()}`;
+        iframe.src = `${url}${sep}nis=${encodeURIComponent(studentNisId)}&examsafe_ts=${Date.now()}`;
         iframe.allow = "camera; microphone; fullscreen";
         iframe.addEventListener("load", sendHandshakeToFrame);
         container.appendChild(iframe);
@@ -1063,63 +1115,110 @@
       }
 
       // =========================================================================
-      // 6. ALUR MASUK, UJIAN, KELUAR & RESET
+      // 7. ALUR SCAN 2 TAHAP: KARTU UJIAN -> BARCODE UJIAN
       // =========================================================================
+      function resetCardVerificationStep() {
+        cardVerified = false;
+        studentNisId = "";
+        try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
+        updateStepInfoBox();
+
+        const statusEl = document.getElementById("statusStart");
+        if (statusEl) {
+          statusEl.style.color = "#38bdf8";
+          statusEl.textContent = "Tahap 1/2: Arahkan kamera ke Barcode Kartu Ujian...";
+        }
+      }
+
       async function initEntryScanner() {
         if (!enforcePreExamWindowCheck()) return;
 
-        const nisVal = getCurrentNis();
-        if (!nisVal) {
-          alert("Silakan isi ID Peserta / NIS terlebih dahulu sebelum memindai barcode ujian.");
-          document.getElementById("inputNis")?.focus();
-          return;
-        }
-
         unlockAudioContext();
         await requestFullscreenSafe();
-
-        if (hasAppsScriptEndpoint()) {
-          const startBtn = document.getElementById("btnInitStart");
-          startBtn.disabled = true;
-          startBtn.textContent = "Memeriksa Status Perangkat & NIS...";
-          const checkRes = await checkLockFromAppsScript(nisVal);
-          startBtn.disabled = false;
-          startBtn.textContent = "Mulai & Scan Barcode Ujian";
-
-          if (checkRes && checkRes.locked) {
-            triggerViolation(
-              checkRes.reason || "Perangkat atau ID Peserta/NIS ini terkunci akibat pelanggaran sebelumnya.",
-              false
-            );
-            return;
-          }
-        }
 
         document.getElementById("btnInitStart").style.display = "none";
         document.getElementById("scannerBoxStart").style.display = "flex";
         const statusEl = document.getElementById("statusStart");
         statusEl.style.color = "#38bdf8";
-        statusEl.textContent = `NIS ${nisVal} siap • Arahkan kamera ke Barcode Masuk Ujian...`;
 
-        startCameraScan(document.getElementById("videoStart"), (rawText) => {
-          const res = parseEntryBarcode(rawText);
-          if (res.valid) {
-            statusEl.style.color = "#4ade80";
-            statusEl.textContent = "Barcode valid! Membuka ruang ujian...";
-            stopCameraScan();
-            enterExamRoom(res.url);
-          } else {
-            statusEl.style.color = "#f87171";
-            statusEl.textContent = res.reason;
-          }
-        });
+        let verifyingCard = false;
+
+        function attachScanListener() {
+          startCameraScan(document.getElementById("videoStart"), async (rawText) => {
+            if (verifyingCard) return;
+
+            // TAHAP 1: Wajib scan barcode kartu ujian terlebih dahulu
+            if (!cardVerified) {
+              const cardRes = parseExamCardBarcode(rawText);
+              if (!cardRes.valid) {
+                statusEl.style.color = "#f87171";
+                statusEl.textContent = cardRes.reason;
+                return;
+              }
+
+              verifyingCard = true;
+              studentNisId = cardRes.nis;
+              try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
+              updateStepInfoBox();
+
+              statusEl.style.color = "#38bdf8";
+              statusEl.textContent = `Kartu terbaca (NIS: ${studentNisId}). Memeriksa status kunci...`;
+
+              if (hasAppsScriptEndpoint()) {
+                const checkRes = await checkLockFromAppsScript(studentNisId);
+                if (checkRes && checkRes.locked) {
+                  stopCameraScan();
+                  verifyingCard = false;
+                  triggerViolation(
+                    checkRes.reason || "Kartu/NIS atau perangkat ini terkunci akibat pelanggaran sebelumnya.",
+                    false
+                  );
+                  return;
+                }
+              }
+
+              cardVerified = true;
+              updateStepInfoBox();
+              statusEl.style.color = "#4ade80";
+              statusEl.textContent = `NIS ${studentNisId} valid! Lanjut Tahap 2/2: Scan Barcode Masuk Ujian.`;
+              verifyingCard = false;
+              return;
+            }
+
+            // TAHAP 2: Baru scan barcode masuk ujian setelah kartu ujian tervalidasi
+            const examRes = parseEntryBarcode(rawText);
+            if (examRes.valid) {
+              statusEl.style.color = "#4ade80";
+              statusEl.textContent = `Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian...`;
+              stopCameraScan();
+              enterExamRoom(examRes.url);
+            } else {
+              statusEl.style.color = "#f87171";
+              statusEl.textContent = examRes.reason;
+            }
+          });
+        }
+
+        if (!cardVerified) {
+          statusEl.textContent = "Tahap 1/2: Arahkan kamera ke Barcode Kartu Ujian...";
+        } else {
+          statusEl.style.color = "#4ade80";
+          statusEl.textContent = `NIS ${studentNisId} siap • Tahap 2/2: Scan Barcode Masuk Ujian...`;
+        }
+        updateStepInfoBox();
+        attachScanListener();
       }
 
       async function enterExamRoom(url) {
+        if (!cardVerified || !studentNisId) {
+          resetCardVerificationStep();
+          return;
+        }
+
         await requestFullscreenSafe();
 
         if (isSplitOrFloatingWindow()) {
-          triggerViolation("Terdeteksi memasuki ruang ujian menggunakan Split-Screen / Jendela Mengambang.");
+          triggerViolation("Terdeteksi memasuki ruang ujian menggunakan Split-Screen / Jendela Mengambang.", true);
           return;
         }
 
@@ -1193,10 +1292,13 @@
       async function executeLegitimateExit() {
         examActive = false;
         violationActive = false;
+        cardVerified = false;
+        studentNisId = "";
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
         try {
           localStorage.removeItem(STORAGE_KEY_STATE);
           localStorage.removeItem(STORAGE_KEY_REASON);
+          localStorage.removeItem(STORAGE_KEY_NIS);
         } catch (e) {}
         closeSupervisorScanner();
 
@@ -1207,6 +1309,7 @@
           try { await document.exitFullscreen(); } catch (e) {}
         }
 
+        updateStepInfoBox();
         document.getElementById("screenExam").style.display = "none";
         document.getElementById("screenStart").style.display = "flex";
         document.getElementById("btnInitStart").style.display = "inline-block";
@@ -1222,7 +1325,7 @@
       }
 
       // =========================================================================
-      // 7. PENGUNCIAN PELANGGARAN
+      // 8. PENGUNCIAN PELANGGARAN
       // =========================================================================
       function isInteractingWithExamFrame() {
         const frame = document.getElementById("examFrame");
@@ -1233,7 +1336,6 @@
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
-        getCurrentNis();
         lastViolationAt = now;
         violationActive = true;
         examActive = false;
@@ -1258,7 +1360,7 @@
         if (startEl) startEl.style.display = "none";
 
         document.getElementById("violationReason").innerHTML =
-          `${reasonText}<br>Hayo mau coba-coba ya<br> Hubungi pengawas untuk memindai <b>Barcode Reset</b>.`;
+          `${reasonText}<br><br>Kunci tersimpan di server untuk ID Perangkat dan NIS. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
         updateViolationIdentityLabel();
         document.getElementById("overlayViolation").style.display = "flex";
 
@@ -1331,7 +1433,6 @@
       });
 
       window.addEventListener("keydown", (e) => {
-        const isInput = e.target && e.target.id === "inputNis";
         const k = (e.key || "").toLowerCase();
         const isDevShortcut =
           e.key === "F12" ||
@@ -1351,28 +1452,17 @@
           if (keepAliveAudio) { keepAliveAudio.volume = 1.0; keepAliveAudio.muted = false; }
         }
 
-        if (!isInput && (e.ctrlKey || e.metaKey) && ["c", "v", "x", "r"].includes(k)) e.preventDefault();
+        if ((e.ctrlKey || e.metaKey) && ["c", "v", "x", "r"].includes(k)) e.preventDefault();
         if (e.key === "F5") e.preventDefault();
       }, true);
 
       ["contextmenu", "copy", "cut", "paste", "dragstart"].forEach((evt) => {
-        document.addEventListener(evt, (e) => {
-          if (e.target && e.target.id === "inputNis") return;
-          e.preventDefault();
-        }, true);
+        document.addEventListener(evt, (e) => e.preventDefault(), true);
       });
 
       function bindUIEvents() {
-        const nisInput = document.getElementById("inputNis");
-        nisInput?.addEventListener("input", () => {
-          studentNisId = sanitizeCode(nisInput.value);
-          try {
-            if (studentNisId) localStorage.setItem(STORAGE_KEY_NIS, studentNisId);
-            else localStorage.removeItem(STORAGE_KEY_NIS);
-          } catch (e) {}
-        });
-
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
+        document.getElementById("btnResetCardStep")?.addEventListener("click", resetCardVerificationStep);
         document.getElementById("btnTorch")?.addEventListener("click", toggleTorch);
         document.getElementById("btnFrameBack")?.addEventListener("click", goIframeBack);
         document.getElementById("btnFrameReload")?.addEventListener("click", openReloadModal);
@@ -1399,10 +1489,11 @@
           const savedNis = sanitizeCode(localStorage.getItem(STORAGE_KEY_NIS));
           if (savedNis) {
             studentNisId = savedNis;
-            const nisInput = document.getElementById("inputNis");
-            if (nisInput) nisInput.value = savedNis;
+            cardVerified = true;
           }
         } catch (e) {}
+
+        updateStepInfoBox();
 
         let savedState = null;
         try { savedState = localStorage.getItem(STORAGE_KEY_STATE); } catch (e) {}
@@ -1420,12 +1511,10 @@
           if (checkRes && checkRes.locked) {
             if (checkRes.nis) {
               studentNisId = sanitizeCode(checkRes.nis);
-              const nisInput = document.getElementById("inputNis");
-              if (nisInput && !nisInput.value) nisInput.value = studentNisId;
             }
             lockBrowserBackHistory();
             triggerViolation(
-              checkRes.reason || "Perangkat atau ID Peserta/NIS ini terkunci akibat pelanggaran sebelumnya.",
+              checkRes.reason || "Perangkat atau NIS ini terkunci akibat pelanggaran sebelumnya.",
               false
             );
           }
