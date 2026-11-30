@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modul Interaktif: Berpikir Komputasional | SMKN 1 Sampit</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .tab-active {
+            background-color: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+        }
+        .card-hover {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -8px rgba(37, 99, 235, 0.15);
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+                    BK
+                </div>
+                <div>
+                    <h1 class="font-bold text-slate-900 text-sm sm:text-base leading-tight">Berpikir Komputasional</h1>
+                    <p class="text-xs text-slate-500 font-medium">KKA • Kelas X SMK Negeri 1 Sampit</p>
+                </div>
+            </div>
+            <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+                <a href="#pengantar" class="hover:text-blue-600 transition">Pengantar</a>
+                <a href="#empat-pilar" class="hover:text-blue-600 transition">4 Pilar Utama</a>
+                <a href="#studi-kasus" class="hover:text-blue-600 transition">Studi Kasus Jurusan</a>
+                <a href="#simulasi" class="hover:text-blue-600 transition">Simulasi Interaktif</a>
+                <a href="#latihan" class="px-4 py-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition">Uji Pemahaman</a>
+            </nav>
+            <!-- Mobile Menu Button -->
+            <button id="mobile-menu-btn" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Menu">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+        </div>
+        <!-- Mobile Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 text-sm font-semibold text-slate-700">
+            <a href="#pengantar" class="block py-1.5 hover:text-blue-600">1. Pengantar & Konsep</a>
+            <a href="#empat-pilar" class="block py-1.5 hover:text-blue-600">2. Empat Pilar Berpikir Komputasional</a>
+            <a href="#studi-kasus" class="block py-1.5 hover:text-blue-600">3. Studi Kasus (DKV, BD, BR)</a>
+            <a href="#simulasi" class="block py-1.5 hover:text-blue-600">4. Simulasi Logika</a>
+            <a href="#latihan" class="block py-1.5 text-blue-600">5. Latihan Soal & Pembahasan</a>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="pengantar" class="bg-gradient-to-b from-blue-50/80 via-white to-slate-50 pt-10 pb-14 px-4 sm:px-6 border-b border-slate-200/80">
+        <div class="max-w-6xl mx-auto">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100/80 text-blue-700 text-xs font-bold mb-4">
+                <span>MATA PELAJARAN: KODING & KECERDASAN ARTIFISIAL (KKA)</span>
+            </div>
+            <div class="grid lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-7 space-y-5">
+                    <h2 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-slate-900 tracking-tight leading-tight">
+                        Memecahkan Masalah Kompleks Secara <span class="text-blue-600">Terstruktur & Efisien</span>
+                    </h2>
+                    <p class="text-slate-600 text-base sm:text-lg leading-relaxed">
+                        <strong>Berpikir Komputasional (Computational Thinking)</strong> bukan berarti belajar berpikir seperti mesin atau harus selalu duduk di depan komputer. Ini adalah metode perumusan masalah dan penyusunan solusi secara sistematis, logis, dan terukur sehingga dapat dijalankan oleh manusia maupun sistem komputer.
+                    </p>
+                    <div class="flex flex-wrap gap-3 pt-2">
+                        <a href="#empat-pilar" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md shadow-blue-600/20 transition">
+                            Mulai Pelajari 4 Pilar
+                        </a>
+                        <a href="#studi-kasus" class="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold text-sm transition">
+                            Lihat Studi Kasus Jurusan
+                        </a>
+                    </div>
+                </div>
+                <div class="lg:col-span-5">
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            Mengapa Siswa SMK Wajib Menguasainya?
+                        </h3>
+                        <ul class="space-y-3 text-sm text-slate-600">
+                            <li class="flex items-start gap-3">
+                                <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold text-xs mt-0.5">DKV</span>
+                                <span>Mempercepat alur produksi desain, manajemen aset digital, dan automasi <em>batch editing</em>.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 font-bold text-xs mt-0.5">BD</span>
+                                <span>Membaca pola tren pasar, menyusun algoritma konten viral, dan optimasi anggaran iklan digital.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-xs mt-0.5">BR</span>
+                                <span>Merancang alur pelayanan kasir bebas antrean, penataan stok barang, dan perhitungan diskon otomatis.</span>
+                            </li>
+                        </ul>
+                        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                            <span>Target: X DKV • X PM (Bisnis Digital & Ritel)</span>
+                            <span class="font-semibold text-slate-700">SMKN 1 Sampit</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 Pilar Utama -->
+    <section id="empat-pilar" class="py-14 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div class="mb-8">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Fondasi Utama</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Empat Pilar Berpikir Komputasional</h2>
+            <p class="text-slate-600 text-sm sm:text-base mt-2 max-w-2xl">Setiap masalah besar di dunia kerja dapat diselesaikan dengan menerapkan keempat fondasi berikut secara berurutan.</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+            <!-- Pilar 1 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 card-hover">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="px-3 py-1 rounded-lg bg-blue-100 text-blue-700 font-extrabold text-xs">PILAR 01</span>
+                    <span class="text-xs font-semibold text-slate-400">Decomposition</span>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Dekomposisi (Decomposition)</h3>
+                <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                    Memecah masalah atau proyek yang besar dan rumit menjadi bagian-bagian kecil yang lebih sederhana, spesifik, dan mudah dikelola satu per satu.
+                </p>
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+                    <p class="text-xs font-bold text-slate-700 mb-1.5">Contoh Nyata (Proyek Event Sekolah):</p>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Daripada panik memikirkan "Bazar Sekolah", pecah menjadi sub-tugas: (1) Survei minat produk, (2) Perhitungan HPP & modal, (3) Desain poster promosi, (4) Penataan stan & kasir.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pilar 2 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 card-hover">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="px-3 py-1 rounded-lg bg-indigo-100 text-indigo-700 font-extrabold text-xs">PILAR 02</span>
+                    <span class="text-xs font-semibold text-slate-400">Pattern Recognition</span>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Pengenalan Pola (Pattern Recognition)</h3>
+                <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                    Mencari kesamaan, tren, atau keteraturan di antara bagian-bagian masalah untuk memprediksi hasil dan memanfaatkan solusi yang sudah pernah berhasil.
+                </p>
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+                    <p class="text-xs font-bold text-slate-700 mb-1.5">Contoh Nyata (Analisis Penjualan):</p>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Data transaksi toko ritel menunjukkan minuman dingin selalu habis terjual setiap pukul 12.00–14.00 pada hari Senin–Jumat. Pola ini dipakai untuk menambah stok sebelum jam istirahat.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pilar 3 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 card-hover">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="px-3 py-1 rounded-lg bg-amber-100 text-amber-800 font-extrabold text-xs">PILAR 03</span>
+                    <span class="text-xs font-semibold text-slate-400">Abstraction</span>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Abstraksi (Abstraction)</h3>
+                <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                    Menyaring informasi dengan berfokus hanya pada detail penting yang relevan dengan solusi, serta mengabaikan hal-hal yang tidak perlu (noise).
+                </p>
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+                    <p class="text-xs font-bold text-slate-700 mb-1.5">Contoh Nyata (Desain & Peta):</p>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Saat membuat denah lokasi toko untuk pelanggan, kita hanya menampilkan jalan utama, patokan gedung besar, dan titik lokasi—tanpa menggambar bentuk pohon atau warna cat rumah warga.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pilar 4 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 card-hover">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold text-xs">PILAR 04</span>
+                    <span class="text-xs font-semibold text-slate-400">Algorithmic Thinking</span>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2">Berpikir Algoritmik (Algorithms)</h3>
+                <p class="text-slate-600 text-sm leading-relaxed mb-4">
+                    Menyusun langkah-langkah instruksi yang logis, berurutan, dan tidak ambigu (pasti) dari awal hingga akhir untuk menyelesaikan masalah secara konsisten.
+                </p>
+                <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+                    <p class="text-xs font-bold text-slate-700 mb-1.5">Contoh Nyata (SOP Kasir & Diskon):</p>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        "JIKA total belanja &ge; Rp100.000, MAKA berikan diskon 10%; JIKA TIDAK, hitung harga normal. Setelah itu cetak struk dan ucapkan terima kasih."
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Studi Kasus Terapan per Kompetensi Keahlian -->
+    <section id="studi-kasus" class="py-14 px-4 sm:px-6 bg-white border-y border-slate-200">
+        <div class="max-w-6xl mx-auto">
+            <div class="mb-8">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Kontekstualisasi Kejuruan</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Studi Kasus Penerapan di Kelas X SMK</h2>
+                <p class="text-slate-600 text-sm sm:text-base mt-2">Pilih kompetensi keahlian di bawah ini untuk melihat penerapan lengkap 4 pilar berpikir komputasional.</p>
+            </div>
+
+            <!-- Tab Buttons -->
+            <div class="flex flex-wrap gap-2.5 mb-6" role="tablist">
+                <button onclick="switchCase('dkv')" id="btn-dkv" class="tab-btn tab-active px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold transition cursor-pointer">
+                    1. Desain Komunikasi Visual (DKV)
+                </button>
+                <button onclick="switchCase('bd')" id="btn-bd" class="tab-btn bg-slate-50 hover:bg-slate-100 text-slate-700 px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold transition cursor-pointer">
+                    2. Bisnis Digital (BD)
+                </button>
+                <button onclick="switchCase('br')" id="btn-br" class="tab-btn bg-slate-50 hover:bg-slate-100 text-slate-700 px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold transition cursor-pointer">
+                    3. Bisnis Ritel / Pemasaran (BR)
+                </button>
+            </div>
+
+            <!-- Case Content Container -->
+            <div id="case-content" class="bg-slate-50 rounded-2xl p-6 sm:p-8 border border-slate-200">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Simulasi Interaktif Algoritma & Pencarian -->
+    <section id="simulasi" class="py-14 px-4 sm:px-6 max-w-6xl mx-auto">
+        <div class="mb-8">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Laboratorium Mini</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Simulasi Efisiensi Algoritma</h2>
+            <p class="text-slate-600 text-sm sm:text-base mt-2">Bandingkan cara kerja <strong>Linear Search</strong> (cek satu per satu) vs <strong>Binary Search</strong> (bagi dua terus-menerus) dalam menemukan kode barang di gudang.</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+                <div>
+                    <label for="target-num" class="block text-xs font-bold text-slate-500 uppercase mb-1">Pilih Nomor Rak Barang yang Dicari:</label>
+                    <div class="flex items-center gap-3">
+                        <select id="target-num" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-bold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <!-- Options generated by JS -->
+                        </select>
+                        <button onclick="runSearchSim()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition cursor-pointer">
+                            Jalankan Simulasi
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-blue-50 px-4 py-3 rounded-xl border border-blue-100 text-xs text-blue-800 max-w-md">
+                    <strong>Prinsip Abstraksi & Pola:</strong> Karena nomor rak sudah berurutan dari kecil ke besar, algoritma <em>Binary Search</em> tidak perlu mengecek semua rak!
+                </div>
+            </div>
+
+            <!-- Visual Array Boxes -->
+            <div class="my-6">
+                <p class="text-xs font-bold text-slate-500 mb-3">Daftar 15 Nomor Rak Terurut:</p>
+                <div id="array-boxes" class="grid grid-cols-5 sm:grid-cols-15 gap-2">
+                    <!-- Boxes generated by JS -->
+                </div>
+            </div>
+
+            <!-- Comparison Results -->
+            <div class="grid md:grid-cols-2 gap-4 pt-2">
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-bold text-slate-800 text-sm">Cara 1: Linear Search (Urut Satu-Satu)</h4>
+                        <span id="linear-steps" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">0 Langkah</span>
+                    </div>
+                    <p id="linear-log" class="text-xs text-slate-600 leading-relaxed">Klik "Jalankan Simulasi" untuk melihat perbandingan langkah.</p>
+                </div>
+                <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="font-bold text-emerald-900 text-sm">Cara 2: Binary Search (Bagi Tengah)</h4>
+                        <span id="binary-steps" class="px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900 font-bold text-xs">0 Langkah</span>
+                    </div>
+                    <p id="binary-log" class="text-xs text-emerald-800 leading-relaxed">Jauh lebih hemat waktu saat data berjumlah ribuan!</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Latihan Soal & Pembahasan Interaktif -->
+    <section id="latihan" class="py-14 px-4 sm:px-6 bg-slate-100/80 border-t border-slate-200">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-10">
+                <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Evaluasi Mandiri</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">Latihan Soal & Pembahasan</h2>
+                <p class="text-slate-600 text-sm sm:text-base mt-2">Uji pemahamanmu mengenai 4 pilar berpikir komputasional. Klik jawaban untuk melihat analisis lengkap.</p>
+            </div>
+
+            <div id="quiz-container" class="space-y-6">
+                <!-- Questions rendered via JS -->
+            </div>
+
+            <div class="mt-8 bg-white p-6 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                    <p class="text-sm font-bold text-slate-800">Skor Latihan Sementara: <span id="quiz-score" class="text-blue-600 text-lg ml-1">0 / 5</span></p>
+                    <p class="text-xs text-slate-500">Pastikan membaca kunci pembahasan di setiap nomor untuk memahami konsepnya.</p>
+                </div>
+                <button onclick="resetQuiz()" class="px-5 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm transition cursor-pointer">
+                    Ulangi Latihan
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-8 px-4 sm:px-6 text-center">
+        <p class="text-sm font-bold text-slate-800">Modul Digital Koding dan Kecerdasan Artifisial (KKA)</p>
+        <p class="text-xs text-slate-500 mt-1">Materi Berpikir Komputasional • Kelas X SMK Negeri 1 Sampit</p>
+    </footer>
+
+    <script>
+        // Mobile Menu Toggle
+        const mobileBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        mobileBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Data Studi Kasus Jurusan
+        const caseStudies = {
+            dkv: {
+                badge: "DESAIN KOMUNIKASI VISUAL (X DKV)",
+                title: "Produksi 50 Desain ID Card & Sertifikat Panitia Acara Sekolah dalam Waktu Singkat",
+                problem: "Klien meminta 50 desain kartu tanda pengenal panitia dan sertifikat dengan foto, nama, dan jabatan berbeda dalam waktu 2 jam. Jika dikerjakan manual satu per satu, risiko salah ketik tinggi dan waktu tidak cukup.",
+                steps: [
+                    {
+                        pilar: "1. Dekomposisi",
+                        desc: "Memecah proyek menjadi komponen terpisah: (a) Pembuatan template layout utama, (b) Pengumpulan data teks (Nama & Jabatan) dalam file CSV/Excel, (c) Penamaan file foto sesuai nomor urut, dan (d) Proses penggabungan otomatis (Data Merge)."
+                    },
+                    {
+                        pilar: "2. Pengenalan Pola",
+                        desc: "Mengidentifikasi bahwa semua kartu memiliki ukuran, warna latar, logo, dan posisi teks yang 100% identik—yang berubah hanyalah isi teks nama, jabatan, dan pas foto."
+                    },
+                    {
+                        pilar: "3. Abstraksi",
+                        desc: "Mengabaikan variasi ukuran font per orang; menetapkan satu standar ukuran bingkai foto (3x4 cm) dan batas maksimal karakter nama agar tata letak tidak berantakan."
+                    },
+                    {
+                        pilar: "4. Algoritma",
+                        desc: "1) Siapkan master layout → 2) Rapikan kolom Excel → 3) Hubungkan variabel Data Merge → 4) Jalankan ekspor otomatis ke PDF siap cetak (ukuran F4/A3 isi 8 kartu)."
+                    }
+                ]
+            },
+            bd: {
+                badge: "BISNIS DIGITAL (X PM / BD)",
+                title: "Meningkatkan Interaksi (Engagement) & Penjualan Produk UMKM Melalui Konten Video Pendek",
+                problem: "Akun media sosial bisnis memiliki banyak penonton (views), tetapi tingkat klik keranjang kuning atau pembelian masih sangat rendah.",
+                steps: [
+                    {
+                        pilar: "1. Dekomposisi",
+                        desc: "Memecah struktur video promosi menjadi 4 bagian mikro: Hook (3 detik pertama), Masalah Konsumen, Solusi/Demo Produk, dan Call to Action (CTA)."
+                    },
+                    {
+                        pilar: "2. Pengenalan Pola",
+                        desc: "Menganalisis insight 10 video terakhir: ditemukan pola bahwa video yang dimulai dengan pertanyaan langsung dan diunggah pukul 19.00 WIB memiliki rasio klik 3x lebih tinggi."
+                    },
+                    {
+                        pilar: "3. Abstraksi",
+                        desc: "Menghilangkan penjelasan teknis bahan baku yang bertele-tele dalam video 15 detik, dan hanya menonjolkan 2 manfaat utama produk serta promo gratis ongkir."
+                    },
+                    {
+                        pilar: "4. Algoritma",
+                        desc: "1) Riset kata kunci → 2) Rekam 3 variasi Hook → 3) Edit teks tebal di tengah layar → 4) Jadwalkan unggah pukul 19.00 → 5) Evaluasi rasio klik setelah 24 jam."
+                    }
+                ]
+            },
+            br: {
+                badge: "BISNIS RITEL / PEMASARAN (X PM / BR)",
+                title: "Mengatasi Penumpukan Antrean Kasir & Selisih Stok Barang pada Jam Sibuk Toko",
+                problem: "Setiap akhir pekan terjadi antrean panjang di meja kasir karena kasir harus menghitung diskon promo secara manual dan mencari harga barang yang labelnya terlepas.",
+                steps: [
+                    {
+                        pilar: "1. Dekomposisi",
+                        desc: "Membagi alur transaksi ritel menjadi: pemindaian barcode barang, pengecekan aturan promo otomatis, pemilihan metode pembayaran (Tunai/QRIS), dan pembaruan stok gudang."
+                    },
+                    {
+                        pilar: "2. Pengenalan Pola",
+                        desc: "Mengenali pola barang yang paling sering dibeli bersamaan (misalnya roti tawar dan selai) untuk ditempatkan berdekatan agar pelanggan tidak bolak-balik mencari."
+                    },
+                    {
+                        pilar: "3. Abstraksi",
+                        desc: "Menampilkan hanya informasi krusial pada layar kasir dan struk (Nama Barang, Qty, Harga Satuan, Diskon, Total Bayar) tanpa menampilkan data distributor."
+                    },
+                    {
+                        pilar: "4. Algoritma",
+                        desc: "1) Scan barcode → 2) Sistem cek database harga → 3) JIKA total belanja >= Rp100.000 MAKA potong harga 10% → 4) Terima pembayaran QRIS/Tunai → 5) Kurangi stok otomatis."
+                    }
+                ]
+            }
+        };
+
+        function switchCase(key) {
+            // Update active button style
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('bg-slate-50', 'text-slate-700');
+            });
+            const activeBtn = document.getElementById('btn-' + key);
+            activeBtn.classList.add('tab-active');
+            activeBtn.classList.remove('bg-slate-50', 'text-slate-700');
+
+            // Render content
+            const data = caseStudies[key];
+            const container = document.getElementById('case-content');
+            container.innerHTML = `
+                <div class="mb-6">
+                    <span class="inline-block px-3 py-1 rounded-md bg-blue-100 text-blue-800 font-bold text-xs mb-2">${data.badge}</span>
+                    <h3 class="text-xl sm:text-2xl font-bold text-slate-900">${data.title}</h3>
+                    <div class="mt-3 p-4 rounded-xl bg-white border border-slate-200 text-sm text-slate-600">
+                        <strong class="text-slate-900">Permasalahan:</strong> ${data.problem}
+                    </div>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    ${data.steps.map(s => `
+                        <div class="bg-white p-5 rounded-xl border border-slate-200/90">
+                            <h4 class="font-bold text-blue-600 text-sm mb-1.5">${s.pilar}</h4>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${s.desc}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Init default case study
+        switchCase('dkv');
+
+        // Simulasi Pencarian (Linear vs Binary Search)
+        const rackNumbers = [102, 108, 115, 124, 130, 142, 155, 160, 174, 188, 195, 204, 219, 230, 245];
+        const selectTarget = document.getElementById('target-num');
+        const arrayBoxes = document.getElementById('array-boxes');
+
+        rackNumbers.forEach(num => {
+            const opt = document.createElement('option');
+            opt.value = num;
+            opt.textContent = `Rak #${num}`;
+            if (num === 230) opt.selected = true;
+            selectTarget.appendChild(opt);
+        });
+
+        function renderBoxes(checkedBinary = [], foundVal = null) {
+            arrayBoxes.innerHTML = rackNumbers.map(num => {
+                let style = "bg-slate-50 border-slate-200 text-slate-700";
+                if (num === foundVal) {
+                    style = "bg-emerald-600 border-emerald-600 text-white ring-4 ring-emerald-100 scale-105";
+                } else if (checkedBinary.includes(num)) {
+                    style = "bg-blue-100 border-blue-400 text-blue-900";
+                }
+                return `
+                    <div class="py-2.5 px-1 rounded-lg border text-center font-bold text-xs transition-all ${style}">
+                        ${num}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function runSearchSim() {
+            const target = parseInt(selectTarget.value);
+            
+            // Linear search
+            let lSteps = 0;
+            let lTrace = [];
+            for (let i = 0; i < rackNumbers.length; i++) {
+                lSteps++;
+                lTrace.push(rackNumbers[i]);
+                if (rackNumbers[i] === target) break;
+            }
+
+            // Binary search
+            let low = 0;
+            let high = rackNumbers.length - 1;
+            let bSteps = 0;
+            let bTrace = [];
+            while (low <= high) {
+                bSteps++;
+                const mid = Math.floor((low + high) / 2);
+                const guess = rackNumbers[mid];
+                bTrace.push(guess);
+                if (guess === target) {
+                    break;
+                } else if (guess < target) {
+                    low = mid + 1;
+                } else {
+                    high = mid - 1;
+                }
+            }
+
+            renderBoxes(bTrace, target);
+            document.getElementById('linear-steps').textContent = `${lSteps} Langkah`;
+            document.getElementById('linear-log').innerHTML = `Mengecek berurutan dari kiri: <strong>${lTrace.join(' → ')}</strong>.`;
+
+            document.getElementById('binary-steps').textContent = `${bSteps} Langkah`;
+            document.getElementById('binary-log').innerHTML = `Langsung membelah bagian tengah: <strong>${bTrace.join(' → ')}</strong> (Hemat ${lSteps - bSteps} langkah!).`;
+        }
+
+        renderBoxes();
+
+        // Data Latihan Soal & Pembahasan
+        const quizData = [
+            {
+                q: "1. Seorang siswa kelas X DKV mendapat tugas membuat buku katalog produk sekolah sebanyak 40 halaman. Agar selesai tepat waktu, ia membagi pekerjaan menjadi: merancang grid halaman, memotret produk, menyunting teks deskripsi, dan layout akhir. Tindakan ini merupakan penerapan pilar...",
+                options: [
+                    "Abstraksi (Abstraction)",
+                    "Dekomposisi (Decomposition)",
+                    "Pengenalan Pola (Pattern Recognition)",
+                    "Debugging"
+                ],
+                answer: 1,
+                explanation: "Tepat! Dekomposisi adalah proses memecah proyek atau masalah besar yang kompleks menjadi bagian-bagian tugas yang lebih kecil dan spesifik agar mudah dikerjakan."
+            },
+            {
+                q: "2. Pemilik toko ritel memperhatikan data kasir selama 3 bulan terakhir dan menemukan bahwa penjualan payung dan jas hujan selalu melonjak setiap minggu ke-2 bulan November hingga Januari. Kemampuan membaca kecenderungan berulang ini disebut...",
+                options: [
+                    "Pengenalan Pola (Pattern Recognition)",
+                    "Berpikir Algoritmik (Algorithms)",
+                    "Abstraksi (Abstraction)",
+                    "Generalisasi Perangkat Keras"
+                ],
+                answer: 0,
+                explanation: "Benar! Pengenalan pola adalah kemampuan mengidentifikasi kesamaan, tren, atau keteraturan dari data untuk memprediksi kejadian di masa depan."
+            },
+            {
+                q: "3. Ketika membuat infografis alur pendaftaran siswa baru, desainer memutuskan untuk tidak mencantumkan sejarah berdirinya sekolah serta struktur komite, dan hanya menampilkan syarat berkas, tanggal penting, dan tautan pendaftaran. Prinsip yang diterapkan adalah...",
+                options: [
+                    "Dekomposisi",
+                    "Algoritma Percabangan",
+                    "Abstraksi",
+                    "Iterasi (Perulangan)"
+                ],
+                answer: 2,
+                explanation: "Benar! Abstraksi berfokus menyaring informasi dengan mengambil bagian yang benar-benar penting sesuai tujuan dan membuang detail yang tidak relevan."
+            },
+            {
+                q: "4. Perhatikan potongan aturan kasir berikut: 'JIKA pelanggan memiliki kartu member, MAKA berikan potongan harga Rp5.000; JIKA TIDAK, gunakan harga normal.' Dalam berpikir algoritmik, logika tersebut termasuk struktur...",
+                options: [
+                    "Perulangan (Looping)",
+                    "Percabangan / Kondisi (Conditional)",
+                    "Dekomposisi Data",
+                    "Abstraksi Visual"
+                ],
+                answer: 1,
+                explanation: "Tepat! Struktur percabangan (IF-ELSE) memungkinkan sistem atau manusia mengambil keputusan berbeda berdasarkan terpenuhi atau tidaknya suatu syarat."
+            },
+            {
+                q: "5. Manakah pernyataan berikut yang PALING TEPAT menggambarkan konsep Berpikir Komputasional?",
+                options: [
+                    "Kemampuan menghafal seluruh bahasa pemrograman tingkat tinggi.",
+                    "Cara berpikir layaknya robot tanpa melibatkan kreativitas manusia.",
+                    "Metode merumuskan masalah dan menyusun langkah solusi logis yang dapat dijalankan manusia maupun komputer.",
+                    "Keterampilan merakit komponen perangkat keras komputer secara cepat."
+                ],
+                answer: 2,
+                explanation: "Benar! Berpikir komputasional adalah kerangka berpikir logis dan sistematis untuk memecahkan masalah di berbagai bidang kehidupan, bukan sekadar coding atau merakit komputer."
+            }
+        ];
+
+        let userAnswers = new Array(quizData.length).fill(null);
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = quizData.map((item, qIdx) => {
+                const answered = userAnswers[qIdx] !== null;
+                const isCorrect = userAnswers[qIdx] === item.answer;
+
+                return `
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+                        <p class="font-bold text-slate-900 text-sm sm:text-base leading-relaxed mb-4">${item.q}</p>
+                        <div class="space-y-2.5">
+                            ${item.options.map((opt, oIdx) => {
+                                let btnStyle = "bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-700";
+                                if (answered) {
+                                    if (oIdx === item.answer) {
+                                        btnStyle = "bg-emerald-50 border-emerald-500 text-emerald-900 font-bold";
+                                    } else if (oIdx === userAnswers[qIdx]) {
+                                        btnStyle = "bg-rose-50 border-rose-400 text-rose-900";
+                                    } else {
+                                        btnStyle = "bg-slate-50 border-slate-200 text-slate-400";
+                                    }
+                                }
+                                return `
+                                    <button onclick="selectAnswer(${qIdx}, ${oIdx})" ${answered ? 'disabled' : ''} 
+                                        class="w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm transition flex items-center justify-between ${btnStyle} ${!answered ? 'cursor-pointer' : ''}">
+                                        <span>${opt}</span>
+                                        ${answered && oIdx === item.answer ? '<span class="text-xs font-extrabold text-emerald-600">✓ Benar</span>' : ''}
+                                        ${answered && oIdx === userAnswers[qIdx] && oIdx !== item.answer ? '<span class="text-xs font-extrabold text-rose-600">✕ Kurang Tepat</span>' : ''}
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                        ${answered ? `
+                            <div class="mt-4 p-4 rounded-xl text-xs sm:text-sm leading-relaxed ${isCorrect ? 'bg-emerald-50/80 text-emerald-900 border border-emerald-200' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                                <strong>Pembahasan:</strong> ${item.explanation}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            const score = userAnswers.reduce((acc, val, idx) => acc + (val === quizData[idx].answer ? 1 : 0), 0);
+            document.getElementById('quiz-score').textContent = `${score} / ${quizData.length}`;
+        }
+
+        function selectAnswer(qIdx, oIdx) {
+            if (userAnswers[qIdx] !== null) return;
+            userAnswers[qIdx] = oIdx;
+            renderQuiz();
+        }
+
+        function resetQuiz() {
+            userAnswers = new Array(quizData.length).fill(null);
+            renderQuiz();
+        }
+
+        renderQuiz();
+    </script>
+</body>
+</html>
