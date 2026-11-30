@@ -316,18 +316,17 @@
 </head>
 <body>
 
-  <!-- 1. LAYAR AWAL & SCANNER 2 TAHAP (KARTU UJIAN -> BARCODE UJIAN) -->
   <div id="screenStart">
-    <span class="ver-pill">Karya Tim IT</span>
-    <div class="brand-title">WebxamBrowser SMKN 1 Sampit</div>
+    <span class="ver-pill">2-STEP SCAN • KARTU UJIAN → BARCODE UJIAN</span>
+    <div class="brand-title">ExamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
       Langkah 1: Scan <b>Barcode Kartu Ujian</b> Anda. Langkah 2: Setelah kartu terverifikasi, scan <b>Barcode Masuk Ujian</b> hari ini.
     </p>
     <div class="device-tag" id="elDeviceTag">Memeriksa identitas perangkat...</div>
 
     <div class="step-badge-box" id="elStepInfo">
-      Status Tahap: <b>1. Menunggu Scan Kartu Ujian</b><br>
-      
+      Status Tahap: <b>1. Wajib Scan Barcode Kartu Ujian</b><br>
+      <b>-</b>
     </div>
 
     <div id="splitScreenBlock">
@@ -352,7 +351,6 @@
     </div>
   </div>
 
-  <!-- 2. LAYAR UJIAN TERKUNCI -->
   <div id="screenExam">
     <div class="top-bar">
       <div class="status-group">
@@ -378,7 +376,6 @@
     </div>
   </div>
 
-  <!-- 3. MODAL KONFIRMASI RELOAD -->
   <div id="overlayReload" class="overlay">
     <div class="modal-card">
       <h3>Muat Ulang Halaman?</h3>
@@ -390,7 +387,6 @@
     </div>
   </div>
 
-  <!-- 4. LAYAR MERAH PELANGGARAN & ALARM -->
   <div id="overlayViolation" class="overlay">
     <div class="violation-title">PELANGGARAN TERDETEKSI!</div>
     <p class="violation-desc" id="violationReason">
@@ -403,7 +399,6 @@
     </button>
   </div>
 
-  <!-- 5. SCANNER PENGAWAS (KELUAR / RESET) -->
   <div id="overlaySupervisorScan" class="overlay" style="z-index: 9998;">
     <h3 id="supScanTitle" style="margin-bottom: 6px; font-size: 1.2rem;">Scan Barcode Pengawas</h3>
     <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 16px;">Arahkan kamera ke barcode...</p>
@@ -420,9 +415,9 @@
     (function () {
       "use strict";
 
-      // GANTI DENGAN URL WEB APP (/exec) GOOGLE APPS SCRIPT ANDA
-      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKTX9_ALZLVSPrNGRxViwXifZ3AXr6oFKd74RLv4iRh4SdKK-OzTNTvsyYOO4L4XCC3w/exec";
+      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwIA3g5uzxdudLAgNnlvW8KfdBXatNlhYV7ruAKgIjwn24UGvgXTB52SYdg3TfCnYaV0g/exec";
       const FETCH_TIMEOUT_MS = 12000;
+      const STEP_TRANSITION_DELAY_MS = 1600;
 
       try {
         if (document.currentScript) document.currentScript.remove();
@@ -447,6 +442,8 @@
       let devtoolsTriggered = false;
       let currentExamUrl = "";
       let handshakeTimer = null;
+      let stepTransitionTimer = null;
+      let stepTransitioning = false;
       let deviceSignatureId = "";
       let studentNisId = "";
       let cardVerified = false;
@@ -465,13 +462,21 @@
         return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       }
 
+      function clearStepTransitionTimer() {
+        if (stepTransitionTimer) {
+          clearTimeout(stepTransitionTimer);
+          stepTransitionTimer = null;
+        }
+        stepTransitioning = false;
+      }
+
       function updateStepInfoBox() {
         const el = document.getElementById("elStepInfo");
         if (!el) return;
         const stepLabel = cardVerified
           ? "<b>2. Kartu Valid — Menunggu Scan Barcode Ujian</b>"
           : "<b>1. Wajib Scan Barcode Kartu Ujian</b>";
-        el.innerHTML = `Status Tahap: ${stepLabel}</b>`;
+        el.innerHTML = `Status Tahap: ${stepLabel}`;
       }
 
       function updateViolationIdentityLabel() {
@@ -481,9 +486,6 @@
         }
       }
 
-      // =========================================================================
-      // 1. IDENTITAS PERANGKAT & KONEKSI GOOGLE APPS SCRIPT (DEV + NIS)
-      // =========================================================================
       async function computeCrossBrowserDeviceId() {
         const urlDev = new URLSearchParams(window.location.search).get("dev");
         if (urlDev && /^DEV-[A-Z0-9]{4,24}$/i.test(urlDev.trim())) {
@@ -569,16 +571,12 @@
         return null;
       }
 
-      // =========================================================================
-      // 2. PARSER BARCODE KARTU UJIAN (TAHAP 1) & BARCODE UJIAN (TAHAP 2)
-      // =========================================================================
       function parseExamCardBarcode(raw) {
         const trimmed = String(raw || "").trim();
         if (!trimmed) {
           return { valid: false, reason: "Barcode kartu ujian kosong." };
         }
 
-        // Tolak jika siswa langsung menyorot barcode masuk/keluar/reset ujian di Tahap 1
         if (trimmed.startsWith(_P1) || trimmed.startsWith(_P2) || trimmed.startsWith(_P3)) {
           return {
             valid: false,
@@ -588,7 +586,6 @@
 
         let extractedNis = "";
 
-        // Format JSON opsional: {"nis":"261045"} atau {"id":"261045"}
         if (trimmed.startsWith("{")) {
           try {
             const obj = JSON.parse(trimmed);
@@ -596,7 +593,6 @@
           } catch (_) {}
         }
 
-        // Format berprefiks opsional: CARD|261045 atau NIS:261045 atau NIS=261045
         if (!extractedNis) {
           const upper = trimmed.toUpperCase();
           if (upper.startsWith("CARD|") || upper.startsWith("KARTU|")) {
@@ -618,9 +614,6 @@
         return { valid: true, nis: extractedNis };
       }
 
-      // =========================================================================
-      // 3. ANTI-SPLITSCREEN & ANTI-FLOATING WINDOW
-      // =========================================================================
       function isSplitOrFloatingWindow() {
         const sw = Math.min(window.screen.width, window.screen.height);
         const sh = Math.max(window.screen.width, window.screen.height);
@@ -648,13 +641,11 @@
         }
       }
 
-      // =========================================================================
-      // 4. PELINDUNG ANTI-DEVELOPER TOOLS
-      // =========================================================================
       function nukeDomAndLock(reasonText) {
         if (devtoolsTriggered) return;
         devtoolsTriggered = true;
         violationActive = true;
+        clearStepTransitionTimer();
 
         try {
           localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
@@ -712,9 +703,6 @@
       runDevToolsGuard();
       setInterval(runDevToolsGuard, 900);
 
-      // =========================================================================
-      // 5. KRIPTOGRAFI AES-128-CBC & VALIDASI TANGGAL HARIAN
-      // =========================================================================
       const AES128Decryptor = (() => {
         const INV_SBOX = new Uint8Array([
           0x52,0x09,0x6a,0xd5,0x30,0x36,0xa5,0x38,0xbf,0x40,0xa3,0x9e,0x81,0xf3,0xd7,0xfb,
@@ -925,9 +913,6 @@
         return { valid: false, reason: "Barcode Reset tidak sah." };
       }
 
-      // =========================================================================
-      // 6. AUDIO ANTI-MUTE & PEMINDAI KAMERA
-      // =========================================================================
       function initKeepAliveAudio() {
         if (keepAliveAudio) return;
         const silentWav = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
@@ -1114,10 +1099,8 @@
         handshakeTimer = setInterval(sendHandshakeToFrame, 400);
       }
 
-      // =========================================================================
-      // 7. ALUR SCAN 2 TAHAP: KARTU UJIAN -> BARCODE UJIAN
-      // =========================================================================
       function resetCardVerificationStep() {
+        clearStepTransitionTimer();
         cardVerified = false;
         studentNisId = "";
         try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
@@ -1126,12 +1109,13 @@
         const statusEl = document.getElementById("statusStart");
         if (statusEl) {
           statusEl.style.color = "#38bdf8";
-          statusEl.textContent = "Tahap 1/2: Arahkan kamera ke Barcode Kartu Ujian...";
+          statusEl.textContent = "Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...";
         }
       }
 
       async function initEntryScanner() {
         if (!enforcePreExamWindowCheck()) return;
+        clearStepTransitionTimer();
 
         unlockAudioContext();
         await requestFullscreenSafe();
@@ -1145,9 +1129,8 @@
 
         function attachScanListener() {
           startCameraScan(document.getElementById("videoStart"), async (rawText) => {
-            if (verifyingCard) return;
+            if (verifyingCard || stepTransitioning) return;
 
-            // TAHAP 1: Wajib scan barcode kartu ujian terlebih dahulu
             if (!cardVerified) {
               const cardRes = parseExamCardBarcode(rawText);
               if (!cardRes.valid) {
@@ -1157,35 +1140,53 @@
               }
 
               verifyingCard = true;
-              studentNisId = cardRes.nis;
-              try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
-              updateStepInfoBox();
-
+              const candidateNis = cardRes.nis;
               statusEl.style.color = "#38bdf8";
               statusEl.textContent = `Kartu terbaca. Memeriksa status kunci...`;
 
               if (hasAppsScriptEndpoint()) {
-                const checkRes = await checkLockFromAppsScript(studentNisId);
+                const checkRes = await checkLockFromAppsScript(candidateNis);
                 if (checkRes && checkRes.locked) {
+                  studentNisId = candidateNis;
+                  try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
+                  updateStepInfoBox();
                   stopCameraScan();
                   verifyingCard = false;
                   triggerViolation(
-                    checkRes.reason || "Kartu/NIS atau perangkat ini terkunci akibat pelanggaran sebelumnya.",
+                    checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya.",
                     false
                   );
                   return;
                 }
               }
 
+              studentNisId = candidateNis;
               cardVerified = true;
+              stepTransitioning = true;
+              try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
               updateStepInfoBox();
-              statusEl.style.color = "#4ade80";
-              statusEl.textContent = `NIS ${studentNisId} valid! Lanjut Tahap 2/2: Scan Barcode Masuk Ujian.`;
+
+              stopCameraScan();
               verifyingCard = false;
+              statusEl.style.color = "#4ade80";
+              statusEl.textContent = ` terverifikasi! Jeda ${Math.round(STEP_TRANSITION_DELAY_MS / 1500)} detik sebelum Step 2...`;
+
+              stepTransitionTimer = setTimeout(() => {
+                stepTransitionTimer = null;
+                stepTransitioning = false;
+                if (!cardVerified || examActive || violationActive) return;
+
+                const boxEl = document.getElementById("scannerBoxStart");
+                if (!boxEl || boxEl.style.display !== "flex") return;
+
+                statusEl.style.color = "#38bdf8";
+                statusEl.textContent = `Peserta siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`;
+                attachScanListener();
+              }, STEP_TRANSITION_DELAY_MS);
+
               return;
             }
 
-            // TAHAP 2: Baru scan barcode masuk ujian setelah kartu ujian tervalidasi
             const examRes = parseEntryBarcode(rawText);
             if (examRes.valid) {
               statusEl.style.color = "#4ade80";
@@ -1200,10 +1201,10 @@
         }
 
         if (!cardVerified) {
-          statusEl.textContent = "Tahap 1/2: Arahkan kamera ke Barcode Kartu Ujian...";
+          statusEl.textContent = "Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...";
         } else {
           statusEl.style.color = "#4ade80";
-          statusEl.textContent = `NIS ${studentNisId} siap • Tahap 2/2: Scan Barcode Masuk Ujian...`;
+          statusEl.textContent = `NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian...`;
         }
         updateStepInfoBox();
         attachScanListener();
@@ -1290,6 +1291,7 @@
       }
 
       async function executeLegitimateExit() {
+        clearStepTransitionTimer();
         examActive = false;
         violationActive = false;
         cardVerified = false;
@@ -1324,9 +1326,6 @@
         await executeLegitimateExit();
       }
 
-      // =========================================================================
-      // 8. PENGUNCIAN PELANGGARAN
-      // =========================================================================
       function isInteractingWithExamFrame() {
         const frame = document.getElementById("examFrame");
         return frame && document.activeElement === frame;
@@ -1336,6 +1335,7 @@
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
+        clearStepTransitionTimer();
         lastViolationAt = now;
         violationActive = true;
         examActive = false;
