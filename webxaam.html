@@ -29,15 +29,20 @@
 
   <script>
     (function () {
-      const reversedB64 = "==gczx2L12byR3c09mI09GbsZWZwl2c092YuUGbvNmLiI3Yu0WZ0N3L2gXZ2V2bvh2YhRXYsN2XulGct92YlB3cpR3c";
-      const decodedUrl = atob(reversedB64.split("").reverse().join(""));
-
       const btn = document.getElementById("btnBuka");
       const statusEl = document.getElementById("statusAkses");
 
+      const reversedB64 =
+        "slGdo4SbmYhnYld3L0lGc2c2c2pw52aNt3LvkmbLiVHa0lGd2ZsuWbmz1SO5kmdv5WecpXa6kmbLy9y6MHc0RHa";
+
       btn.addEventListener("click", function () {
-        statusEl.textContent = "Membuka halaman...";
-        window.location.assign(decodedUrl);
+        try {
+          const decodedUrl = atob(reversedB64.split("").reverse().join(""));
+          statusEl.textContent = "Membuka halaman...";
+          window.location.assign(decodedUrl);
+        } catch (err) {
+          statusEl.textContent = "Gagal memproses tautan: " + err.message;
+        }
       });
     })();
   </script>
