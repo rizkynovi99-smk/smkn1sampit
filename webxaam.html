@@ -21,7 +21,17 @@
       border: 0;
       display: none;
       background: #ffffff;
+      z-index: 40;
+    }
+    #fsNotice {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(248, 250, 252, 0.96);
       z-index: 50;
+      padding: 16px;
     }
   </style>
 </head>
@@ -32,7 +42,7 @@
     </div>
     <h1 class="text-xl font-bold text-slate-900">Portal Akses Ujian</h1>
     <p class="mt-2 text-sm text-slate-600">
-      Tekan tombol di bawah untuk memulai ujian dalam mode tampilan penuh tanpa berpindah alamat.
+      Tekan tombol di bawah untuk memulai ujian dalam mode tampilan penuh.
     </p>
 
     <button
@@ -53,14 +63,33 @@
     allowfullscreen
   ></iframe>
 
+  <div id="fsNotice">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6 text-center">
+      <h2 class="text-lg font-bold text-slate-900">Mode Layar Penuh Keluar</h2>
+      <p class="mt-2 text-sm text-slate-600">
+        Klik tombol di bawah untuk kembali ke mode layar penuh.
+      </p>
+      <button
+        id="btnKembaliFs"
+        type="button"
+        class="mt-5 w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 transition cursor-pointer"
+      >
+        Masuk Layar Penuh Lagi
+      </button>
+    </div>
+  </div>
+
   <script>
     (function () {
       const btn = document.getElementById("btnBuka");
+      const btnKembaliFs = document.getElementById("btnKembaliFs");
       const statusEl = document.getElementById("statusAkses");
       const launcherCard = document.getElementById("launcherCard");
       const appFrame = document.getElementById("appFrame");
+      const fsNotice = document.getElementById("fsNotice");
 
-      // Susunan kode karakter URL tujuan agar tidak tertulis sebagai teks link biasa
+      let examStarted = false;
+
       const charCodes = [
         104, 116, 116, 112, 115, 58, 47, 47, 114, 105, 122, 107, 121, 110, 111,
         118, 105, 57, 57, 45, 115, 109, 107, 46, 103, 105, 116, 104, 117, 98,
@@ -68,22 +97,48 @@
         47, 119, 101, 98, 120, 97, 109, 46, 104, 116, 109, 108
       ];
 
+      function masukFullscreen() {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && docEl.requestFullscreen) {
+          return docEl.requestFullscreen().catch(function () {});
+        }
+        return Promise.resolve();
+      }
+
       btn.addEventListener("click", function () {
         try {
           const targetUrl = String.fromCharCode.apply(null, charCodes);
           statusEl.textContent = "Memuat halaman...";
 
+          examStarted = true;
           appFrame.src = targetUrl;
           appFrame.style.display = "block";
           launcherCard.style.display = "none";
+          fsNotice.style.display = "none";
 
-          // Meminta mode fullscreen dari interaksi klik tombol pengguna
-          const docEl = document.documentElement;
-          if (docEl.requestFullscreen) {
-            docEl.requestFullscreen().catch(function () {});
-          }
+          masukFullscreen();
         } catch (err) {
           statusEl.textContent = "Gagal memuat halaman: " + err.message;
+        }
+      });
+
+      btnKembaliFs.addEventListener("click", function () {
+        masukFullscreen().then(function () {
+          fsNotice.style.display = "none";
+          appFrame.style.display = "block";
+        });
+      });
+
+      document.addEventListener("fullscreenchange", function () {
+        if (!examStarted) return;
+
+        if (!document.fullscreenElement) {
+          // Sembunyikan frame sementara agar konten/tautan di dalamnya tidak terekspos saat keluar fullscreen
+          appFrame.style.display = "none";
+          fsNotice.style.display = "flex";
+        } else {
+          fsNotice.style.display = "none";
+          appFrame.style.display = "block";
         }
       });
     })();
