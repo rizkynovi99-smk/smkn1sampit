@@ -99,8 +99,8 @@
 
                 <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
                     <div>
-                        <h3 class="text-base font-bold text-white">Grid Soal (1 - 100)</h3>
-                        <p class="text-xs text-slate-400">Soal yang sudah dijawab akan ditandai dengan warna tim yang menjawab.</p>
+                        <h3 class="text-base font-bold text-white">Grid Soal (1 - 150)</h3>
+                        <p class="text-xs text-slate-400">Soal 1–100: Berpikir Komputasional | Soal 101–150: Literasi Digital (Informatika SMK Fase E).</p>
                     </div>
                     <button onclick="finishQuizConfirmation()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow transition">Selesai & Lihat Papan Skor 🏁</button>
                 </div>
@@ -114,7 +114,7 @@
                     <div class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-purple-500/40 border border-purple-500 inline-block"></span><span>Delta</span></div>
                 </div>
 
-                <!-- Grid Box 1-100 -->
+                <!-- Grid Box 1-150 -->
                 <div id="question-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 max-h-64 overflow-y-auto p-2 bg-slate-900/60 rounded-xl border border-slate-800">
                     <!-- Dinamis via JS -->
                 </div>
@@ -175,7 +175,7 @@
         <div id="screen-result" class="hidden card-glass w-full p-8 rounded-2xl shadow-2xl text-center space-y-6">
             <div class="text-6xl mb-2">🏆</div>
             <h2 class="text-3xl font-extrabold text-white">Papan Skor Akhir Antar Tim</h2>
-            <p class="text-slate-300 text-sm">Pertarungan Computational Thinking Fase E telah usai!</p>
+            <p class="text-slate-300 text-sm">Pertarungan Berpikir Komputasional & Literasi Digital telah usai!</p>
             
             <div id="final-leaderboard" class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto my-4 text-left">
                 <!-- Dinamis Leaderboard via JS -->
@@ -186,9 +186,21 @@
 
     </main>
 
+    <!-- Custom Modal Notification & Confirmation (Menggantikan alert & confirm bawaan) -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="card-glass bg-slate-900 border border-slate-700 max-w-md w-full p-6 rounded-2xl shadow-2xl space-y-4 text-center">
+            <div id="modal-icon" class="text-4xl">💡</div>
+            <h3 id="modal-title" class="text-lg font-bold text-amber-400">Informasi</h3>
+            <p id="modal-message" class="text-sm text-slate-300 leading-relaxed"></p>
+            <div id="modal-actions" class="flex justify-center gap-3 pt-2">
+                <!-- Tombol aksi dinamis -->
+            </div>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="w-full text-center py-4 text-xs text-slate-500 border-t border-white/5">
-        Clash of Champions • Multiplayer Computational Thinking Edition
+        Clash of Champions • Berpikir Komputasional & Literasi Digital Edition
     </footer>
 
     <script>
@@ -260,10 +272,9 @@
             { id: 65, cat: "Studi Kasus & Pilar", q: "Mengapa pengenalan pola dapat membantu algoritma?", options: ["Karena pola dapat memberikan dasar untuk membuat aturan atau keputusan", "Karena pola menghapus kebutuhan algoritma", "Karena pola selalu menghasilkan jawaban", "Karena pola menggantikan dekomposisi"], correct: 0, exp: "Keteraturan dari pola menjadi landasan logis dalam merumuskan aturan algoritma." },
             { id: 66, cat: "Studi Kasus & Pilar", q: "Mengapa dekomposisi dapat membantu abstraksi?", options: ["Karena masalah yang lebih kecil lebih mudah dianalisis untuk menentukan informasi penting", "Karena dekomposisi menghilangkan semua informasi", "Karena abstraksi hanya digunakan setelah algoritma selesai", "Karena keduanya memiliki fungsi yang sama"], correct: 0, exp: "Bagian masalah yang lebih kecil memudahkan penyaringan informasi penting (abstraksi)." },
             { id: 67, cat: "Studi Kasus & Pilar", q: "Jika seorang siswa langsung membuat langkah penyelesaian tanpa memahami masalah, risiko terbesar adalah ...", options: ["Algoritma dapat menyelesaikan masalah yang keliru", "Pola menjadi terlalu banyak", "Informasi menjadi otomatis relevan", "Dekomposisi tidak diperlukan"], correct: 0, exp: "Tanpa pemahaman awal, algoritma yang dibuat bisa menyelesaikan persoalan yang salah." },
-        { id: 67, cat: "Studi Kasus & Pilar", q: "Seorang siswa langsung membuat langkah penyelesaian tanpa memahami masalah, risiko terbesar adalah ...", options: ["Algoritma dapat menyelesaikan masalah yang keliru", "Pola menjadi terlalu banyak", "Informasi menjadi otomatis relevan", "Dekomposisi tidak diperlukan"], correct: 0, exp: "Tanpa pemahaman awal, algoritma yang dibuat bisa menyelesaikan persoalan yang salah." },
-        { id: 68, cat: "Studi Kasus & Pilar", q: "Seorang kurir menemukan tiga rute:\nRute A: 5 km, 15 menit\nRute B: 7 km, 12 menit\nRute C: 4 km, 25 menit\nJika tujuan utama adalah meminimalkan waktu, rute yang dipilih adalah ...", options: ["A", "B", "C", "Semua sama"], correct: 1, exp: "Rute B memiliki waktu tempuh terendah (12 menit) di antara ketiganya." },
-        { id: 69, cat: "Studi Kasus & Pilar", q: "Manakah pernyataan yang paling tepat mengenai penerapan Berpikir Komputasional dalam kehidupan sehari-hari?", q: "Dalam mengevaluasi rute perjalanan, seorang kurir mengabaikan faktor warna kendaraan dan fokus pada jarak serta waktu. Proses ini mencakup pilar ...", options: ["Abstraksi dan algoritma", "Dekomposisi saja", "Pola saja", "Dekomposisi dan pola"], correct: 0, exp: "Mengabaikan jarak fisik demi fokus pada waktu tempuh (abstraksi) lalu memilih nilai minimal (algoritma)." },
-        { id: 70, cat: "Studi Kasus & Pilar", q: "Jika kondisi jalan berubah dan algoritma lama tidak lagi menghasilkan rute terbaik, tindakan yang paling tepat adalah ...", options: ["Tetap menjalankan algoritma tanpa perubahan", "Mengevaluasi kembali informasi, pola, dan langkah algoritma", "Menghapus tujuan", "Mengabaikan kondisi jalan"], correct: 1, exp: "Sistem yang adaptif harus mengevaluasi ulang data, pola, dan langkah instruksinya." },
+            { id: 68, cat: "Studi Kasus & Pilar", q: "Seorang kurir menemukan tiga rute:\nRute A: 5 km, 15 menit\nRute B: 7 km, 12 menit\nRute C: 4 km, 25 menit\nJika tujuan utama adalah meminimalkan waktu, rute yang dipilih adalah ...", options: ["A", "B", "C", "Semua sama"], correct: 1, exp: "Rute B memiliki waktu tempuh terendah (12 menit) di antara ketiganya." },
+            { id: 69, cat: "Studi Kasus & Pilar", q: "Dalam mengevaluasi rute perjalanan, seorang kurir mengabaikan faktor warna kendaraan dan fokus pada jarak serta waktu. Proses ini mencakup pilar ...", options: ["Abstraksi dan algoritma", "Dekomposisi saja", "Pola saja", "Dekomposisi dan pola"], correct: 0, exp: "Mengabaikan detail warna demi fokus pada jarak dan waktu (abstraksi) lalu menentukan rute optimal (algoritma)." },
+            { id: 70, cat: "Studi Kasus & Pilar", q: "Jika kondisi jalan berubah dan algoritma lama tidak lagi menghasilkan rute terbaik, tindakan yang paling tepat adalah ...", options: ["Tetap menjalankan algoritma tanpa perubahan", "Mengevaluasi kembali informasi, pola, dan langkah algoritma", "Menghapus tujuan", "Mengabaikan kondisi jalan"], correct: 1, exp: "Sistem yang adaptif harus mengevaluasi ulang data, pola, dan langkah instruksinya." },
             { id: 71, cat: "Studi Kasus & Pilar", q: "Dalam sebuah sistem, masalah utama adalah keterlambatan pengiriman. Setelah dipecah ditemukan faktor jarak, kemacetan, proses sortir, dan kesalahan alamat. Ini adalah contoh ...", options: ["Abstraksi", "Algoritma", "Dekomposisi", "Pengenalan pola"], correct: 2, exp: "Memecah masalah keterlambatan ke dalam berbagai faktor penyebab adalah dekomposisi." },
             { id: 72, cat: "Studi Kasus & Pilar", q: "Jika dari 100 pengiriman ditemukan 80% keterlambatan terjadi karena kesalahan alamat, maka langkah selanjutnya yang paling rasional adalah ...", options: ["Mengabaikan alamat", "Meneliti pola kesalahan alamat", "Menghapus seluruh pengiriman", "Mengubah semua rute tanpa analisis"], correct: 1, exp: "Persentase tinggi pada satu faktor menuntut analisis pola penyebab kesalahan alamat." },
             { id: 73, cat: "Studi Kasus & Pilar", q: "Jika guru hanya memasukkan 'alamat benar/salah', 'waktu tempuh', dan 'status pengiriman' ke dalam model, guru sedang melakukan ...", options: ["Dekomposisi", "Algoritma", "Abstraksi", "Pola"], correct: 2, exp: "Penyaringan variabel kunci ke dalam model operasional adalah abstraksi." },
@@ -274,26 +285,78 @@
             { id: 78, cat: "Studi Kasus & Pilar", q: "Kurir menyusun: Prioritas → lokasi → kondisi jalan → rute → pengiriman. Jika salah satu langkah penting dilewati, kemungkinan yang terjadi adalah ...", options: ["Solusi menjadi lebih dapat diprediksi", "Algoritma dapat menghasilkan keputusan yang tidak tepat", "Pola otomatis menjadi benar", "Abstraksi tidak lagi dibutuhkan"], correct: 1, exp: "Langkah instruksi yang terlewat pada algoritma berisiko merusak hasil akhir." },
             { id: 79, cat: "Studi Kasus & Pilar", q: "Sebuah perusahaan memiliki 1.000 data pengiriman. Daripada menganalisis semuanya sekaligus, data dibagi berdasarkan wilayah. Pendekatan tersebut terutama merupakan ...", options: ["Dekomposisi", "Abstraksi", "Algoritma", "Pola"], correct: 0, exp: "Memecah dataset besar berdasarkan wilayah geografis adalah bentuk dekomposisi." },
             { id: 80, cat: "Studi Kasus & Pilar", q: "Setelah data dibagi berdasarkan wilayah, ditemukan bahwa wilayah tertentu selalu memiliki keterlambatan pada jam tertentu. Ini merupakan ...", options: ["Algoritma", "Dekomposisi", "Pengenalan pola", "Abstraksi"], correct: 2, exp: "Keteraturan waktu keterlambatan di wilayah tertentu terdeteksi lewat pengenalan pola." },
-        { id: 81, cat: "Studi Kasus & Pilar", q: "Manajemen kemudian hanya mempertimbangkan wilayah, waktu, dan jumlah keterlambatan. Informasi lain tidak digunakan. Ini merupakan ...", options: ["Dekomposisi", "Abstraksi", "Pengenalan pola", "Algoritma"], correct: 1, exp: "Penyaringan informasi ke dalam tiga parameter utama adalah abstraksi." },
-        { id: 82, cat: "Studi Kasus & Pilar", q: "Berdasarkan analisis tersebut dibuat aturan: Jika wilayah X dan pukul 16.00, gunakan rute alternatif. Aturan tersebut merupakan ...", q: "Dalam sebuah sistem antrean, manakah yang paling mencerminkan penerapan konsep Algoritma?", options: ["Mengelompokkan data antrean", "Membuat instruksi bersyarat (if-else) untuk membuka loket tambahan berdasarkan panjang antrean", "Menghilangkan data warna kendaraan", "Mencari kesamaan waktu macet"], correct: 0, exp: "Aturan kondisional keputusan pengalihan rute merupakan bagian dari algoritma." },
-        { id: 83, cat: "Studi Kasus & Pilar", q: "Pada kasus sebelumnya, hubungan antarpilar yang paling tepat adalah ...", options: ["Dekomposisi → pola → abstraksi → algoritma", "Algoritma → pola → dekomposisi → abstraksi", "Abstraksi → algoritma → pola → dekomposisi", "Pola → algoritma → abstraksi → dekomposisi"], correct: 0, exp: "Urutan kerja: Memecah data (dekomposisi) → menemukan tren (pola) → menyaring variabel (abstraksi) → membuat aturan (algoritma)." },
+            { id: 81, cat: "Studi Kasus & Pilar", q: "Manajemen kemudian hanya mempertimbangkan wilayah, waktu, dan jumlah keterlambatan. Informasi lain tidak digunakan. Ini merupakan ...", options: ["Dekomposisi", "Abstraksi", "Pengenalan pola", "Algoritma"], correct: 1, exp: "Penyaringan informasi ke dalam tiga parameter utama adalah abstraksi." },
+            { id: 82, cat: "Studi Kasus & Pilar", q: "Dalam sebuah sistem antrean, manakah yang paling mencerminkan penerapan konsep Algoritma?", options: ["Membuat instruksi bersyarat (if-else) untuk membuka loket tambahan berdasarkan panjang antrean", "Mengelompokkan data antrean", "Menghilangkan data warna kendaraan", "Mencari kesamaan waktu macet"], correct: 0, exp: "Aturan kondisional keputusan pembukaan loket tambahan merupakan bagian dari algoritma." },
+            { id: 83, cat: "Studi Kasus & Pilar", q: "Pada kasus sebelumnya, hubungan antarpilar yang paling tepat adalah ...", options: ["Dekomposisi → pola → abstraksi → algoritma", "Algoritma → pola → dekomposisi → abstraksi", "Abstraksi → algoritma → pola → dekomposisi", "Pola → algoritma → abstraksi → dekomposisi"], correct: 0, exp: "Urutan kerja: Memecah data (dekomposisi) → menemukan tren (pola) → menyaring variabel (abstraksi) → membuat aturan (algoritma)." },
             { id: 84, cat: "Studi Kasus & Pilar", q: "Sebuah algoritma memiliki kondisi: Jika jalan A macet, gunakan jalan B. Jika jalan B juga macet, gunakan jalan C. Struktur tersebut menunjukkan bahwa algoritma ...", options: ["Tidak dapat beradaptasi", "Memiliki pengambilan keputusan berdasarkan kondisi", "Tidak membutuhkan input", "Hanya menggunakan abstraksi"], correct: 1, exp: "Penggunaan percabangan bersyarat membuat algoritma mampu menangani berbagai kondisi." },
             { id: 85, cat: "Studi Kasus & Pilar", q: "Mengapa algoritma tidak selalu menghasilkan solusi terbaik?", options: ["Karena algoritma dapat dibuat berdasarkan informasi atau tujuan yang tidak tepat", "Karena algoritma tidak memiliki langkah", "Karena semua algoritma pasti salah", "Karena algoritma tidak boleh menggunakan kondisi"], correct: 0, exp: "Jika fondasi informasi atau tujuan awalnya keliru, eksekusi algoritma pun menghasilkan output yang salah." },
             { id: 86, cat: "Studi Kasus & Pilar", q: "Jika tujuan berubah dari 'rute tercepat' menjadi 'rute paling hemat bahan bakar', maka yang harus berubah terutama adalah ...", options: ["Tujuan dan kriteria algoritma", "Nama kurir", "Warna kendaraan", "Nomor paket"], correct: 0, exp: "Perubahan objektif penentu mewajibkan penyesuaian kriteria di dalam algoritma." },
             { id: 87, cat: "Studi Kasus & Pilar", q: "Perubahan tujuan tersebut menunjukkan pentingnya ...", options: ["Abstraksi terhadap informasi yang relevan dengan tujuan", "Menghapus dekomposisi", "Mengabaikan pola", "Menambah langkah secara acak"], correct: 0, exp: "Abstraksi harus disesuaikan ulang agar fokus pada variabel yang relevan dengan tujuan baru." },
             { id: 88, cat: "Studi Kasus & Pilar", q: "Dua algoritma menghasilkan tujuan yang sama. Algoritma X membutuhkan 10 langkah, sedangkan algoritma Y membutuhkan 5 langkah dan tetap menghasilkan hasil yang benar. Secara umum, Y lebih ...", options: ["Kompleks", "Efisien", "Abstrak", "Terdekomposisi"], correct: 1, exp: "Lebih sedikit langkah dengan hasil sama menunjukkan tingkat efisiensi yang lebih tinggi." },
-        { id: 89, cat: "Studi Kasus & Pilar", q: "Namun, algoritma Y tidak mempertimbangkan kondisi jalan. Kesimpulan yang paling tepat adalah ...", q: "Apa dampak utama jika seseorang menggunakan teknik Dekomposisi secara tidak tepat dalam menyelesaikan masalah?", options: ["Y selalu lebih baik karena lebih pendek", "X selalu lebih baik karena lebih panjang", "Efisiensi harus dinilai bersama kesesuaian terhadap masalah", "Jumlah langkah tidak pernah penting"], correct: 2, exp: "Efisiensi langkah harus seimbang dengan kelengkapan penanganan masalah riil." },
-        { id: 90, cat: "Studi Kasus & Pilar", q: "Seorang siswa menemukan bahwa solusi yang berhasil pada satu kasus juga berhasil pada lima kasus lain dengan struktur serupa. Ia sedang melakukan ...", options: ["Dekomposisi", "Pengenalan pola", "Abstraksi", "Algoritma"], correct: 1, exp: "Mengenali kesamaan solusi di berbagai kasus dengan struktur serupa adalah pengenalan pola." },
-        { id: 91, cat: "Studi Kasus & Pilar", q: "Jika siswa kemudian menyederhanakan kelima kasus tersebut menjadi satu model umum, ia menerapkan ...", q: "Mengapa Pengenalan Pola sangat penting sebelum menyusun sebuah Algoritma?", options: ["Abstraksi", "Algoritma", "Dekomposisi", "Pola"], correct: 0, exp: "Menyaring esensi umum dari berbagai kasus spesifik adalah abstraksi." },
-        { id: 92, cat: "Studi Kasus & Pilar", q: "Setelah model umum dibuat, siswa menyusun prosedur yang dapat diterapkan pada semua kasus tersebut. Ia menerapkan ...", q: "Manakah di antara pernyataan berikut yang paling akurat menggambarkan hubungan antara Abstraksi dan Dekomposisi?", options: ["Algoritma", "Dekomposisi", "Pola", "Abstraksi"], correct: 0, exp: "Penyusunan prosedur operasional standar untuk model umum adalah algoritma." },
-        { id: 93, cat: "Studi Kasus & Pilar", q: "Kasus di atas memperlihatkan bahwa ...", q: "Dalam konteks pemecahan masalah komputasional, apa keuntungan utama dari menyaring informasi yang tidak relevan (Abstraksi)?", options: ["Satu pilar dapat mendukung pilar lainnya", "Setiap pilar tidak berhubungan", "Algoritma harus selalu dilakukan pertama", "Abstraksi tidak berguna jika pola ditemukan"], correct: 0, exp: "Keempat pilar saling bahu-membahu dalam menyelesaikan persoalan kompleks." },
-        { id: 94, cat: "Studi Kasus & Pilar", q: "Manakah contoh yang paling kuat menunjukkan keempat pilar sekaligus?", options: ["Menghafalkan definisi berpikir komputasional", "Membagi masalah pengiriman, menemukan pola keterlambatan, memilih data penting, lalu membuat prosedur rute", "Menggambar peta tanpa tujuan", "Mengikuti rute tanpa perencanaan"], correct: 1, exp: "Contoh tersebut mencakup dekomposisi, pola, abstraksi, dan algoritma secara utuh." },
+            { id: 89, cat: "Studi Kasus & Pilar", q: "Apa dampak utama jika seseorang menggunakan teknik Dekomposisi secara tidak tepat dalam menyelesaikan masalah?", options: ["Solusi menjadi lebih cepat selesai", "Bagian masalah tidak saling terhubung sehingga solusi menjadi tidak utuh", "Efisiensi harus dinilai bersama kesesuaian terhadap masalah", "Jumlah langkah berkurang drastis"], correct: 1, exp: "Dekomposisi yang keliru menyebabkan pecahan sub-masalah kehilangan keterkaitan satu sama lain." },
+            { id: 90, cat: "Studi Kasus & Pilar", q: "Seorang siswa menemukan bahwa solusi yang berhasil pada satu kasus juga berhasil pada lima kasus lain dengan struktur serupa. Ia sedang melakukan ...", options: ["Dekomposisi", "Pengenalan pola", "Abstraksi", "Algoritma"], correct: 1, exp: "Mengenali kesamaan solusi di berbagai kasus dengan struktur serupa adalah pengenalan pola." },
+            { id: 91, cat: "Studi Kasus & Pilar", q: "Mengapa Pengenalan Pola sangat penting sebelum menyusun sebuah Algoritma?", options: ["Karena pola memberikan dasar keteraturan untuk membuat aturan keputusan", "Karena pola menghapus kebutuhan akan data", "Karena pola menggantikan tahap dekomposisi", "Karena algoritma tidak memerlukan pola"], correct: 0, exp: "Keteraturan yang ditemukan lewat pengenalan pola menjadi landasan pembuatan aturan logika pada algoritma." },
+            { id: 92, cat: "Studi Kasus & Pilar", q: "Manakah di antara pernyataan berikut yang paling akurat menggambarkan hubungan antara Abstraksi dan Dekomposisi?", options: ["Masalah yang telah dipecah (dekomposisi) memudahkan proses penyaringan informasi penting (abstraksi)", "Dekomposisi selalu dilakukan setelah abstraksi selesai", "Abstraksi dan dekomposisi memiliki fungsi yang sama persis", "Abstraksi menghapus seluruh bagian hasil dekomposisi"], correct: 0, exp: "Memecah masalah besar menjadi bagian kecil membuat analisis dan penyaringan informasi penting jauh lebih terarah." },
+            { id: 93, cat: "Studi Kasus & Pilar", q: "Dalam konteks pemecahan masalah komputasional, apa keuntungan utama dari menyaring informasi yang tidak relevan (Abstraksi)?", options: ["Fokus tertuju pada variabel kunci yang menentukan solusi dan mengurangi kerumitan", "Semua data mentah tetap diproses secara bersamaan", "Algoritma tidak lagi membutuhkan langkah pengujian", "Masalah terpecah menjadi bagian-bagian kecil"], correct: 0, exp: "Abstraksi menyederhanakan kompleksitas masalah agar perhatian terpusat pada informasi yang relevan saja." },
+            { id: 94, cat: "Studi Kasus & Pilar", q: "Manakah contoh yang paling kuat menunjukkan keempat pilar sekaligus?", options: ["Menghafalkan definisi berpikir komputasional", "Membagi masalah pengiriman, menemukan pola keterlambatan, memilih data penting, lalu membuat prosedur rute", "Menggambar peta tanpa tujuan", "Mengikuti rute tanpa perencanaan"], correct: 1, exp: "Contoh tersebut mencakup dekomposisi, pola, abstraksi, dan algoritma secara utuh." },
             { id: 95, cat: "Studi Kasus & Pilar", q: "Seorang siswa memiliki data yang sangat banyak tetapi belum mengetahui informasi apa yang harus digunakan. Pilar yang paling dibutuhkan terlebih dahulu adalah ...", options: ["Abstraksi", "Algoritma", "Dekomposisi", "Pengenalan pola"], correct: 0, exp: "Abstraksi menyaring tumpukan data besar untuk memunculkan informasi yang benar-benar esensial." },
             { id: 96, cat: "Studi Kasus & Pilar", q: "Seorang siswa mengetahui informasi yang relevan tetapi belum mengetahui hubungan antar data. Pilar yang paling dibutuhkan adalah ...", options: ["Abstraksi", "Pengenalan pola", "Algoritma", "Dekomposisi"], correct: 1, exp: "Untuk menemukan korelasi atau hubungan antar data, siswa memerlukan pengenalan pola." },
             { id: 97, cat: "Studi Kasus & Pilar", q: "Seorang siswa sudah menemukan pola dan menentukan informasi penting, tetapi belum memiliki langkah penyelesaian. Pilar yang dibutuhkan selanjutnya adalah ...", options: ["Algoritma", "Dekomposisi", "Pengenalan pola", "Abstraksi"], correct: 0, exp: "Tahap akhir setelah pola dan data disaring adalah menyusun instruksi melalui algoritma." },
             { id: 98, cat: "Studi Kasus & Pilar", q: "Seorang siswa menghadapi masalah yang terdiri dari banyak bagian yang saling berkaitan. Strategi awal yang paling tepat adalah ...", options: ["Membuat keputusan berdasarkan tebakan", "Melakukan dekomposisi", "Menghapus data", "Langsung menjalankan algoritma"], correct: 1, exp: "Masalah besar yang rumit wajib diurai terlebih dahulu melalui dekomposisi." },
             { id: 99, cat: "Studi Kasus & Pilar", q: "Pernyataan yang paling tepat tentang hubungan empat pilar Berpikir Komputasional adalah ...", options: ["Dekomposisi hanya digunakan dalam pemrograman", "Pengenalan pola hanya digunakan untuk angka", "Abstraksi hanya digunakan dalam desain", "Keempatnya dapat digunakan bersama untuk memahami dan menyelesaikan masalah"], correct: 3, exp: "Keempat pilar adalah kerangka holistik untuk memecahkan berbagai jenis masalah." },
-            { id: 100, cat: "Studi Kasus & Pilar", q: "Dalam simulasi 'Saya adalah Kurir', siswa membagi masalah pengiriman menjadi beberapa bagian, menemukan bahwa paket dengan deadline pendek harus diprioritaskan, memilih informasi lokasi dan waktu sebagai informasi utama, kemudian menyusun langkah pengiriman. Urutan penerapan empat pilar yang paling tepat adalah ...", options: ["Algoritma → abstraksi → pola → dekomposisi", "Pola → dekomposisi → algoritma → abstraksi", "Dekomposisi → pengenalan pola → abstraksi → algoritma", "Abstraksi → pola → algoritma → dekomposisi"], correct: 2, exp: "Urutan runtut: Memecah masalah (dekomposisi) → menemukan prioritas (pola) → menyaring info (abstraksi) → menyusun langkah (algoritma)." }
+            { id: 100, cat: "Studi Kasus & Pilar", q: "Dalam simulasi 'Saya adalah Kurir', siswa membagi masalah pengiriman menjadi beberapa bagian, menemukan bahwa paket dengan deadline pendek harus diprioritaskan, memilih informasi lokasi dan waktu sebagai informasi utama, kemudian menyusun langkah pengiriman. Urutan penerapan empat pilar yang paling tepat adalah ...", options: ["Algoritma → abstraksi → pola → dekomposisi", "Pola → dekomposisi → algoritma → abstraksi", "Dekomposisi → pengenalan pola → abstraksi → algoritma", "Abstraksi → pola → algoritma → dekomposisi"], correct: 2, exp: "Urutan runtut: Memecah masalah (dekomposisi) → menemukan prioritas (pola) → menyaring info (abstraksi) → menyusun langkah (algoritma)." },
+
+            // 50 SOAL TAMBAHAN: LITERASI DIGITAL INFORMATIKA SMK FASE E (101 - 150)
+            { id: 101, cat: "Literasi Digital", q: "Kemampuan untuk menemukan, mengevaluasi, memanfaatkan, membuat, dan mengomunikasikan konten menggunakan teknologi informasi serta internet secara bijak disebut ...", options: ["Keamanan Jaringan", "Literasi Digital", "Pemrograman Dasar", "Desain Grafis"], correct: 1, exp: "Literasi digital mencakup kecakapan teknis sekaligus sikap kritis, etis, dan aman dalam menggunakan teknologi digital." },
+            { id: 102, cat: "Literasi Digital", q: "Berikut ini yang merupakan empat pilar utama Literasi Digital di Indonesia adalah ...", options: ["Digital Skills, Digital Culture, Digital Ethics, Digital Safety", "Hardware, Software, Brainware, Network", "Input, Process, Output, Storage", "Dekomposisi, Pola, Abstraksi, Algoritma"], correct: 0, exp: "Empat pilar literasi digital nasional terdiri dari Kecakapan (Skills), Budaya (Culture), Etika (Ethics), dan Keamanan (Safety) digital." },
+            { id: 103, cat: "Literasi Digital", q: "Kamu menerima pesan berantai di grup WhatsApp yang berisi tautan hadiah pulsa gratis dari operator seluler dengan syarat mengisi data NIK dan PIN akun bank. Tindakan paling tepat adalah ...", options: ["Segera mengisi data sebelum kuota habis", "Meneruskan pesan ke grup keluarga agar ikut mendapat hadiah", "Mengabaikan pesan, tidak mengeklik tautan, dan memperingatkan anggota grup", "Mencoba login menggunakan akun cadangan"], correct: 2, exp: "Tautan yang meminta data pribadi sensitif seperti NIK dan PIN adalah modus phishing/penipuan siber." },
+            { id: 104, cat: "Literasi Digital", q: "Serangan siber yang menyamar sebagai instansi resmi melalui email atau situs palsu untuk mencuri kata sandi dan informasi kartu kredit disebut ...", options: ["Ransomware", "Phishing", "Malware", "DDoS"], correct: 1, exp: "Phishing adalah teknik rekayasa sosial untuk memancing korban menyerahkan data sensitif melalui penyamaran identitas." },
+            { id: 105, cat: "Literasi Digital", q: "Fungsi utama dari mengaktifkan Two-Factor Authentication (2FA / Autentikasi Dua Faktor) pada akun media sosial dan email adalah ...", options: ["Mempercepat koneksi internet saat membuka aplikasi", "Memberikan lapisan keamanan tambahan selain kata sandi saat login", "Menghapus riwayat pencarian secara otomatis", "Mengganti kata sandi setiap hari secara acak"], correct: 1, exp: "2FA melindungi akun meskipun kata sandi bocor, karena pelaku tetap memerlukan kode verifikasi kedua (OTP/aplikasi autentikator)." },
+            { id: 106, cat: "Literasi Digital", q: "Manakah kombinasi kata sandi (password) berikut yang paling kuat dan aman untuk melindungi akun digital?", options: ["12345678", "budisantoso2008", "B#9kL!2mP@7xQ", "passwordku"], correct: 2, exp: "Kata sandi yang kuat menggabungkan minimal 12 karakter yang terdiri dari huruf besar, huruf kecil, angka, dan simbol unik." },
+            { id: 107, cat: "Literasi Digital", q: "Jejak digital (digital footprint) yang bersifat pasif terbentuk ketika ...", options: ["Seseorang mengunggah foto liburan ke Instagram", "Situs web merekam alamat IP, lokasi, dan riwayat klik pengguna secara otomatis", "Seseorang menulis komentar di kolom berita online", "Seseorang mengirim email lamaran pekerjaan"], correct: 1, exp: "Jejak digital pasif dikumpulkan oleh sistem atau situs tanpa tindakan pengunggahan langsung dari pengguna." },
+            { id: 108, cat: "Literasi Digital", q: "Mengapa kita dilarang mengunggah foto kartu pelajar, KTP, atau tiket pesawat (boarding pass) secara terbuka di media sosial?", options: ["Karena kualitas gambar akan menurun setelah dikompresi", "Karena memuat data pribadi sensitif dan kode barcode yang dapat disalahgunakan", "Karena melanggar aturan ukuran unggahan gambar", "Karena dapat membuat akun terblokir otomatis"], correct: 1, exp: "Data identitas dan kode batang pada dokumen resmi rentan dicuri untuk penipuan identitas (identity theft)." },
+            { id: 109, cat: "Literasi Digital", q: "Langkah pertama yang paling tepat untuk memverifikasi kebenaran sebuah berita viral yang judulnya sangat provokatif adalah ...", options: ["Langsung membagikannya agar orang lain cepat tahu", "Membaca isi berita secara utuh dan membandingkannya dengan media massa kredibel", "Melihat jumlah like dan komentar pada unggahan tersebut", "Mempercayainya jika dikirim oleh teman dekat"], correct: 1, exp: "Judul provokatif sering merupakan clickbait atau hoaks; verifikasi silang ke sumber tepercaya wajib dilakukan." },
+            { id: 110, cat: "Literasi Digital", q: "Informasi palsu yang sengaja dibuat dan disebarkan untuk menipu, menyesatkan opini publik, atau merugikan pihak tertentu disebut ...", options: ["Misinformasi", "Disinformasi (Hoaks)", "Malinformasi", "Parodi"], correct: 1, exp: "Disinformasi adalah informasi keliru yang sengaja diproduksi dan disebarkan dengan niat menipu." },
+            { id: 111, cat: "Literasi Digital", q: "Ketika seseorang menyebarkan informasi salah tanpa mengetahui bahwa informasi tersebut keliru (karena kurang teliti), hal ini termasuk kategori ...", options: ["Misinformasi", "Disinformasi", "Cyberbullying", "Doxing"], correct: 0, exp: "Misinformasi terjadi ketika seseorang ikut menyebarkan info keliru tanpa niat jahat karena mengiranya benar." },
+            { id: 112, cat: "Literasi Digital", q: "Tindakan menyebarluaskan informasi pribadi seseorang (seperti alamat rumah, nomor telepon, atau identitas asli) ke ruang publik internet tanpa izin untuk mempermalukan atau mengancam disebut ...", options: ["Phishing", "Doxing", "Spamming", "Carding"], correct: 1, exp: "Doxing adalah pelanggaran privasi serius dengan memublikasikan data pribadi seseorang tanpa persetujuan." },
+            { id: 113, cat: "Literasi Digital", q: "Tata krama dan etika berkomunikasi yang baik dan sopan di ruang digital dikenal dengan istilah ...", options: ["Netiquette (Etika Internet)", "Algorithm", "Encryption", "Bandwidth"], correct: 0, exp: "Netiquette (Network Etiquette) adalah norma kesopanan dan etika dalam berinteraksi di dunia maya." },
+            { id: 114, cat: "Literasi Digital", q: "Dalam komunikasi teks melalui pesan instan atau email resmi, penggunaan HURUF KAPITAL SEMUA pada seluruh kalimat umumnya dimaknai sebagai ...", options: ["Tanda keramahan dan antusiasme tinggi", "Tanda berteriak, marah, atau bersikap tidak sopan", "Format standar penulisan surat resmi", "Cara agar pesan lebih cepat terkirim"], correct: 1, exp: "Dalam etika digital, mengetik seluruh kalimat dengan huruf kapital dianggap setara dengan berteriak." },
+            { id: 115, cat: "Literasi Digital", q: "Seorang siswa mengunduh gambar dari internet untuk tugas desain poster sekolah, lalu mencantumkan nama pembuat aslinya serta memeriksa jenis lisensi gambar tersebut. Sikap ini mencerminkan ...", options: ["Pelanggaran hak cipta", "Penghormatan terhadap Hak Kekayaan Intelektual (HAKI)", "Plagiarisme digital", "Pembajakan konten"], correct: 1, exp: "Menghargai karya orang lain dengan mematuhi lisensi dan mencantumkan atribusi adalah bentuk etika digital." },
+            { id: 116, cat: "Literasi Digital", q: "Lisensi yang memungkinkan pencipta karya mengizinkan orang lain menggunakan, membagikan, atau memodifikasi karyanya dengan syarat tertentu (seperti mencantumkan nama pencipta) adalah ...", options: ["Hak Paten Tertutup", "Creative Commons (CC)", "Proprietary Software", "Copyright Eksklusif"], correct: 1, exp: "Creative Commons menyediakan kerangka lisensi terbuka yang jelas untuk berbagi karya kreatif secara legal." },
+            { id: 117, cat: "Literasi Digital", q: "Menggunakan perangkat lunak (software) bajakan atau crack di komputer sekolah maupun pribadi memiliki risiko utama berupa ...", options: ["Performa komputer menjadi dua kali lebih cepat", "Rentan disusupi malware/ransomware serta melanggar hukum hak cipta", "Mendapatkan pembaruan keamanan resmi secara gratis", "Menghemat kapasitas ruang penyimpanan"], correct: 1, exp: "Software bajakan sering dimodifikasi untuk menyisipkan virus/malware serta melanggar undang-undang hak cipta." },
+            { id: 118, cat: "Literasi Digital", q: "Tanda utama bahwa sebuah situs web menggunakan protokol keamanan terenkripsi saat mengirimkan data adalah ...", options: ["Alamat situs diawali dengan http:// dan ikon tanda seru", "Alamat situs diawali dengan https:// dan terdapat ikon gembok tertutup", "Tampilan situs memiliki banyak iklan pop-up", "Situs dapat dibuka tanpa koneksi internet"], correct: 1, exp: "HTTPS (Hypertext Transfer Protocol Secure) mengenkripsi pertukaran data antara peramban dan server." },
+            { id: 119, cat: "Literasi Digital", q: "Saat menggunakan jaringan Wi-Fi publik gratis di kafe atau bandara, aktivitas yang sebaiknya DIHINDARI adalah ...", options: ["Membaca artikel berita nasional", "Melakukan transaksi mobile banking atau login ke akun penting", "Mencari informasi jadwal transportasi umum", "Melihat prakiraan cuaca hari ini"], correct: 1, exp: "Wi-Fi publik rentan terhadap penyadapan data (Man-in-the-Middle Attack), sehingga tidak aman untuk transaksi sensitif." },
+            { id: 120, cat: "Literasi Digital", q: "Jenis perangkat lunak berbahaya (malware) yang mengunci atau mengenkripsi seluruh file di komputer korban lalu meminta sejumlah uang tebusan untuk membukanya disebut ...", options: ["Adware", "Spyware", "Ransomware", "Trojan"], correct: 2, exp: "Ransomware menyandera data pengguna dengan enkripsi dan menuntut pembayaran tebusan." },
+            { id: 121, cat: "Literasi Digital", q: "Perundungan yang dilakukan secara berulang melalui media sosial, aplikasi pesan, atau platform game online untuk menyakiti mental korban disebut ...", options: ["Cybersecurity", "Cyberbullying", "Cybercrime", "Cyberspace"], correct: 1, exp: "Cyberbullying adalah bentuk perundungan di ruang digital yang berdampak serius pada psikologis korban." },
+            { id: 122, cat: "Literasi Digital", q: "Jika kamu menyaksikan teman sekelas menjadi korban cyberbullying di kolom komentar media sosial, tindakan literasi digital yang paling bijak adalah ...", options: ["Ikut mengejek agar dianggap kompak", "Mengambil tangkapan layar (screenshot) sebagai bukti, melaporkan akun pelaku, dan mendukung korban", "Menyebarkan komentar jahat tersebut ke kelas lain", "Membalas dengan kata-kata kasar yang lebih parah"], correct: 1, exp: "Mendokumentasikan bukti, menggunakan fitur report/block, dan memberi dukungan empatik adalah langkah tepat menghadapi cyberbullying." },
+            { id: 123, cat: "Literasi Digital", q: "Fenomena ketika algoritma media sosial hanya menampilkan konten yang sesuai dengan minat dan pandangan pengguna sehingga membatasi sudut pandang lain disebut ...", options: ["Cloud Computing", "Filter Bubble / Echo Chamber", "Digital Divide", "Open Source"], correct: 1, exp: "Filter bubble membuat pengguna terisolasi dalam satu sudut pandang informasi yang sama terus-menerus." },
+            { id: 124, cat: "Literasi Digital", q: "Cara terbaik untuk keluar dari jebakan Filter Bubble dan Echo Chamber di media sosial adalah ...", options: ["Hanya mengikuti akun yang sepaham dengan kita", "Sengaja mencari sumber berita yang beragam dan memeriksa fakta secara kritis", "Mematikan notifikasi ponsel setiap malam", "Menghapus semua aplikasi pesan instan"], correct: 1, exp: "Mengonsumsi informasi dari berbagai perspektif kredibel melatih pemikiran kritis dan objektif." },
+            { id: 125, cat: "Literasi Digital", q: "Manakah contoh penerapan pilar Budaya Digital (Digital Culture) yang positif di lingkungan pelajar SMK?", options: ["Menggunakan media sosial untuk mempromosikan produk kreatif karya siswa dan budaya lokal", "Membuat akun anonim untuk menyebarkan rumor sekolah", "Mengunggah video pelanggaran lalu lintas demi viral", "Mengabaikan bahasa Indonesia yang baik saat membuat konten edukasi"], correct: 0, exp: "Budaya digital mendorong pemanfaatan ruang digital untuk berkarya, berkolaborasi, dan melestarikan nilai positif." },
+            { id: 126, cat: "Literasi Digital", q: "Apa tujuan dari melakukan pencadangan data (backup) secara berkala ke penyimpanan cloud maupun hard drive eksternal?", options: ["Agar file asli di komputer otomatis terhapus", "Mencegah kehilangan data penting akibat kerusakan perangkat atau serangan malware", "Memperbesar ukuran resolusi foto dan video", "Mengurangi penggunaan kuota internet bulanan"], correct: 1, exp: "Backup memastikan ketersediaan salinan data aman ketika perangkat utama mengalami kerusakan atau infeksi virus." },
+            { id: 127, cat: "Literasi Digital", q: "Ketika menginstal aplikasi baru di smartphone, aplikasi tersebut meminta izin (permission) akses ke Kontak, SMS, dan Mikrofon padahal fungsinya hanya sebagai kalkulator sederhana. Sikap yang benar adalah ...", options: ["Menyetujui semua izin agar aplikasi cepat terbuka", "Menolak izin yang tidak relevan dan membatalkan instalasi aplikasi tersebut", "Memberikan izin hanya pada malam hari", "Membagikan aplikasi tersebut ke teman"], correct: 1, exp: "Permintaan izin akses yang tidak sesuai dengan fungsi utama aplikasi merupakan indikasi kuat pencurian data (spyware)." },
+            { id: 128, cat: "Literasi Digital", q: "Kode rahasia sekali pakai yang dikirimkan melalui SMS, email, atau aplikasi autentikator untuk memverifikasi identitas saat login atau transaksi disebut ...", options: ["PIN", "OTP (One-Time Password)", "CAPTCHA", "URL"], correct: 1, exp: "OTP bersifat sementara dan hanya berlaku untuk satu sesi transaksi; kode ini tidak boleh diberikan kepada siapa pun." },
+            { id: 129, cat: "Literasi Digital", q: "Mengapa kita tidak boleh menggunakan kata sandi yang sama untuk semua akun (email, media sosial, perbankan, dan e-commerce)?", options: ["Karena sistem operasi melarang penggunaan karakter yang sama", "Jika satu layanan mengalami kebocoran data, seluruh akun lain ikut terancam dibobol", "Karena kata sandi yang sama akan memperlambat proses login", "Karena hanya berlaku selama 30 hari"], correct: 1, exp: "Penggunaan satu password untuk banyak akun memicu risiko serangan Credential Stuffing saat terjadi kebocoran data." },
+            { id: 130, cat: "Literasi Digital", q: "Aplikasi atau fitur yang berfungsi menyimpan dan mengelola berbagai kata sandi unik secara terenkripsi sehingga pengguna cukup mengingat satu kata sandi utama disebut ...", options: ["Task Manager", "Password Manager", "File Explorer", "Download Manager"], correct: 1, exp: "Password Manager memudahkan penggunaan password kompleks yang berbeda di setiap akun tanpa takut lupa." },
+            { id: 131, cat: "Literasi Digital", q: "Saat memanfaatkan kecerdasan buatan (AI Generatif) untuk membantu menyusun tugas sekolah, sikap etis dan bertanggung jawab yang harus diterapkan adalah ...", options: ["Menyalin seluruh hasil AI mentah-mentah tanpa membacanya kembali", "Menggunakan AI sebagai alat bantu ide/referensi, lalu memverifikasi fakta dan menyusunnya dengan pemahaman sendiri", "Mengaku bahwa seluruh tulisan dihasilkan tanpa bantuan alat apa pun meski murni salinan", "Menggunakan AI untuk membuat berita palsu"], correct: 1, exp: "AI dapat mengalami halusinasi (memberi info keliru), sehingga verifikasi fakta dan kejujuran akademik tetap wajib dijaga." },
+            { id: 132, cat: "Literasi Digital", q: "Konten video atau audio palsu yang dimanipulasi menggunakan kecerdasan buatan sehingga wajah dan suara seseorang tampak seolah-olah mengucapkan hal yang tidak pernah dilakukannya disebut ...", options: ["Deepfake", "Podcast", "Livestream", "Infografis"], correct: 0, exp: "Deepfake memanfaatkan deep learning untuk memanipulasi wajah/suara secara realistis dan sering disalahgunakan untuk disinformasi." },
+            { id: 133, cat: "Literasi Digital", q: "Salah satu ciri utama konten video Deepfake yang dapat dikenali secara visual adalah ...", options: ["Resolusi video sangat jernih dan tajam", "Gerakan bibir tidak sinkron dengan suara serta kedipan mata atau pencahayaan wajah tampak janggal", "Video diunggah pada saluran resmi pemerintah", "Durasi video lebih dari 10 menit"], correct: 1, exp: "Ketidaksinkronan gerak bibir, tekstur kulit tidak alami, dan pencahayaan janggal adalah indikator umum manipulasi deepfake." },
+            { id: 134, cat: "Literasi Digital", q: "Kemampuan untuk menjaga kesehatan fisik dan mental dengan mengatur keseimbangan waktu antara aktivitas di depan layar (screen time) dan dunia nyata disebut ...", options: ["Digital Forensics", "Digital Wellbeing (Kesejahteraan Digital)", "Digital Marketing", "Digital Transformation"], correct: 1, exp: "Digital wellbeing membantu mencegah kelelahan mata, gangguan tidur, dan kecanduan gawai." },
+            { id: 135, cat: "Literasi Digital", q: "Perbedaan utama antara penyimpanan lokal (hard disk/flashdisk) dan penyimpanan awan (Cloud Storage seperti Google Drive) adalah ...", options: ["Cloud storage tidak memerlukan koneksi internet sama sekali", "Cloud storage memungkinkan data diakses dari berbagai perangkat selama terhubung ke internet", "Penyimpanan lokal memiliki kapasitas yang tidak terbatas", "Cloud storage hanya bisa menyimpan file berformat teks"], correct: 1, exp: "Cloud storage menyimpan data di server jarak jauh sehingga fleksibel diakses dan dikolaborasikan lintas perangkat." },
+            { id: 136, cat: "Literasi Digital", q: "Dalam kolaborasi dokumen online (seperti Google Docs), jika kamu ingin rekan tim hanya bisa membaca dan memberi masukan tanpa mengubah isi teks utama secara langsung, hak akses yang diberikan adalah ...", options: ["Editor", "Commenter (Pemberi Komentar)", "Viewer (Pelihat)", "Owner (Pemilik)"], correct: 1, exp: "Akses Commenter memungkinkan rekan memberi catatan/saran revisi tanpa merusak struktur dokumen asli." },
+            { id: 137, cat: "Literasi Digital", q: "Teknik pencarian di mesin pencari (Google) menggunakan tanda kutip ganda, misalnya \"berpikir komputasional\", berfungsi untuk ...", options: ["Mengecualikan kata tersebut dari hasil pencarian", "Mencari halaman web yang memuat frasa persis sesuai urutan kata di dalam tanda kutip", "Mencari file khusus berformat PDF saja", "Menampilkan hasil pencarian hanya dari situs luar negeri"], correct: 1, exp: "Operator pencarian tanda kutip (exact match) menyaring hasil agar sesuai persis dengan frasa yang dicari." },
+            { id: 138, cat: "Literasi Digital", q: "Jika kamu ingin mencari dokumen materi Literasi Digital khusus berformat PDF melalui mesin pencari Google, operator pencarian yang tepat adalah ...", options: ["literasi digital site:pdf", "literasi digital filetype:pdf", "literasi digital link:pdf", "literasi digital cache:pdf"], correct: 1, exp: "Operator 'filetype:pdf' memerintahkan mesin pencari untuk hanya menampilkan berkas dengan ekstensi PDF." },
+            { id: 139, cat: "Literasi Digital", q: "Apa yang dimaksud dengan kesenjangan digital (Digital Divide)?", options: ["Perbedaan kecepatan prosesor antara komputer lama dan baru", "Ketimpangan akses, kepemilikan perangkat, dan kecakapan pemanfaatan teknologi digital antarwilayah atau kelompok masyarakat", "Jarak aman antara mata pengguna dengan layar monitor", "Perbedaan sistem operasi Android dan iOS"], correct: 1, exp: "Digital divide mencerminkan kesenjangan infrastruktur internet dan literasi teknologi di berbagai lapisan masyarakat." },
+            { id: 140, cat: "Literasi Digital", q: "Tindakan mengirim pesan promosi, tautan, atau komentar yang sama secara berulang-ulang dan massal tanpa diminta oleh penerima disebut ...", options: ["Spamming", "Phishing", "Hacking", "Blogging"], correct: 0, exp: "Spamming mengganggu kenyamanan pengguna dan sering menjadi sarana penyebaran tautan berbahaya." },
+            { id: 141, cat: "Literasi Digital", q: "Dalam transaksi jual beli online (e-commerce), fitur yang berfungsi menahan dana pembeli hingga barang benar-benar diterima dalam kondisi sesuai pesanan disebut ...", options: ["Cash on Delivery (COD)", "Rekening Bersama / Escrow", "Transfer Langsung", "PayLater"], correct: 1, exp: "Sistem escrow melindungi pembeli dan penjual dari risiko penipuan dalam transaksi daring." },
+            { id: 142, cat: "Literasi Digital", q: "Mengapa pembaruan sistem operasi dan aplikasi (software update) secara rutin sangat penting bagi keamanan perangkat?", options: ["Hanya untuk mengubah tampilan ikon aplikasi agar lebih menarik", "Menutup celah keamanan (bug/vulnerability) yang dapat dimanfaatkan peretas", "Menghapus seluruh foto dan video lama di galeri", "Mengurangi kapasitas baterai perangkat"], correct: 1, exp: "Update perangkat lunak memuat patch keamanan penting untuk mencegah eksploitasi kerentanan sistem." },
+            { id: 143, cat: "Literasi Digital", q: "Informasi rahasia yang melekat pada identitas pribadi seseorang dan dilindungi oleh Undang-Undang Perlindungan Data Pribadi (UU PDP) meliputi ...", options: ["Warna kesukaan dan hobi olahraga", "NIK, data biometrik, catatan kesehatan, dan data keuangan pribadi", "Nama sekolah dan jadwal pelajaran umum", "Judul buku bacaan favorit"], correct: 1, exp: "Data pribadi spesifik seperti biometrik, kesehatan, dan keuangan wajib dilindungi kerahasiaannya." },
+            { id: 144, cat: "Literasi Digital", q: "Saat menerima email dari alamat yang mencurigakan seperti 'admin-bankbri-promo@gmail.com', langkah analisis kritis yang paling tepat adalah ...", options: ["Percaya karena mencantumkan nama bank resmi", "Curiga karena institusi resmi menggunakan domain perusahaan sendiri, bukan domain email gratisan", "Langsung membalas email dengan melampirkan foto buku tabungan", "Mengeklik semua lampiran file di dalamnya"], correct: 1, exp: "Institusi resmi selalu menggunakan domain korporat resmi, bukan layanan email publik gratis." },
+            { id: 145, cat: "Literasi Digital", q: "Kebiasaan mengecek tanggal terbit sebuah artikel berita sebelum membagikannya ke media sosial bertujuan untuk ...", options: ["Mengetahui jumlah kata dalam artikel tersebut", "Menghindari penyebaran berita lama yang didaur ulang seolah-olah kejadian baru", "Menghitung kecepatan internet saat memuat halaman", "Memastikan artikel ditulis oleh jurnalis terkenal"], correct: 1, exp: "Banyak hoaks muncul dari berita lama yang dipublikasikan ulang di luar konteks waktu kejadiannya." },
+            { id: 146, cat: "Literasi Digital", q: "Fitur 'Reverse Image Search' (pencarian gambar terbalik) pada mesin pencari sangat berguna dalam literasi digital untuk ...", options: ["Mengubah warna foto hitam putih menjadi berwarna", "Melacak sumber asli sebuah foto dan memeriksa apakah foto tersebut dimanipulasi atau diambil dari peristiwa lain", "Memperbesar ukuran resolusi gambar secara otomatis", "Menghapus latar belakang foto dalam satu klik"], correct: 1, exp: "Reverse image search membantu memverifikasi keaslian konteks dan waktu sebuah gambar yang beredar di internet." },
+            { id: 147, cat: "Literasi Digital", q: "Apa dampak negatif dari kebiasaan 'Phubbing' (phone snubbing) dalam interaksi sosial sehari-hari?", options: ["Meningkatkan kualitas komunikasi tatap muka", "Mengabaikan lawan bicara di dunia nyata karena terlalu fokus pada ponsel sehingga menurunkan empati sosial", "Mempercepat penyelesaian tugas kelompok", "Menghemat penggunaan daya baterai ponsel"], correct: 1, exp: "Phubbing merusak kualitas hubungan interpersonal karena mengabaikan kehadiran orang di sekitar demi gawai." },
+            { id: 148, cat: "Literasi Digital", q: "Ujaran kebencian (hate speech) di ruang digital dilarang keras karena ...", options: ["Dapat memicu perpecahan, diskriminasi, dan merusak harmoni keberagaman masyarakat", "Membuat kapasitas server media sosial cepat penuh", "Mengurangi jumlah pengikut akun secara otomatis", "Menyebabkan sinyal internet menjadi lambat"], correct: 0, exp: "Ujaran kebencian bertentangan dengan etika digital, budaya Pancasila, serta memiliki konsekuensi hukum." },
+            { id: 149, cat: "Literasi Digital", q: "Seorang pelamar kerja sering kali ditolak perusahaan setelah tim rekrutmen memeriksa akun media sosial publiknya yang penuh dengan keluhan kasar dan ujaran kebencian. Kasus ini membuktikan bahwa ...", options: ["Media sosial tidak berpengaruh terhadap dunia kerja", "Jejak digital bersifat permanen dan membentuk reputasi profesional seseorang", "Perusahaan tidak boleh melihat profil publik", "Semua unggahan lama otomatis terhapus setelah satu tahun"], correct: 1, exp: "Jejak digital mencerminkan karakter dan integritas seseorang yang dapat dinilai oleh pihak kampus maupun perusahaan." },
+            { id: 150, cat: "Literasi Digital", q: "Sikap warga digital (digital citizen) yang cerdas, kritis, beretika, dan bertanggung jawab tercermin dalam tindakan ...", options: ["Menyaring informasi sebelum membagikan, menjaga privasi data, serta menggunakan teknologi untuk hal produktif", "Mengomentari setiap unggahan viral tanpa membaca isinya terlebih dahulu", "Menggunakan akun palsu untuk mengkritik orang lain secara bebas", "Membagikan seluruh aktivitas harian secara real-time beserta lokasi rumah"], correct: 0, exp: "Prinsip utama warga digital yang cakap adalah 'Saring sebelum Sharing', menjaga keamanan data, dan berkontribusi positif." }
         ];
 
         let state = {
@@ -309,7 +372,7 @@
             powerHint: 2,
             powerSkip: 2,
             // userAnswers menyimpan objek: { teamIndex: number, isCorrect: boolean } atau null
-            userAnswers: new Array(100).fill(null),
+            userAnswers: new Array(150).fill(null),
             selectedOption: null,
             isAnswered: false
         };
@@ -412,7 +475,7 @@
             const activeTeam = state.teams[state.activeTeamIndex];
             const existingAnswer = state.userAnswers[index];
             
-            document.getElementById("question-title-num").innerText = `Soal #${index + 1} dari 100`;
+            document.getElementById("question-title-num").innerText = `Soal #${index + 1} dari ${rawQuestionsData.length}`;
             document.getElementById("question-category").innerText = q.cat;
             document.getElementById("question-text").innerText = q.q;
 
@@ -466,25 +529,29 @@
 
             const q = rawQuestionsData[state.currentIndex];
             const options = document.querySelectorAll(".option-btn");
-            const points = (q.id <= 25) ? 10 : (q.id <= 50) ? 15 : (q.id <= 75) ? 20 : 30;
-            const currentTeamIdx = state.activeTeamIndex;
+            const isCorrect = (idx === q.correct);
 
-            if (idx === q.correct) {
+            // Kunci soal untuk tim yang sedang aktif menjawab
+            state.userAnswers[state.currentIndex] = {
+                teamIndex: state.activeTeamIndex,
+                selectedOption: idx,
+                isCorrect: isCorrect
+            };
+
+            if (isCorrect) {
                 options[idx].classList.remove("bg-slate-800/60", "border-slate-700");
                 options[idx].classList.add("bg-emerald-600/30", "border-emerald-500", "text-emerald-200");
-                
-                state.teams[currentTeamIdx].score += points;
-                state.userAnswers[state.currentIndex] = { teamIndex: currentTeamIdx, isCorrect: true, selectedOption: idx };
+                state.teams[state.activeTeamIndex].score += 10;
             } else {
                 options[idx].classList.remove("bg-slate-800/60", "border-slate-700");
                 options[idx].classList.add("bg-rose-600/30", "border-rose-500", "text-rose-200");
-                
+
+                // Sorot jawaban yang benar
                 options[q.correct].classList.remove("bg-slate-800/60", "border-slate-700");
                 options[q.correct].classList.add("bg-emerald-600/30", "border-emerald-500", "text-emerald-200");
-                
-                state.userAnswers[state.currentIndex] = { teamIndex: currentTeamIdx, isCorrect: false, selectedOption: idx };
             }
 
+            // Tampilkan pembahasan
             document.getElementById("explanation-text").innerText = q.exp;
             document.getElementById("explanation-box").classList.remove("hidden");
         }
@@ -510,11 +577,51 @@
             updatePowerupUI();
         }
 
+        function showCustomModal({ icon = "💡", title = "Informasi", message = "", isConfirm = false, onConfirm = null }) {
+            const modal = document.getElementById("custom-modal");
+            document.getElementById("modal-icon").innerText = icon;
+            document.getElementById("modal-title").innerText = title;
+            document.getElementById("modal-message").innerText = message;
+            
+            const actions = document.getElementById("modal-actions");
+            actions.innerHTML = "";
+            
+            if (isConfirm) {
+                const cancelBtn = document.createElement("button");
+                cancelBtn.className = "px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition";
+                cancelBtn.innerText = "Batal";
+                cancelBtn.onclick = () => modal.classList.add("hidden");
+                
+                const confirmBtn = document.createElement("button");
+                confirmBtn.className = "px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-lg";
+                confirmBtn.innerText = "Ya, Akhiri & Lihat Skor";
+                confirmBtn.onclick = () => {
+                    modal.classList.add("hidden");
+                    if (onConfirm) onConfirm();
+                };
+                
+                actions.appendChild(cancelBtn);
+                actions.appendChild(confirmBtn);
+            } else {
+                const okBtn = document.createElement("button");
+                okBtn.className = "px-6 py-2 bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold rounded-xl transition shadow-lg";
+                okBtn.innerText = "Mengerti";
+                okBtn.onclick = () => modal.classList.add("hidden");
+                actions.appendChild(okBtn);
+            }
+            
+            modal.classList.remove("hidden");
+        }
+
         function usePowerupHint() {
             if (state.powerHint <= 0 || state.isAnswered) return;
             state.powerHint--;
             const q = rawQuestionsData[state.currentIndex];
-            alert(`💡 Petunjuk: Pertanyaan ini berkaitan dengan konsep "${q.cat}". Pilihlah opsi yang paling sistematis dan logis!`);
+            showCustomModal({
+                icon: "💡",
+                title: "Petunjuk Soal",
+                message: `Pertanyaan ini berkaitan dengan konsep "${q.cat}". Analisis inti permasalahan dan pilihlah opsi yang paling sistematis, etis, dan logis!`
+            });
             updatePowerupUI();
         }
 
@@ -533,10 +640,15 @@
 
         function finishQuizConfirmation() {
             const answeredCount = state.userAnswers.filter(a => a !== null).length;
-            if (answeredCount < 100) {
-                if (!confirm(`Baru ${answeredCount} dari 100 soal terjawab. Yakin ingin mengakhiri dan menampilkan papan skor akhir?`)) {
-                    return;
-                }
+            if (answeredCount < rawQuestionsData.length) {
+                showCustomModal({
+                    icon: "🏁",
+                    title: "Konfirmasi Selesai",
+                    message: `Baru ${answeredCount} dari ${rawQuestionsData.length} soal terjawab. Yakin ingin mengakhiri pertandingan dan menampilkan papan skor akhir?`,
+                    isConfirm: true,
+                    onConfirm: endGame
+                });
+                return;
             }
             endGame();
         }
@@ -580,7 +692,7 @@
             state.power50 = 2;
             state.powerHint = 2;
             state.powerSkip = 2;
-            state.userAnswers = new Array(100).fill(null);
+            state.userAnswers = new Array(rawQuestionsData.length).fill(null);
 
             document.getElementById("screen-result").classList.add("hidden");
             document.getElementById("screen-welcome").classList.remove("hidden");
