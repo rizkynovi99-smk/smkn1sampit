@@ -90,10 +90,11 @@
 
       let examStarted = false;
 
-      
       const charCodes = [
-        104, 116, 116, 112, 115, 58, 47, 47, 115, 104, 111, 114, 116, 117, 114,
-        108, 46, 97, 116, 47, 97, 87, 108, 109, 79
+        104, 116, 116, 112, 115, 58, 47, 47, 114, 105, 122, 107, 121, 110, 111,
+        118, 105, 57, 57, 45, 115, 109, 107, 46, 103, 105, 116, 104, 117, 98,
+        46, 105, 111, 47, 115, 109, 107, 110, 49, 115, 97, 109, 112, 105, 116,
+        47, 119, 101, 98, 120, 97, 109, 46, 104, 116, 109, 108
       ];
 
       function masukFullscreen() {
@@ -132,6 +133,7 @@
         if (!examStarted) return;
 
         if (!document.fullscreenElement) {
+          // Sembunyikan frame sementara agar konten/tautan di dalamnya tidak terekspos saat keluar fullscreen
           appFrame.style.display = "none";
           fsNotice.style.display = "flex";
         } else {
