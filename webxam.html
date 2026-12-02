@@ -123,6 +123,7 @@
       border: 3px solid #38bdf8;
       background: #000;
       margin-bottom: 14px;
+      cursor: pointer;
     }
 
     video { width: 100%; height: 100%; object-fit: cover; }
@@ -340,12 +341,13 @@
     </button>
 
     <div id="scannerBoxStart">
-      <div class="video-frame">
+      <div class="video-frame" id="frameVideoStart" title="Ketuk layar kamera untuk fokus ulang">
         <video id="videoStart" playsinline muted></video>
         <div class="scan-line"></div>
       </div>
       <div id="statusStart" class="status-pill">[Kamera Belakang] Menyiapkan kamera...</div>
       <div class="scanner-actions">
+        <button id="btnRefocus" class="btn-flash">Fokus Ulang</button>
         <button id="btnFlipCamera" class="btn-flash">Flip Kamera</button>
         <button id="btnTorch" class="btn-flash">Nyalakan Lampu Flash</button>
         <button id="btnResetCardStep" class="btn-flash">Ulang Kartu</button>
@@ -404,11 +406,12 @@
   <div id="overlaySupervisorScan" class="overlay" style="z-index: 9998;">
     <h3 id="supScanTitle" style="margin-bottom: 6px; font-size: 1.2rem;">Scan Barcode Pengawas</h3>
     <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 16px;">[Kamera Belakang] Arahkan kamera ke barcode...</p>
-    <div class="video-frame">
+    <div class="video-frame" id="frameVideoSup" title="Ketuk layar kamera untuk fokus ulang">
       <video id="videoSupervisor" playsinline muted></video>
       <div class="scan-line"></div>
     </div>
     <div class="scanner-actions" style="margin-top: 4px; margin-bottom: 10px;">
+      <button id="btnSupRefocus" class="btn-flash">Fokus Ulang</button>
       <button id="btnSupFlipCamera" class="btn-flash">Flip Kamera</button>
       <button id="btnCloseSupScan" class="btn-secondary">Kembali</button>
     </div>
@@ -1050,6 +1053,49 @@
         }
       }
 
+      async function enableContinuousAutofocus(stream) {
+        if (!stream) return false;
+        const track = stream.getVideoTracks()[0];
+        if (!track || !track.getCapabilities || !track.applyConstraints) return false;
+        try {
+          const caps = track.getCapabilities();
+          if (Array.isArray(caps.focusMode)) {
+            if (caps.focusMode.includes("continuous")) {
+              await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+              return true;
+            }
+            if (caps.focusMode.includes("single-shot")) {
+              await track.applyConstraints({ advanced: [{ focusMode: "single-shot" }] });
+              return true;
+            }
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      async function triggerCameraRefocus() {
+        if (!activeVideoEl || !activeScanCallback || stepTransitioning) return;
+        const track = activeStream ? activeStream.getVideoTracks()[0] : null;
+        if (track && track.getCapabilities && track.applyConstraints) {
+          try {
+            const caps = track.getCapabilities();
+            if (Array.isArray(caps.focusMode) && caps.focusMode.includes("single-shot")) {
+              await track.applyConstraints({ advanced: [{ focusMode: "single-shot" }] });
+              if (caps.focusMode.includes("continuous")) {
+                setTimeout(() => {
+                  track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {});
+                }, 400);
+              }
+              return;
+            }
+          } catch (e) {}
+        }
+        const targetVideo = activeVideoEl;
+        const targetCb = activeScanCallback;
+        stopCameraScan();
+        await startCameraScan(targetVideo, targetCb);
+      }
+
       function syncVideoMirror(videoEl) {
         if (!videoEl) return;
         if (cameraFacingMode === "user") {
@@ -1081,12 +1127,18 @@
 
         try {
           const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            video: {
+              facingMode: { ideal: cameraFacingMode },
+              width: { ideal: 800 },
+              height: { ideal: 600 },
+              focusMode: { ideal: "continuous" }
+            },
             audio: false
           });
           activeStream = stream;
           videoEl.srcObject = stream;
           await videoEl.play();
+          await enableContinuousAutofocus(stream);
           refreshActiveCameraLabels();
 
           let busy = false;
@@ -1106,7 +1158,7 @@
                 }
                 const vw = videoEl.videoWidth;
                 const vh = videoEl.videoHeight;
-                const cropSize = Math.min(720, Math.floor(Math.min(vw, vh) * 0.78));
+                const cropSize = Math.min(600, Math.floor(Math.min(vw, vh) * 0.82));
                 const sx = Math.floor((vw - cropSize) / 2);
                 const sy = Math.floor((vh - cropSize) / 2);
 
@@ -1126,7 +1178,11 @@
           const fallbackFacing = cameraFacingMode === "environment" ? "user" : "environment";
           try {
             const fallbackStream = await navigator.mediaDevices.getUserMedia({
-              video: { facingMode: { ideal: fallbackFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+              video: {
+                facingMode: { ideal: fallbackFacing },
+                width: { ideal: 800 },
+                height: { ideal: 600 }
+              },
               audio: false
             });
             cameraFacingMode = fallbackFacing;
@@ -1135,6 +1191,7 @@
             activeStream = fallbackStream;
             videoEl.srcObject = fallbackStream;
             await videoEl.play();
+            await enableContinuousAutofocus(fallbackStream);
             startCameraScan(videoEl, onCodeDetected);
           } catch (e2) {
             alert("Gagal mengakses kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.");
@@ -1551,6 +1608,10 @@
 
       function bindUIEvents() {
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
+        document.getElementById("btnRefocus")?.addEventListener("click", triggerCameraRefocus);
+        document.getElementById("btnSupRefocus")?.addEventListener("click", triggerCameraRefocus);
+        document.getElementById("frameVideoStart")?.addEventListener("click", triggerCameraRefocus);
+        document.getElementById("frameVideoSup")?.addEventListener("click", triggerCameraRefocus);
         document.getElementById("btnFlipCamera")?.addEventListener("click", flipCamera);
         document.getElementById("btnSupFlipCamera")?.addEventListener("click", flipCamera);
         document.getElementById("btnResetCardStep")?.addEventListener("click", resetCardVerificationStep);
