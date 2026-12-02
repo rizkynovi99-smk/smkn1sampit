@@ -126,6 +126,7 @@
     }
 
     video { width: 100%; height: 100%; object-fit: cover; }
+    video.mirrored { transform: scaleX(-1); }
 
     .scan-line {
       position: absolute;
@@ -163,7 +164,7 @@
       background: #334155;
       color: #f8fafc;
       border: 1px solid #475569;
-      padding: 9px 16px;
+      padding: 9px 14px;
       border-radius: 8px;
       font-size: 0.85rem;
       font-weight: 600;
@@ -343,8 +344,9 @@
         <video id="videoStart" playsinline muted></video>
         <div class="scan-line"></div>
       </div>
-      <div id="statusStart" class="status-pill">Menyiapkan kamera...</div>
+      <div id="statusStart" class="status-pill">[Kamera Belakang] Menyiapkan kamera...</div>
       <div class="scanner-actions">
+        <button id="btnFlipCamera" class="btn-flash">Flip Kamera</button>
         <button id="btnTorch" class="btn-flash">Nyalakan Lampu Flash</button>
         <button id="btnResetCardStep" class="btn-flash">Ulang Kartu</button>
       </div>
@@ -401,12 +403,15 @@
 
   <div id="overlaySupervisorScan" class="overlay" style="z-index: 9998;">
     <h3 id="supScanTitle" style="margin-bottom: 6px; font-size: 1.2rem;">Scan Barcode Pengawas</h3>
-    <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 16px;">Arahkan kamera ke barcode...</p>
+    <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 16px;">[Kamera Belakang] Arahkan kamera ke barcode...</p>
     <div class="video-frame">
       <video id="videoSupervisor" playsinline muted></video>
       <div class="scan-line"></div>
     </div>
-    <button id="btnCloseSupScan" class="btn-secondary" style="margin-top: 10px;">Kembali</button>
+    <div class="scanner-actions" style="margin-top: 4px; margin-bottom: 10px;">
+      <button id="btnSupFlipCamera" class="btn-flash">Flip Kamera</button>
+      <button id="btnCloseSupScan" class="btn-secondary">Kembali</button>
+    </div>
   </div>
 
   <canvas id="qrCanvas"></canvas>
@@ -450,13 +455,50 @@
       let lastViolationAt = 0;
 
       let activeStream = null;
+      let activeVideoEl = null;
+      let activeScanCallback = null;
       let scanRafId = null;
       let supervisorMode = null;
       let torchEnabled = false;
+      let cameraFacingMode = "environment";
+      let baseStartStatusText = "Arahkan kamera ke Barcode Kartu Ujian...";
+      let baseStartStatusColor = "#38bdf8";
+      let baseSupHintText = "Arahkan kamera ke barcode...";
+      let baseSupHintColor = "#cbd5e1";
 
       let audioCtx = null;
       let sirenInterval = null;
       let keepAliveAudio = null;
+
+      function getCameraFacingLabel() {
+        return cameraFacingMode === "user" ? "Kamera Depan" : "Kamera Belakang";
+      }
+
+      function renderStartStatus() {
+        const el = document.getElementById("statusStart");
+        if (!el) return;
+        el.style.color = baseStartStatusColor;
+        el.textContent = `[${getCameraFacingLabel()}] ${baseStartStatusText}`;
+      }
+
+      function setStartStatus(text, color) {
+        baseStartStatusText = String(text || "").replace(/^\[Kamera (?:Depan|Belakang)\]\s*/i, "");
+        if (color) baseStartStatusColor = color;
+        renderStartStatus();
+      }
+
+      function renderSupHint() {
+        const el = document.getElementById("supScanHint");
+        if (!el) return;
+        el.style.color = baseSupHintColor;
+        el.textContent = `[${getCameraFacingLabel()}] ${baseSupHintText}`;
+      }
+
+      function setSupHint(text, color) {
+        baseSupHintText = String(text || "").replace(/^\[Kamera (?:Depan|Belakang)\]\s*/i, "");
+        if (color) baseSupHintColor = color;
+        renderSupHint();
+      }
 
       function sanitizeCode(val) {
         return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
@@ -482,7 +524,7 @@
       function updateViolationIdentityLabel() {
         const el = document.getElementById("violationDeviceId");
         if (el) {
-          el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} `;
+          el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}`;
         }
       }
 
@@ -984,6 +1026,11 @@
         }
       }
 
+      function syncTorchButtonLabel() {
+        const btn = document.getElementById("btnTorch");
+        if (btn) btn.textContent = torchEnabled ? "Matikan Lampu Flash" : "Nyalakan Lampu Flash";
+      }
+
       async function toggleTorch() {
         if (!activeStream) return;
         const track = activeStream.getVideoTracks()[0];
@@ -996,9 +1043,25 @@
         torchEnabled = !torchEnabled;
         try {
           await track.applyConstraints({ advanced: [{ torch: torchEnabled }] });
-          const btn = document.getElementById("btnTorch");
-          if (btn) btn.textContent = torchEnabled ? "Matikan Lampu Flash" : "Nyalakan Lampu Flash";
-        } catch (e) {}
+          syncTorchButtonLabel();
+        } catch (e) {
+          torchEnabled = false;
+          syncTorchButtonLabel();
+        }
+      }
+
+      function syncVideoMirror(videoEl) {
+        if (!videoEl) return;
+        if (cameraFacingMode === "user") {
+          videoEl.classList.add("mirrored");
+        } else {
+          videoEl.classList.remove("mirrored");
+        }
+      }
+
+      function refreshActiveCameraLabels() {
+        renderStartStatus();
+        renderSupHint();
       }
 
       async function startCameraScan(videoEl, onCodeDetected) {
@@ -1007,21 +1070,28 @@
         if (!canvas || !videoEl) return;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
+        activeVideoEl = videoEl;
+        activeScanCallback = onCodeDetected;
+        syncVideoMirror(videoEl);
+        refreshActiveCameraLabels();
+
         const nativeDetector = ("BarcodeDetector" in window)
           ? new window.BarcodeDetector({ formats: ["qr_code"] })
           : null;
 
         try {
-          activeStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
             audio: false
           });
-          videoEl.srcObject = activeStream;
+          activeStream = stream;
+          videoEl.srcObject = stream;
           await videoEl.play();
+          refreshActiveCameraLabels();
 
           let busy = false;
           const tick = async () => {
-            if (!activeStream) return;
+            if (!activeStream || activeStream !== stream) return;
             if (!busy && videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
               busy = true;
               try {
@@ -1053,14 +1123,47 @@
           };
           scanRafId = requestAnimationFrame(tick);
         } catch (err) {
-          alert("Gagal mengakses kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.");
+          const fallbackFacing = cameraFacingMode === "environment" ? "user" : "environment";
+          try {
+            const fallbackStream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: fallbackFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+              audio: false
+            });
+            cameraFacingMode = fallbackFacing;
+            syncVideoMirror(videoEl);
+            refreshActiveCameraLabels();
+            activeStream = fallbackStream;
+            videoEl.srcObject = fallbackStream;
+            await videoEl.play();
+            startCameraScan(videoEl, onCodeDetected);
+          } catch (e2) {
+            alert("Gagal mengakses kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.");
+          }
         }
       }
 
       function stopCameraScan() {
         torchEnabled = false;
+        syncTorchButtonLabel();
         if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
         if (activeStream) { activeStream.getTracks().forEach((t) => t.stop()); activeStream = null; }
+      }
+
+      async function flipCamera() {
+        if (!activeVideoEl || !activeScanCallback || stepTransitioning) return;
+        const prevFacing = cameraFacingMode;
+        cameraFacingMode = cameraFacingMode === "environment" ? "user" : "environment";
+        refreshActiveCameraLabels();
+        const targetVideo = activeVideoEl;
+        const targetCb = activeScanCallback;
+        stopCameraScan();
+        await startCameraScan(targetVideo, targetCb);
+        if (!activeStream) {
+          cameraFacingMode = prevFacing;
+          syncVideoMirror(targetVideo);
+          refreshActiveCameraLabels();
+          await startCameraScan(targetVideo, targetCb);
+        }
       }
 
       async function requestFullscreenSafe() {
@@ -1106,11 +1209,7 @@
         try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
         updateStepInfoBox();
 
-        const statusEl = document.getElementById("statusStart");
-        if (statusEl) {
-          statusEl.style.color = "#38bdf8";
-          statusEl.textContent = "Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...";
-        }
+        setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
       }
 
       async function initEntryScanner() {
@@ -1122,8 +1221,8 @@
 
         document.getElementById("btnInitStart").style.display = "none";
         document.getElementById("scannerBoxStart").style.display = "flex";
-        const statusEl = document.getElementById("statusStart");
-        statusEl.style.color = "#38bdf8";
+        baseStartStatusColor = "#38bdf8";
+        renderStartStatus();
 
         let verifyingCard = false;
 
@@ -1134,15 +1233,13 @@
             if (!cardVerified) {
               const cardRes = parseExamCardBarcode(rawText);
               if (!cardRes.valid) {
-                statusEl.style.color = "#f87171";
-                statusEl.textContent = cardRes.reason;
+                setStartStatus(cardRes.reason, "#f87171");
                 return;
               }
 
               verifyingCard = true;
               const candidateNis = cardRes.nis;
-              statusEl.style.color = "#38bdf8";
-              statusEl.textContent = `Kartu terbaca. Memeriksa status kunci...`;
+              setStartStatus(`Kartu terbaca (NIS: ${candidateNis}). Memeriksa status kunci...`, "#38bdf8");
 
               if (hasAppsScriptEndpoint()) {
                 const checkRes = await checkLockFromAppsScript(candidateNis);
@@ -1153,7 +1250,7 @@
                   stopCameraScan();
                   verifyingCard = false;
                   triggerViolation(
-                    checkRes.reason || "Perangkat ini terkunci akibat pelanggaran sebelumnya.",
+                    checkRes.reason || "Perangkat atau NIS ini terkunci akibat pelanggaran sebelumnya.",
                     false
                   );
                   return;
@@ -1168,8 +1265,7 @@
 
               stopCameraScan();
               verifyingCard = false;
-              statusEl.style.color = "#4ade80";
-              statusEl.textContent = ` terverifikasi! Jeda ${Math.round(STEP_TRANSITION_DELAY_MS / 1500)} detik sebelum Step 2...`;
+              setStartStatus(`NIS ${studentNisId} terverifikasi! Jeda ${Math.round(STEP_TRANSITION_DELAY_MS / 1000)} detik sebelum Step 2...`, "#4ade80");
 
               stepTransitionTimer = setTimeout(() => {
                 stepTransitionTimer = null;
@@ -1179,8 +1275,7 @@
                 const boxEl = document.getElementById("scannerBoxStart");
                 if (!boxEl || boxEl.style.display !== "flex") return;
 
-                statusEl.style.color = "#38bdf8";
-                statusEl.textContent = `Peserta siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`;
+                setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`, "#38bdf8");
                 attachScanListener();
               }, STEP_TRANSITION_DELAY_MS);
 
@@ -1189,22 +1284,19 @@
 
             const examRes = parseEntryBarcode(rawText);
             if (examRes.valid) {
-              statusEl.style.color = "#4ade80";
-              statusEl.textContent = `Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian...`;
+              setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian...`, "#4ade80");
               stopCameraScan();
               enterExamRoom(examRes.url);
             } else {
-              statusEl.style.color = "#f87171";
-              statusEl.textContent = examRes.reason;
+              setStartStatus(examRes.reason, "#f87171");
             }
           });
         }
 
         if (!cardVerified) {
-          statusEl.textContent = "Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...";
+          setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
         } else {
-          statusEl.style.color = "#4ade80";
-          statusEl.textContent = `NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian...`;
+          setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian...`, "#4ade80");
         }
         updateStepInfoBox();
         attachScanListener();
@@ -1258,28 +1350,25 @@
         supervisorMode = mode;
         const overlay = document.getElementById("overlaySupervisorScan");
         const title = document.getElementById("supScanTitle");
-        const hint = document.getElementById("supScanHint");
         overlay.style.display = "flex";
 
         if (mode === "EXIT") {
           title.textContent = "Scan Barcode Keluar Normal";
-          hint.style.color = "#cbd5e1";
-          hint.textContent = "Gunakan Barcode Keluar hari ini dari pengawas";
+          setSupHint("Gunakan Barcode Keluar hari ini dari pengawas", "#cbd5e1");
         } else {
           title.textContent = "Scan Barcode Reset Pelanggaran";
-          hint.style.color = "#cbd5e1";
-          hint.textContent = "Gunakan Barcode Reset Alarm hari ini dari pengawas";
+          setSupHint("Gunakan Barcode Reset Alarm hari ini dari pengawas", "#cbd5e1");
         }
 
         startCameraScan(document.getElementById("videoSupervisor"), (rawText) => {
           if (supervisorMode === "EXIT") {
             const res = verifyExitBarcode(rawText);
             if (res.valid) executeLegitimateExit();
-            else { hint.style.color = "#f87171"; hint.textContent = res.reason; }
+            else { setSupHint(res.reason, "#f87171"); }
           } else if (supervisorMode === "RESET") {
             const res = verifyResetBarcode(rawText);
             if (res.valid) executeViolationReset();
-            else { hint.style.color = "#f87171"; hint.textContent = res.reason; }
+            else { setSupHint(res.reason, "#f87171"); }
           }
         });
       }
@@ -1462,6 +1551,8 @@
 
       function bindUIEvents() {
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
+        document.getElementById("btnFlipCamera")?.addEventListener("click", flipCamera);
+        document.getElementById("btnSupFlipCamera")?.addEventListener("click", flipCamera);
         document.getElementById("btnResetCardStep")?.addEventListener("click", resetCardVerificationStep);
         document.getElementById("btnTorch")?.addEventListener("click", toggleTorch);
         document.getElementById("btnFrameBack")?.addEventListener("click", goIframeBack);
@@ -1480,6 +1571,7 @@
         if (devtoolsTriggered) return;
         bindUIEvents();
         enforcePreExamWindowCheck();
+        refreshActiveCameraLabels();
 
         deviceSignatureId = await computeCrossBrowserDeviceId();
         const tagEl = document.getElementById("elDeviceTag");
