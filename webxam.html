@@ -13,6 +13,7 @@
       --text-muted: #94a3b8;
       --accent: #0284c7;
       --danger: #b91c1c;
+      --success: #16a34a;
     }
 
     * {
@@ -105,6 +106,19 @@
     }
     .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-success:active { transform: scale(0.98); }
 
     #scannerBoxStart {
       display: none;
@@ -285,6 +299,21 @@
       cursor: pointer;
     }
 
+    #overlayCompleted {
+      z-index: 9999;
+    }
+
+    .completed-badge {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
     #overlayViolation {
       background: var(--danger);
       z-index: 9995;
@@ -380,6 +409,17 @@
     </div>
   </div>
 
+  <div id="overlayCompleted" class="overlay">
+    <div class="modal-card">
+      <span class="completed-badge">KELUAR NORMAL TERVERIFIKASI</span>
+      <h3>Selesai Mengerjakan</h3>
+      <p id="completedMessage">
+        Anda telah menyelesaikan sesi ujian dengan baik. Anda akan diarahkan kembali ke halaman portal.
+      </p>
+      <button id="btnGoPortalNow" class="btn-success">Kembali ke Halaman Portal</button>
+    </div>
+  </div>
+
   <div id="overlayReload" class="overlay">
     <div class="modal-card">
       <h3>Muat Ulang Halaman?</h3>
@@ -424,6 +464,8 @@
       "use strict";
 
       const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKTX9_ALZLVSPrNGRxViwXifZ3AXr6oFKd74RLv4iRh4SdKK-OzTNTvsyYOO4L4XCC3w/exec";
+      const PORTAL_RETURN_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/";
+      const PORTAL_REDIRECT_DELAY_MS = 2200;
       const FETCH_TIMEOUT_MS = 12000;
       const STEP_TRANSITION_DELAY_MS = 1600;
 
@@ -448,6 +490,8 @@
       let examActive = false;
       let violationActive = false;
       let devtoolsTriggered = false;
+      let portalRedirecting = false;
+      let portalRedirectTimer = null;
       let currentExamUrl = "";
       let handshakeTimer = null;
       let stepTransitionTimer = null;
@@ -689,7 +733,7 @@
       }
 
       function enforcePreExamWindowCheck() {
-        if (examActive || violationActive) return true;
+        if (examActive || violationActive || portalRedirecting) return true;
         const blockEl = document.getElementById("splitScreenBlock");
         const startBtn = document.getElementById("btnInitStart");
         if (!blockEl || !startBtn) return true;
@@ -1451,7 +1495,7 @@
         startCameraScan(document.getElementById("videoSupervisor"), (rawText) => {
           if (supervisorMode === "EXIT") {
             const res = verifyExitBarcode(rawText);
-            if (res.valid) executeLegitimateExit();
+            if (res.valid) executeLegitimateExit({ returnToPortal: true });
             else { setSupHint(res.reason, "#f87171"); }
           } else if (supervisorMode === "RESET") {
             const res = verifyResetBarcode(rawText);
@@ -1467,8 +1511,19 @@
         document.getElementById("overlaySupervisorScan").style.display = "none";
       }
 
+      function navigateToPortal() {
+        if (portalRedirectTimer) {
+          clearTimeout(portalRedirectTimer);
+          portalRedirectTimer = null;
+        }
+        window.location.replace(PORTAL_RETURN_URL);
+      }
+
       async function executeLegitimateExit(options) {
         const keepVerifiedNis = Boolean(options && options.keepVerifiedNis);
+        const returnToPortal = Boolean(options && options.returnToPortal);
+        const completedNis = studentNisId;
+
         clearStepTransitionTimer();
         examActive = false;
         violationActive = false;
@@ -1479,7 +1534,7 @@
           localStorage.removeItem(STORAGE_KEY_REASON);
         } catch (e) {}
 
-        if (!keepVerifiedNis) {
+        if (!keepVerifiedNis || returnToPortal) {
           cardVerified = false;
           studentNisId = "";
           try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
@@ -1501,6 +1556,20 @@
 
         if (document.fullscreenElement) {
           try { await document.exitFullscreen(); } catch (e) {}
+        }
+
+        if (returnToPortal) {
+          portalRedirecting = true;
+          const msgEl = document.getElementById("completedMessage");
+          if (msgEl) {
+            msgEl.textContent = completedNis
+              ? `Peserta (NIS: ${completedNis}) telah selesai mengerjakan ujian. Mengalihkan kembali ke halaman portal...`
+              : "Anda telah selesai mengerjakan ujian. Mengalihkan kembali ke halaman portal...";
+          }
+          document.getElementById("overlayCompleted").style.display = "flex";
+          if (portalRedirectTimer) clearTimeout(portalRedirectTimer);
+          portalRedirectTimer = setTimeout(navigateToPortal, PORTAL_REDIRECT_DELAY_MS);
+          return;
         }
 
         updateStepInfoBox();
@@ -1543,6 +1612,7 @@
       }
 
       function triggerViolation(reasonText, shouldSendToServer) {
+        if (portalRedirecting) return;
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
@@ -1586,6 +1656,7 @@
       }
 
       window.addEventListener("beforeunload", (e) => {
+        if (portalRedirecting) return;
         if (examActive || violationActive) {
           const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
           try {
@@ -1599,6 +1670,7 @@
       });
 
       window.addEventListener("pagehide", () => {
+        if (portalRedirecting) return;
         if (examActive || violationActive) {
           const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
           try {
@@ -1610,7 +1682,7 @@
       });
 
       window.addEventListener("blur", () => {
-        if (!examActive || violationActive) return;
+        if (!examActive || violationActive || portalRedirecting) return;
         setTimeout(() => {
           if (isInteractingWithExamFrame()) return;
           triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
@@ -1622,18 +1694,19 @@
       });
 
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden && examActive) {
+        if (document.hidden && examActive && !portalRedirecting) {
           triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
         }
       });
 
       document.addEventListener("fullscreenchange", () => {
-        if (!document.fullscreenElement && examActive && !violationActive) {
+        if (!document.fullscreenElement && examActive && !violationActive && !portalRedirecting) {
           triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
         }
       });
 
       window.addEventListener("resize", () => {
+        if (portalRedirecting) return;
         if (!examActive && !violationActive) {
           enforcePreExamWindowCheck();
           return;
@@ -1673,6 +1746,7 @@
 
       function bindUIEvents() {
         document.getElementById("btnInitStart")?.addEventListener("click", () => initEntryScanner());
+        document.getElementById("btnGoPortalNow")?.addEventListener("click", navigateToPortal);
         document.getElementById("btnRefocus")?.addEventListener("click", triggerCameraRefocus);
         document.getElementById("btnSupRefocus")?.addEventListener("click", triggerCameraRefocus);
         document.getElementById("frameVideoStart")?.addEventListener("click", triggerCameraRefocus);
@@ -1747,7 +1821,7 @@
       }
 
       setInterval(() => {
-        if (devtoolsTriggered) return;
+        if (devtoolsTriggered || portalRedirecting) return;
 
         if (!examActive && !violationActive) {
           enforcePreExamWindowCheck();
