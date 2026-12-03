@@ -686,6 +686,7 @@
       let resizeGraceTimer = null;
       let blurCheckTimer = null;
       let visibilityCheckTimer = null;
+      let lastInputInteractionAt = 0;
       let deviceSignatureId = "";
       let studentNisId = "";
       let cardVerified = false;
@@ -707,6 +708,20 @@
       let audioCtx = null;
       let sirenInterval = null;
       let keepAliveAudio = null;
+
+      function markInputActivity() {
+        lastInputInteractionAt = Date.now();
+      }
+
+      function isVirtualKeyboardLikelyOpen() {
+        if (Date.now() - lastInputInteractionAt < 4000) return true;
+        if (window.visualViewport) {
+          const vvH = window.visualViewport.height || 0;
+          const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
+          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 140) return true;
+        }
+        return false;
+      }
 
       function withNoCacheParam(rawUrl) {
         try {
@@ -946,6 +961,8 @@
       }
 
       function isSplitOrFloatingWindow() {
+        if (isVirtualKeyboardLikelyOpen()) return false;
+
         const vw = window.innerWidth || document.documentElement.clientWidth || 0;
         const vh = window.innerHeight || document.documentElement.clientHeight || 0;
         const ow = window.outerWidth || vw;
@@ -967,9 +984,9 @@
         const widthRatio = effW / sw;
         const heightRatio = effH / sh;
         const widthShrink = (sw - effW) > 160;
-        const heightShrink = (sh - effH) > 280;
+        const heightShrink = (sh - effH) > 320;
 
-        return (widthRatio < 0.72) || widthShrink || (heightRatio < 0.62 && heightShrink);
+        return (widthRatio < 0.72) || widthShrink || (heightRatio < 0.52 && heightShrink);
       }
 
       function enforcePreExamWindowCheck() {
@@ -1946,6 +1963,7 @@
       }
 
       function isInteractingWithExamFrame() {
+        if (isVirtualKeyboardLikelyOpen()) return true;
         const frame = document.getElementById("examFrame");
         if (!frame) return false;
         if (document.activeElement === frame) return true;
@@ -1996,6 +2014,16 @@
         });
       }
 
+      window.addEventListener("pointerdown", markInputActivity, true);
+      window.addEventListener("touchstart", markInputActivity, true);
+      window.addEventListener("focusin", markInputActivity, true);
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", () => {
+          markInputActivity();
+          scheduleWindowCheckAfterRotation();
+        });
+      }
+
       window.addEventListener("beforeunload", (e) => {
         if (legitimateExitInProgress) return;
         if (examActive || violationActive) {
@@ -2023,7 +2051,7 @@
           if (isInteractingWithExamFrame()) return;
           if (document.hasFocus && document.hasFocus()) return;
           triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
-        }, 550);
+        }, 650);
       });
 
       window.addEventListener("focus", () => {
@@ -2046,9 +2074,10 @@
         if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
           setTimeout(() => {
             if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
+              if (isVirtualKeyboardLikelyOpen()) return;
               triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen), mengaktifkan Floating Apps, atau Split-Screen.", true);
             }
-          }, 350);
+          }, 700);
         }
       });
 
@@ -2064,13 +2093,14 @@
           if (examActive && !violationActive && isSplitOrFloatingWindow()) {
             triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang.", true);
           }
-        }, 250);
+        }, 350);
       }
 
       window.addEventListener("resize", scheduleWindowCheckAfterRotation);
       window.addEventListener("orientationchange", scheduleWindowCheckAfterRotation);
 
       window.addEventListener("keydown", (e) => {
+        markInputActivity();
         const k = (e.key || "").toLowerCase();
         const isDevShortcut =
           e.key === "F12" ||
