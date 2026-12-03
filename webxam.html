@@ -1722,10 +1722,15 @@
       }
 
       async function executeViolationReset() {
+        legitimateExitInProgress = true;
         stopSirenAlarm();
         clearGuardTimers();
         await sendLockActionToAppsScript("unlock", "");
-        window.location.replace(withNoCacheParam(VIOLATION_RETURN_URL));
+        document.getElementById("overlayViolation").style.display = "none";
+        await executeLegitimateExit();
+        const finPop = document.getElementById("overlayFinished");
+        if (finPop) finPop.style.display = "none";
+        legitimateExitInProgress = false;
       }
 
       function isInteractingWithExamFrame() {
