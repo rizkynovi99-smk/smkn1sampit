@@ -687,6 +687,8 @@
       let blurCheckTimer = null;
       let visibilityCheckTimer = null;
       let lastInputInteractionAt = 0;
+      let lastViewportShrinkAt = 0;
+      let lastVisualHeight = 0;
       let deviceSignatureId = "";
       let studentNisId = "";
       let cardVerified = false;
@@ -713,12 +715,35 @@
         lastInputInteractionAt = Date.now();
       }
 
+      function syncVisualViewportShrink() {
+        if (!window.visualViewport) return;
+        const vvH = window.visualViewport.height || 0;
+        const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 60) {
+          lastViewportShrinkAt = Date.now();
+          lastInputInteractionAt = Date.now();
+        }
+        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 100) {
+          lastViewportShrinkAt = Date.now();
+        }
+        if (vvH > 0) {
+          lastVisualHeight = vvH;
+        }
+      }
+
       function isVirtualKeyboardLikelyOpen() {
-        if (Date.now() - lastInputInteractionAt < 4000) return true;
+        syncVisualViewportShrink();
+        const now = Date.now();
+        if (now - lastInputInteractionAt < 6000) return true;
+        if (now - lastViewportShrinkAt < 6000) return true;
+
         if (window.visualViewport) {
           const vvH = window.visualViewport.height || 0;
           const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
-          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 140) return true;
+          const sh = Math.max(window.screen.width || 0, window.screen.height || 0);
+          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 100) return true;
+          if (sh > 0 && vvH > 0 && (sh - vvH) > 220) return true;
+          if ((window.visualViewport.scale || 1) > 1.05) return true;
         }
         return false;
       }
@@ -982,11 +1007,11 @@
         if (!sw || !sh) return false;
 
         const widthRatio = effW / sw;
-        const heightRatio = effH / sh;
         const widthShrink = (sw - effW) > 160;
-        const heightShrink = (sh - effH) > 320;
 
-        return (widthRatio < 0.72) || widthShrink || (heightRatio < 0.52 && heightShrink);
+        // Pada layar ponsel, penyusutan vertikal ditangani oleh isVirtualKeyboardLikelyOpen()
+        // sehingga perubahan tinggi saat keyboard iOS muncul tidak memicu pelanggaran palsu.
+        return (widthRatio < 0.72) || widthShrink;
       }
 
       function enforcePreExamWindowCheck() {
@@ -1700,6 +1725,8 @@
         iframe.src = `${url}${sep}nis=${encodeURIComponent(studentNisId)}&examsafe_ts=${Date.now()}`;
         iframe.allow = "camera; microphone; fullscreen";
         iframe.addEventListener("load", sendHandshakeToFrame);
+        iframe.addEventListener("pointerdown", markInputActivity, true);
+        iframe.addEventListener("touchstart", markInputActivity, true);
         container.appendChild(iframe);
 
         if (handshakeTimer) clearInterval(handshakeTimer);
@@ -2018,8 +2045,9 @@
       window.addEventListener("touchstart", markInputActivity, true);
       window.addEventListener("focusin", markInputActivity, true);
       if (window.visualViewport) {
+        lastVisualHeight = window.visualViewport.height || 0;
         window.visualViewport.addEventListener("resize", () => {
-          markInputActivity();
+          syncVisualViewportShrink();
           scheduleWindowCheckAfterRotation();
         });
       }
@@ -2051,7 +2079,7 @@
           if (isInteractingWithExamFrame()) return;
           if (document.hasFocus && document.hasFocus()) return;
           triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
-        }, 650);
+        }, 850);
       });
 
       window.addEventListener("focus", () => {
@@ -2065,9 +2093,10 @@
         visibilityCheckTimer = setTimeout(() => {
           visibilityCheckTimer = null;
           if (document.hidden && examActive && !violationActive && !legitimateExitInProgress) {
+            if (isVirtualKeyboardLikelyOpen()) return;
             triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
           }
-        }, 450);
+        }, 650);
       });
 
       document.addEventListener("fullscreenchange", () => {
@@ -2077,7 +2106,7 @@
               if (isVirtualKeyboardLikelyOpen()) return;
               triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen), mengaktifkan Floating Apps, atau Split-Screen.", true);
             }
-          }, 700);
+          }, 900);
         }
       });
 
@@ -2090,10 +2119,10 @@
             enforcePreExamWindowCheck();
             return;
           }
-          if (examActive && !violationActive && isSplitOrFloatingWindow()) {
+          if (examActive && !violationActive && !isVirtualKeyboardLikelyOpen() && isSplitOrFloatingWindow()) {
             triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang.", true);
           }
-        }, 350);
+        }, 500);
       }
 
       window.addEventListener("resize", scheduleWindowCheckAfterRotation);
@@ -2192,10 +2221,11 @@
 
       setInterval(() => {
         if (devtoolsTriggered || legitimateExitInProgress) return;
+        syncVisualViewportShrink();
 
         if (!examActive && !violationActive) {
           enforcePreExamWindowCheck();
-        } else if (examActive && !violationActive && !resizeGraceTimer && isSplitOrFloatingWindow()) {
+        } else if (examActive && !violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen() && isSplitOrFloatingWindow()) {
           triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang.", true);
         }
 
