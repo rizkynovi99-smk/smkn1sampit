@@ -532,12 +532,13 @@
       let violationActive = false;
       let devtoolsTriggered = false;
       let legitimateExitInProgress = false;
-      let violationRedirectStarted = false;
       let currentExamUrl = "";
       let handshakeTimer = null;
       let stepTransitionTimer = null;
       let stepTransitioning = false;
       let resizeGraceTimer = null;
+      let blurCheckTimer = null;
+      let visibilityCheckTimer = null;
       let deviceSignatureId = "";
       let studentNisId = "";
       let cardVerified = false;
@@ -612,6 +613,11 @@
         stepTransitioning = false;
       }
 
+      function clearGuardTimers() {
+        if (blurCheckTimer) { clearTimeout(blurCheckTimer); blurCheckTimer = null; }
+        if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
+      }
+
       function updateStepInfoBox() {
         const el = document.getElementById("elStepInfo");
         if (!el) return;
@@ -642,16 +648,12 @@
       }
 
       function redirectToViolationPortal() {
-        if (violationRedirectStarted) return;
-        violationRedirectStarted = true;
         const dest = buildViolationReturnUrl();
-        setTimeout(() => {
-          try {
-            window.location.replace(dest);
-          } catch (e) {
-            window.location.href = dest;
-          }
-        }, 120);
+        try {
+          window.location.replace(dest);
+        } catch (e) {
+          window.location.href = dest;
+        }
       }
 
       async function computeCrossBrowserDeviceId() {
@@ -825,6 +827,7 @@
         devtoolsTriggered = true;
         violationActive = true;
         clearStepTransitionTimer();
+        clearGuardTimers();
 
         sendLockActionToAppsScript("lock", reasonText);
         stopCameraScan();
@@ -836,7 +839,7 @@
             <div style="position:fixed;inset:0;background:#b91c1c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;z-index:2147483647;">
               <div style="font-size:1.7rem;font-weight:800;margin-bottom:12px;">AKSES DIBLOKIR!</div>
               <div style="max-width:440px;font-size:1rem;line-height:1.6;color:#fee2e2;margin-bottom:16px;">
-                ${reasonText}<br><br>Mengalihkan kembali ke portal Webxam...
+                ${reasonText}<br><br>Tutup Developer Tools, muat ulang halaman, lalu minta pengawas memindai <b>Barcode Reset Alarm</b>.
               </div>
               <div style="font-family:monospace;background:rgba(0,0,0,0.35);padding:6px 14px;border-radius:8px;font-size:0.85rem;">ID Perangkat: ${deviceSignatureId} | NIS: ${studentNisId || "-"}</div>
             </div>
@@ -844,7 +847,6 @@
         } catch (e) {}
 
         startSirenAlarm();
-        redirectToViolationPortal();
       }
 
       const consoleTrap = new Image();
@@ -1530,6 +1532,7 @@
         currentExamUrl = url;
         examActive = true;
         violationActive = false;
+        clearGuardTimers();
 
         lockBrowserBackHistory();
 
@@ -1599,6 +1602,7 @@
 
       function exitApplication() {
         legitimateExitInProgress = true;
+        clearGuardTimers();
         stopSirenAlarm();
         stopCameraScan();
 
@@ -1628,6 +1632,7 @@
       async function executeLegitimateExit() {
         legitimateExitInProgress = true;
         clearStepTransitionTimer();
+        clearGuardTimers();
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         examActive = false;
         violationActive = false;
@@ -1654,6 +1659,7 @@
 
       async function executeViolationReset() {
         stopSirenAlarm();
+        clearGuardTimers();
         await sendLockActionToAppsScript("unlock", "");
         document.getElementById("overlayViolation").style.display = "none";
         await executeLegitimateExit();
@@ -1661,7 +1667,12 @@
 
       function isInteractingWithExamFrame() {
         const frame = document.getElementById("examFrame");
-        return frame && document.activeElement === frame;
+        if (!frame) return false;
+        if (document.activeElement === frame) return true;
+        try {
+          if (frame.contentDocument && frame.contentDocument.hasFocus()) return true;
+        } catch (e) {}
+        return false;
       }
 
       function triggerViolation(reasonText, shouldSendToServer) {
@@ -1670,6 +1681,7 @@
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
         clearStepTransitionTimer();
+        clearGuardTimers();
         stopCameraScan();
         lastViolationAt = now;
         violationActive = true;
@@ -1690,12 +1702,11 @@
         if (startEl) startEl.style.display = "none";
 
         document.getElementById("violationReason").innerHTML =
-          `${reasonText}<br><br>Kunci tersimpan di server untuk ID Perangkat dan NIS. Mengalihkan kembali ke portal Webxam...`;
+          `${reasonText}<br><br>Kunci tersimpan di server untuk ID Perangkat dan NIS. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
         updateViolationIdentityLabel();
         document.getElementById("overlayViolation").style.display = "flex";
 
         startSirenAlarm();
-        redirectToViolationPortal();
       }
 
       function lockBrowserBackHistory() {
@@ -1706,7 +1717,7 @@
       }
 
       window.addEventListener("beforeunload", (e) => {
-        if (legitimateExitInProgress || violationRedirectStarted) return;
+        if (legitimateExitInProgress) return;
         if (examActive || violationActive) {
           const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
           sendLockActionToAppsScript("lock", msg);
@@ -1716,7 +1727,7 @@
       });
 
       window.addEventListener("pagehide", () => {
-        if (legitimateExitInProgress || violationRedirectStarted) return;
+        if (legitimateExitInProgress) return;
         if (examActive || violationActive) {
           const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
           sendLockActionToAppsScript("lock", msg);
@@ -1724,30 +1735,40 @@
       });
 
       window.addEventListener("blur", () => {
-        if (!examActive || violationActive || legitimateExitInProgress || violationRedirectStarted) return;
-        setTimeout(() => {
-          if (legitimateExitInProgress || violationRedirectStarted || isInteractingWithExamFrame()) return;
+        if (!examActive || violationActive || legitimateExitInProgress) return;
+        if (blurCheckTimer) clearTimeout(blurCheckTimer);
+        blurCheckTimer = setTimeout(() => {
+          blurCheckTimer = null;
+          if (!examActive || violationActive || legitimateExitInProgress) return;
+          if (isInteractingWithExamFrame()) return;
+          if (document.hasFocus && document.hasFocus()) return;
           triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
-        }, 120);
+        }, 550);
       });
 
       window.addEventListener("focus", () => {
+        if (blurCheckTimer) { clearTimeout(blurCheckTimer); blurCheckTimer = null; }
         if (violationActive && !legitimateExitInProgress) startSirenAlarm();
       });
 
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden && examActive && !legitimateExitInProgress && !violationRedirectStarted) {
-          triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
-        }
+        if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
+        if (!document.hidden || !examActive || violationActive || legitimateExitInProgress) return;
+        visibilityCheckTimer = setTimeout(() => {
+          visibilityCheckTimer = null;
+          if (document.hidden && examActive && !violationActive && !legitimateExitInProgress) {
+            triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
+          }
+        }, 450);
       });
 
       document.addEventListener("fullscreenchange", () => {
-        if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress && !violationRedirectStarted) {
+        if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
           setTimeout(() => {
-            if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress && !violationRedirectStarted) {
+            if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
               triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
             }
-          }, 260);
+          }, 350);
         }
       });
 
@@ -1755,7 +1776,7 @@
         if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
         resizeGraceTimer = setTimeout(() => {
           resizeGraceTimer = null;
-          if (legitimateExitInProgress || violationRedirectStarted) return;
+          if (legitimateExitInProgress) return;
           if (!examActive && !violationActive) {
             enforcePreExamWindowCheck();
             return;
@@ -1763,7 +1784,7 @@
           if (examActive && !violationActive && isSplitOrFloatingWindow()) {
             triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen) atau Jendela Mengambang.", true);
           }
-        }, 280);
+        }, 320);
       }
 
       window.addEventListener("resize", scheduleWindowCheckAfterRotation);
@@ -1856,7 +1877,7 @@
       }
 
       setInterval(() => {
-        if (devtoolsTriggered || legitimateExitInProgress || violationRedirectStarted) return;
+        if (devtoolsTriggered || legitimateExitInProgress) return;
 
         if (!examActive && !violationActive) {
           enforcePreExamWindowCheck();
