@@ -382,6 +382,25 @@
       font-weight: 700;
       cursor: pointer;
     }
+    .violation-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 340px;
+      align-items: center;
+    }
+    .btn-outline-light {
+      background: rgba(0, 0, 0, 0.25);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
 
     canvas { display: none; }
   </style>
@@ -482,9 +501,14 @@
       Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.
     </p>
     <div class="violation-devid" id="violationDeviceId">ID Perangkat: - | NIS: -</div>
-    <button id="btnResetViolation" class="btn-white">
-      Scan Barcode Reset Pengawas
-    </button>
+    <div class="violation-actions">
+      <button id="btnResetViolation" class="btn-white" style="width:100%;">
+        Scan Barcode Reset Pengawas
+      </button>
+      <button id="btnReloadViolationPage" class="btn-outline-light">
+        Muat Ulang Halaman
+      </button>
+    </div>
   </div>
 
   <div id="overlaySupervisorScan" class="overlay" style="z-index: 9998;">
@@ -631,28 +655,6 @@
         const el = document.getElementById("violationDeviceId");
         if (el) {
           el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}`;
-        }
-      }
-
-      function buildViolationReturnUrl() {
-        try {
-          const target = new URL(VIOLATION_RETURN_URL);
-          target.searchParams.set("pelanggaran", "1");
-          if (studentNisId) target.searchParams.set("nis", studentNisId);
-          if (deviceSignatureId) target.searchParams.set("dev", deviceSignatureId);
-          target.searchParams.set("_nocache", String(Date.now()));
-          return target.toString();
-        } catch (e) {
-          return withNoCacheParam(VIOLATION_RETURN_URL);
-        }
-      }
-
-      function redirectToViolationPortal() {
-        const dest = buildViolationReturnUrl();
-        try {
-          window.location.replace(dest);
-        } catch (e) {
-          window.location.href = dest;
         }
       }
 
@@ -822,6 +824,60 @@
         }
       }
 
+      function ensureResetScannerModalExists() {
+        let modal = document.getElementById("nukeResetModal");
+        if (modal) return modal;
+
+        modal = document.createElement("div");
+        modal.id = "nukeResetModal";
+        modal.style.cssText = "display:none;position:fixed;inset:0;z-index:2147483647;background:rgba(15,23,42,0.97);flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#f8fafc;";
+        modal.innerHTML = `
+          <h3 style="margin-bottom:6px;font-size:1.2rem;">Scan Barcode Reset Pengawas</h3>
+          <p id="nukeSupHint" style="color:#cbd5e1;font-size:0.9rem;margin-bottom:12px;">Arahkan kamera ke Barcode Reset Alarm hari ini dari pengawas</p>
+          <div style="position:relative;width:250px;height:250px;max-width:72vw;max-height:36vh;border-radius:16px;overflow:hidden;border:3px solid #38bdf8;background:#000;margin-bottom:14px;">
+            <video id="nukeVideoSup" playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <button id="nukeFlipBtn" type="button" style="background:#334155;color:#fff;border:1px solid #475569;padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer;">Flip Kamera</button>
+            <button id="nukeCloseBtn" type="button" style="background:#e2e8f0;color:#0f172a;border:none;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer;">Kembali</button>
+          </div>
+        `;
+        document.body.appendChild(modal);
+
+        document.getElementById("nukeCloseBtn").addEventListener("click", () => {
+          stopCameraScan();
+          modal.style.display = "none";
+        });
+
+        document.getElementById("nukeFlipBtn").addEventListener("click", () => {
+          flipCamera();
+        });
+
+        return modal;
+      }
+
+      function openNukeSupervisorResetScanner() {
+        unlockAudioContext();
+        const modal = ensureResetScannerModalExists();
+        const hintEl = document.getElementById("nukeSupHint");
+        if (hintEl) {
+          hintEl.style.color = "#cbd5e1";
+          hintEl.textContent = "Arahkan kamera ke Barcode Reset Alarm hari ini dari pengawas";
+        }
+        modal.style.display = "flex";
+
+        startCameraScan(document.getElementById("nukeVideoSup"), (rawText) => {
+          const res = verifyResetBarcode(rawText);
+          if (res.valid) {
+            modal.style.display = "none";
+            executeViolationReset();
+          } else if (hintEl) {
+            hintEl.style.color = "#fca5a5";
+            hintEl.textContent = res.reason;
+          }
+        });
+      }
+
       function nukeDomAndLock(reasonText) {
         if (devtoolsTriggered || legitimateExitInProgress) return;
         devtoolsTriggered = true;
@@ -836,14 +892,22 @@
         try {
           if (document.head) document.head.innerHTML = "";
           document.body.innerHTML = `
-            <div style="position:fixed;inset:0;background:#b91c1c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;z-index:2147483647;">
+            <div style="position:fixed;inset:0;background:#b91c1c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;z-index:2147483646;">
               <div style="font-size:1.7rem;font-weight:800;margin-bottom:12px;">AKSES DIBLOKIR!</div>
               <div style="max-width:440px;font-size:1rem;line-height:1.6;color:#fee2e2;margin-bottom:16px;">
-                ${reasonText}<br><br>Tutup Developer Tools, muat ulang halaman, lalu minta pengawas memindai <b>Barcode Reset Alarm</b>.
+                ${reasonText}<br><br>Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.
               </div>
-              <div style="font-family:monospace;background:rgba(0,0,0,0.35);padding:6px 14px;border-radius:8px;font-size:0.85rem;">ID Perangkat: ${deviceSignatureId} | NIS: ${studentNisId || "-"}</div>
+              <div style="font-family:monospace;background:rgba(0,0,0,0.35);padding:6px 14px;border-radius:8px;font-size:0.85rem;margin-bottom:20px;">ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}</div>
+              <div style="display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;">
+                <button id="btnNukeScanReset" type="button" style="background:#ffffff;color:#b91c1c;border:none;padding:15px 22px;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;">Scan Barcode Reset Pengawas</button>
+                <button id="btnNukeReload" type="button" style="background:rgba(0,0,0,0.25);color:#ffffff;border:1px solid rgba(255,255,255,0.55);padding:11px 16px;border-radius:10px;font-size:0.9rem;font-weight:600;cursor:pointer;">Muat Ulang Halaman</button>
+              </div>
             </div>
           `;
+          const resetBtn = document.getElementById("btnNukeScanReset");
+          if (resetBtn) resetBtn.addEventListener("click", openNukeSupervisorResetScanner);
+          const reloadBtn = document.getElementById("btnNukeReload");
+          if (reloadBtn) reloadBtn.addEventListener("click", () => window.location.reload());
         } catch (e) {}
 
         startSirenAlarm();
@@ -861,7 +925,7 @@
         if (devtoolsTriggered || legitimateExitInProgress) return;
         const t0 = performance.now();
         (function () {}).constructor("debugger")();
-        if (performance.now() - t0 > 110) {
+        if (performance.now() - t0 > 220) {
           nukeDomAndLock("Terdeteksi mengaktifkan mode inspeksi kode (Developer Tools).");
           return;
         }
@@ -870,15 +934,15 @@
           console.clear();
         } catch (e) {}
 
-        if (window.innerWidth > 620) {
-          if ((window.outerWidth - window.innerWidth) > 170 || (window.outerHeight - window.innerHeight) > 230) {
+        if (window.innerWidth > 900) {
+          if ((window.outerWidth - window.innerWidth) > 260 || (window.outerHeight - window.innerHeight) > 300) {
             nukeDomAndLock("Terdeteksi membuka panel Developer Tools di sisi layar.");
           }
         }
       }
 
       runDevToolsGuard();
-      setInterval(runDevToolsGuard, 900);
+      setInterval(runDevToolsGuard, 1200);
 
       const AES128Decryptor = (() => {
         const INV_SBOX = new Uint8Array([
@@ -1661,8 +1725,7 @@
         stopSirenAlarm();
         clearGuardTimers();
         await sendLockActionToAppsScript("unlock", "");
-        document.getElementById("overlayViolation").style.display = "none";
-        await executeLegitimateExit();
+        window.location.replace(withNoCacheParam(VIOLATION_RETURN_URL));
       }
 
       function isInteractingWithExamFrame() {
@@ -1839,6 +1902,7 @@
         document.getElementById("btnCancelReload")?.addEventListener("click", closeReloadModal);
         document.getElementById("btnConfirmReload")?.addEventListener("click", confirmReload);
         document.getElementById("btnResetViolation")?.addEventListener("click", () => openSupervisorScanner("RESET"));
+        document.getElementById("btnReloadViolationPage")?.addEventListener("click", () => window.location.reload());
         document.getElementById("btnCloseSupScan")?.addEventListener("click", closeSupervisorScanner);
         document.getElementById("btnExitApp")?.addEventListener("click", exitApplication);
       }
