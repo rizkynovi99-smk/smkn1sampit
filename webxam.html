@@ -468,7 +468,7 @@
       <p id="finishedDesc">
         Barcode keluar normal telah terverifikasi dan sesi ujian Anda telah berakhir dengan aman.
       </p>
-      <a href="https://rizkynovi99-smk.github.io/smkn1sampit/webxaam.html"><button id="btnExitApp" class="btn-exit-app">Exit Aplikasi</button><a></a>
+      <button id="btnExitApp" class="btn-exit-app">Exit Aplikasi</button>
     </div>
   </div>
 
@@ -507,6 +507,7 @@
 
       const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKTX9_ALZLVSPrNGRxViwXifZ3AXr6oFKd74RLv4iRh4SdKK-OzTNTvsyYOO4L4XCC3w/exec";
       const VIOLATION_RETURN_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/webxam.html";
+      const EXIT_REDIRECT_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/webxaam.html";
       const FETCH_TIMEOUT_MS = 12000;
       const STEP_TRANSITION_DELAY_MS = 1600;
 
@@ -1612,19 +1613,31 @@
       }
 
       function exitApplication() {
+        legitimateExitInProgress = true;
+        stopSirenAlarm();
+        stopCameraScan();
+
+        const targetUrl = EXIT_REDIRECT_URL;
         try { window.open("", "_self"); } catch (e) {}
         try { window.close(); } catch (e) {}
+
+        try {
+          window.location.replace(targetUrl);
+        } catch (e) {
+          window.location.href = targetUrl;
+        }
+
         setTimeout(() => {
           const descEl = document.getElementById("finishedDesc");
           if (descEl) {
-            descEl.innerHTML = "Silakan tutup tab atau jendela browser ini secara manual untuk keluar sepenuhnya dari aplikasi.";
+            descEl.innerHTML = `Mengalihkan ke <a href="${targetUrl}" style="color:#0284c7;font-weight:700;">${targetUrl}</a>. Jika belum berpindah otomatis, ketuk tautan di atas.`;
           }
           const btn = document.getElementById("btnExitApp");
           if (btn) {
-            btn.disabled = true;
-              btn.textContent = "Sesi Ditutup";
+            btn.textContent = "Buka Halaman Keluar";
+            btn.onclick = () => { window.location.href = targetUrl; };
           }
-        }, 180);
+        }, 250);
       }
 
       async function executeLegitimateExit() {
