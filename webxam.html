@@ -572,6 +572,7 @@
       let activeVideoEl = null;
       let activeScanCallback = null;
       let scanRafId = null;
+      let cameraSessionSeq = 0;
       let supervisorMode = null;
       let torchEnabled = false;
       let cameraFacingMode = "environment";
@@ -1334,8 +1335,28 @@
         renderSupHint();
       }
 
+      function stopCameraScan() {
+        cameraSessionSeq += 1;
+        torchEnabled = false;
+        syncTorchButtonLabel();
+        if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
+        if (activeStream) {
+          activeStream.getTracks().forEach((t) => {
+            try { t.stop(); } catch (_) {}
+          });
+          activeStream = null;
+        }
+        if (activeVideoEl) {
+          try { activeVideoEl.srcObject = null; } catch (_) {}
+        }
+      }
+
       async function startCameraScan(videoEl, onCodeDetected) {
         stopCameraScan();
+        const mySeq = cameraSessionSeq;
+        await new Promise((r) => setTimeout(r, 120));
+        if (mySeq !== cameraSessionSeq) return;
+
         const canvas = document.getElementById("qrCanvas");
         if (!canvas || !videoEl) return;
         const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -1344,6 +1365,11 @@
         activeScanCallback = onCodeDetected;
         syncVideoMirror(videoEl);
         refreshActiveCameraLabels();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          alert("Browser ini tidak mendukung akses kamera atau belum menggunakan koneksi aman (HTTPS).");
+          return;
+        }
 
         const nativeDetector = ("BarcodeDetector" in window)
           ? new window.BarcodeDetector({ formats: ["qr_code"] })
@@ -1354,11 +1380,14 @@
             video: {
               facingMode: { ideal: cameraFacingMode },
               width: { ideal: 800 },
-              height: { ideal: 600 },
-              focusMode: { ideal: "continuous" }
+              height: { ideal: 600 }
             },
             audio: false
           });
+          if (mySeq !== cameraSessionSeq) {
+            stream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+            return;
+          }
           activeStream = stream;
           videoEl.srcObject = stream;
           await videoEl.play();
@@ -1367,7 +1396,7 @@
 
           let busy = false;
           const tick = async () => {
-            if (!activeStream || activeStream !== stream) return;
+            if (mySeq !== cameraSessionSeq || !activeStream || activeStream !== stream) return;
             if (!busy && videoEl.readyState === videoEl.HAVE_ENOUGH_DATA) {
               busy = true;
               try {
@@ -1399,6 +1428,7 @@
           };
           scanRafId = requestAnimationFrame(tick);
         } catch (err) {
+          if (mySeq !== cameraSessionSeq) return;
           const fallbackFacing = cameraFacingMode === "environment" ? "user" : "environment";
           try {
             const fallbackStream = await navigator.mediaDevices.getUserMedia({
@@ -1409,6 +1439,10 @@
               },
               audio: false
             });
+            if (mySeq !== cameraSessionSeq) {
+              fallbackStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+              return;
+            }
             cameraFacingMode = fallbackFacing;
             syncVideoMirror(videoEl);
             refreshActiveCameraLabels();
@@ -1416,18 +1450,12 @@
             videoEl.srcObject = fallbackStream;
             await videoEl.play();
             await enableContinuousAutofocus(fallbackStream);
-            startCameraScan(videoEl, onCodeDetected);
+            await startCameraScan(videoEl, onCodeDetected);
           } catch (e2) {
-            alert("Gagal mengakses kamera. Pastikan izin kamera aktif dan dibuka melalui HTTPS.");
+            const errName = (e2 && e2.name) || (err && err.name) || "";
+            alert(`Gagal mengakses kamera (${errName || "Izin/Perangkat"}). Pastikan izin kamera aktif dan dibuka melalui HTTPS.`);
           }
         }
-      }
-
-      function stopCameraScan() {
-        torchEnabled = false;
-        syncTorchButtonLabel();
-        if (scanRafId) { cancelAnimationFrame(scanRafId); scanRafId = null; }
-        if (activeStream) { activeStream.getTracks().forEach((t) => t.stop()); activeStream = null; }
       }
 
       async function flipCamera() {
