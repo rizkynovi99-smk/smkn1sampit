@@ -506,6 +506,7 @@
       "use strict";
 
       const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKTX9_ALZLVSPrNGRxViwXifZ3AXr6oFKd74RLv4iRh4SdKK-OzTNTvsyYOO4L4XCC3w/exec";
+      const VIOLATION_RETURN_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/webxam.html";
       const FETCH_TIMEOUT_MS = 12000;
       const STEP_TRANSITION_DELAY_MS = 1600;
 
@@ -526,11 +527,13 @@
       const STORAGE_KEY_STATE = "SMKN1SPT_EXAM_LOCK_STATE";
       const STORAGE_KEY_REASON = "SMKN1SPT_EXAM_VIOLATION_REASON";
       const STORAGE_KEY_NIS = "SMKN1SPT_EXAM_STUDENT_NIS";
+      const SESSION_KEY_VIOLATION_REDIRECT = "SMKN1SPT_VIOLATION_REDIRECT_DONE";
 
       let examActive = false;
       let violationActive = false;
       let devtoolsTriggered = false;
       let legitimateExitInProgress = false;
+      let violationRedirectStarted = false;
       let currentExamUrl = "";
       let handshakeTimer = null;
       let stepTransitionTimer = null;
@@ -613,6 +616,44 @@
         if (el) {
           el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}`;
         }
+      }
+
+      function buildViolationReturnUrl() {
+        try {
+          const target = new URL(VIOLATION_RETURN_URL);
+          target.searchParams.set("pelanggaran", "1");
+          if (studentNisId) target.searchParams.set("nis", studentNisId);
+          if (deviceSignatureId) target.searchParams.set("dev", deviceSignatureId);
+          return target.toString();
+        } catch (e) {
+          return VIOLATION_RETURN_URL;
+        }
+      }
+
+      function redirectToViolationPortal() {
+        if (violationRedirectStarted) return;
+        const currentHref = window.location.href.split("#")[0].split("?")[0];
+        const targetBase = VIOLATION_RETURN_URL.split("#")[0].split("?")[0];
+        let alreadyRedirected = false;
+        try {
+          alreadyRedirected = sessionStorage.getItem(SESSION_KEY_VIOLATION_REDIRECT) === "1";
+        } catch (e) {}
+
+        if (currentHref === targetBase && alreadyRedirected) return;
+
+        violationRedirectStarted = true;
+        try {
+          sessionStorage.setItem(SESSION_KEY_VIOLATION_REDIRECT, "1");
+        } catch (e) {}
+
+        const dest = buildViolationReturnUrl();
+        setTimeout(() => {
+          try {
+            window.location.replace(dest);
+          } catch (e) {
+            window.location.href = dest;
+          }
+        }, 120);
       }
 
       async function computeCrossBrowserDeviceId() {
@@ -800,7 +841,7 @@
             <div style="position:fixed;inset:0;background:#b91c1c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;font-family:sans-serif;z-index:2147483647;">
               <div style="font-size:1.7rem;font-weight:800;margin-bottom:12px;">AKSES DIBLOKIR!</div>
               <div style="max-width:440px;font-size:1rem;line-height:1.6;color:#fee2e2;margin-bottom:16px;">
-                ${reasonText}<br><br>Tutup Developer Tools, muat ulang halaman, lalu minta pengawas memindai <b>Barcode Reset Alarm</b>.
+                ${reasonText}<br><br>Mengalihkan kembali ke portal Webxam...
               </div>
               <div style="font-family:monospace;background:rgba(0,0,0,0.35);padding:6px 14px;border-radius:8px;font-size:0.85rem;">ID Perangkat: ${deviceSignatureId} | NIS: ${studentNisId || "-"}</div>
             </div>
@@ -808,6 +849,7 @@
         } catch (e) {}
 
         startSirenAlarm();
+        redirectToViolationPortal();
       }
 
       const consoleTrap = new Image();
@@ -1500,6 +1542,7 @@
         try {
           localStorage.setItem(STORAGE_KEY_STATE, "ACTIVE");
           localStorage.removeItem(STORAGE_KEY_REASON);
+          sessionStorage.removeItem(SESSION_KEY_VIOLATION_REDIRECT);
         } catch (e) {}
 
         lockBrowserBackHistory();
@@ -1597,6 +1640,7 @@
           localStorage.removeItem(STORAGE_KEY_STATE);
           localStorage.removeItem(STORAGE_KEY_REASON);
           localStorage.removeItem(STORAGE_KEY_NIS);
+          sessionStorage.removeItem(SESSION_KEY_VIOLATION_REDIRECT);
         } catch (e) {}
         closeSupervisorScanner();
 
@@ -1618,6 +1662,7 @@
 
       async function executeViolationReset() {
         stopSirenAlarm();
+        try { sessionStorage.removeItem(SESSION_KEY_VIOLATION_REDIRECT); } catch (e) {}
         await sendLockActionToAppsScript("unlock", "");
         document.getElementById("overlayViolation").style.display = "none";
         await executeLegitimateExit();
@@ -1634,6 +1679,7 @@
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
         clearStepTransitionTimer();
+        stopCameraScan();
         lastViolationAt = now;
         violationActive = true;
         examActive = false;
@@ -1658,11 +1704,12 @@
         if (startEl) startEl.style.display = "none";
 
         document.getElementById("violationReason").innerHTML =
-          `${reasonText}<br><br>Kunci tersimpan di server untuk ID Perangkat dan NIS. Hubungi pengawas untuk memindai <b>Barcode Reset Alarm</b>.`;
+          `${reasonText}<br><br>Kunci tersimpan di server untuk ID Perangkat dan NIS. Mengalihkan kembali ke portal Webxam...`;
         updateViolationIdentityLabel();
         document.getElementById("overlayViolation").style.display = "flex";
 
         startSirenAlarm();
+        redirectToViolationPortal();
       }
 
       function lockBrowserBackHistory() {
@@ -1673,7 +1720,7 @@
       }
 
       window.addEventListener("beforeunload", (e) => {
-        if (legitimateExitInProgress) return;
+        if (legitimateExitInProgress || violationRedirectStarted) return;
         if (examActive || violationActive) {
           const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
           try {
@@ -1687,7 +1734,7 @@
       });
 
       window.addEventListener("pagehide", () => {
-        if (legitimateExitInProgress) return;
+        if (legitimateExitInProgress || violationRedirectStarted) return;
         if (examActive || violationActive) {
           const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
           try {
@@ -1699,9 +1746,9 @@
       });
 
       window.addEventListener("blur", () => {
-        if (!examActive || violationActive || legitimateExitInProgress) return;
+        if (!examActive || violationActive || legitimateExitInProgress || violationRedirectStarted) return;
         setTimeout(() => {
-          if (legitimateExitInProgress || isInteractingWithExamFrame()) return;
+          if (legitimateExitInProgress || violationRedirectStarted || isInteractingWithExamFrame()) return;
           triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
         }, 120);
       });
@@ -1711,15 +1758,15 @@
       });
 
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden && examActive && !legitimateExitInProgress) {
+        if (document.hidden && examActive && !legitimateExitInProgress && !violationRedirectStarted) {
           triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
         }
       });
 
       document.addEventListener("fullscreenchange", () => {
-        if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
+        if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress && !violationRedirectStarted) {
           setTimeout(() => {
-            if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
+            if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress && !violationRedirectStarted) {
               triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
             }
           }, 260);
@@ -1730,7 +1777,7 @@
         if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
         resizeGraceTimer = setTimeout(() => {
           resizeGraceTimer = null;
-          if (legitimateExitInProgress) return;
+          if (legitimateExitInProgress || violationRedirectStarted) return;
           if (!examActive && !violationActive) {
             enforcePreExamWindowCheck();
             return;
@@ -1850,7 +1897,7 @@
       }
 
       setInterval(() => {
-        if (devtoolsTriggered || legitimateExitInProgress) return;
+        if (devtoolsTriggered || legitimateExitInProgress || violationRedirectStarted) return;
 
         if (!examActive && !violationActive) {
           enforcePreExamWindowCheck();
