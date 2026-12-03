@@ -952,19 +952,24 @@
         const oh = window.outerHeight || vh;
 
         const isLandscape = vw > vh;
-        const sw = isLandscape ? Math.max(window.screen.width, window.screen.height) : Math.min(window.screen.width, window.screen.height);
-        const sh = isLandscape ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height);
+        const sw = isLandscape
+          ? Math.max(window.screen.width, window.screen.height)
+          : Math.min(window.screen.width, window.screen.height);
+        const sh = isLandscape
+          ? Math.min(window.screen.width, window.screen.height)
+          : Math.max(window.screen.width, window.screen.height);
 
         const effW = Math.min(vw, ow);
         const effH = Math.min(vh, oh);
 
         if (!sw || !sh) return false;
+
         const widthRatio = effW / sw;
         const heightRatio = effH / sh;
-        const widthShrink = (sw - effW) > 95;
-        const heightShrink = (sh - effH) > 130;
+        const widthShrink = (sw - effW) > 160;
+        const heightShrink = (sh - effH) > 280;
 
-        return (widthRatio < 0.85) || (heightRatio < 0.82) || (widthShrink && heightShrink);
+        return (widthRatio < 0.72) || widthShrink || (heightRatio < 0.62 && heightShrink);
       }
 
       function enforcePreExamWindowCheck() {
