@@ -98,6 +98,15 @@
       border: 1px solid #ef4444;
     }
 
+    .start-cta-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 300px;
+    }
+
     .btn-primary {
       background: var(--accent);
       color: #fff;
@@ -110,6 +119,19 @@
     }
     .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-clear-cache {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-clear-cache:active { transform: scale(0.98); background: #334155; }
 
     #scannerBoxStart {
       display: none;
@@ -503,9 +525,14 @@
       Matikan <b>Split-Screen</b> atau <b>Jendela Mengambang (Floating Window)</b>, lalu maksimalkan tampilan browser untuk melanjutkan.
     </div>
 
-    <button id="btnInitStart" class="btn-primary">
-      Mulai Scan Kartu Ujian
-    </button>
+    <div class="start-cta-group" id="startCtaGroup">
+      <button id="btnInitStart" class="btn-primary">
+        Mulai Scan Kartu Ujian
+      </button>
+      <button id="btnClearCache" class="btn-clear-cache" type="button">
+        Clear Cache
+      </button>
+    </div>
 
     <div id="scannerBoxStart">
       <div class="scanner-top-controls">
@@ -687,6 +714,31 @@
         } catch (e) {
           const sep = rawUrl.includes("?") ? "&" : "?";
           return `${rawUrl}${sep}_nocache=${Date.now()}`;
+        }
+      }
+
+      async function clearSiteCacheAndReload() {
+        const btn = document.getElementById("btnClearCache");
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Membersihkan Cache...";
+        }
+
+        try {
+          if ("caches" in window && typeof caches.keys === "function") {
+            const keys = await caches.keys();
+            await Promise.all(keys.map((k) => caches.delete(k)));
+          }
+        } catch (e) {}
+
+        try { localStorage.clear(); } catch (e) {}
+        try { sessionStorage.clear(); } catch (e) {}
+
+        const cleanUrl = withNoCacheParam(window.location.href);
+        try {
+          window.location.replace(cleanUrl);
+        } catch (e) {
+          window.location.href = cleanUrl;
         }
       }
 
@@ -916,17 +968,17 @@
       function enforcePreExamWindowCheck() {
         if (examActive || violationActive) return true;
         const blockEl = document.getElementById("splitScreenBlock");
-        const startBtn = document.getElementById("btnInitStart");
-        if (!blockEl || !startBtn) return true;
+        const ctaGroup = document.getElementById("startCtaGroup");
+        if (!blockEl || !ctaGroup) return true;
 
         if (isSplitOrFloatingWindow()) {
           blockEl.style.display = "block";
-          startBtn.style.display = "none";
+          ctaGroup.style.display = "none";
           return false;
         } else {
           blockEl.style.display = "none";
           if (document.getElementById("scannerBoxStart").style.display !== "flex") {
-            startBtn.style.display = "inline-block";
+            ctaGroup.style.display = "flex";
           }
           return true;
         }
@@ -1651,7 +1703,7 @@
         unlockAudioContext();
         await requestFullscreenSafe();
 
-        document.getElementById("btnInitStart").style.display = "none";
+        document.getElementById("startCtaGroup").style.display = "none";
         document.getElementById("scannerBoxStart").style.display = "flex";
         baseStartStatusColor = "#38bdf8";
         renderStartStatus();
@@ -1856,7 +1908,7 @@
         updateStepInfoBox();
         document.getElementById("screenExam").style.display = "none";
         document.getElementById("screenStart").style.display = "flex";
-        document.getElementById("btnInitStart").style.display = "inline-block";
+        document.getElementById("startCtaGroup").style.display = "flex";
         document.getElementById("scannerBoxStart").style.display = "none";
         enforcePreExamWindowCheck();
         openFinishedPopup();
@@ -2029,6 +2081,7 @@
 
       function bindUIEvents() {
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
+        document.getElementById("btnClearCache")?.addEventListener("click", clearSiteCacheAndReload);
         document.getElementById("btnContinueToExamScan")?.addEventListener("click", continueToExamBarcodeScan);
         document.getElementById("btnRescanCardFromPopup")?.addEventListener("click", resetCardVerificationStep);
         document.getElementById("btnRescanStart")?.addEventListener("click", rescanActiveCamera);
