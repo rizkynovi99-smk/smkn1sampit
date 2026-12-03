@@ -41,8 +41,9 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
       text-align: center;
+      overflow-y: auto;
     }
 
     .ver-pill {
@@ -53,29 +54,29 @@
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
-    .brand-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 8px; }
-    .brand-sub { font-size: 0.92rem; color: var(--text-muted); max-width: 440px; margin-bottom: 14px; line-height: 1.5; }
+    .brand-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 6px; }
+    .brand-sub { font-size: 0.9rem; color: var(--text-muted); max-width: 440px; margin-bottom: 10px; line-height: 1.45; }
 
     .device-tag {
       font-family: monospace;
       font-size: 0.78rem;
       color: #64748b;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .step-badge-box {
       background: var(--bg-panel);
       border: 1px solid #334155;
       border-radius: 10px;
-      padding: 10px 14px;
+      padding: 9px 14px;
       font-size: 0.85rem;
       color: #e2e8f0;
       max-width: 380px;
       width: 100%;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       line-height: 1.45;
     }
 
@@ -89,7 +90,7 @@
       border-radius: 10px;
       font-size: 0.88rem;
       max-width: 440px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       line-height: 1.5;
       border: 1px solid #ef4444;
     }
@@ -107,36 +108,45 @@
     .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
 
-    .btn-success {
-      background: var(--success);
-      color: #fff;
-      border: none;
-      padding: 12px 20px;
-      border-radius: 10px;
-      font-size: 0.95rem;
-      font-weight: 700;
-      cursor: pointer;
-      width: 100%;
-    }
-    .btn-success:active { transform: scale(0.98); }
-
     #scannerBoxStart {
       display: none;
       flex-direction: column;
       align-items: center;
       width: 100%;
-      max-width: 400px;
+      max-width: 420px;
     }
+
+    .scanner-top-controls {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-cam-tool {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-cam-tool:active { transform: scale(0.97); background: #334155; }
 
     .video-frame {
       position: relative;
-      width: 280px;
-      height: 280px;
+      width: 260px;
+      height: 260px;
+      max-width: 72vw;
+      max-height: 36vh;
       border-radius: 16px;
       overflow: hidden;
       border: 3px solid #38bdf8;
       background: #000;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       cursor: pointer;
     }
 
@@ -160,7 +170,7 @@
       background: var(--bg-panel);
       padding: 10px 16px;
       border-radius: 8px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #38bdf8;
       font-weight: 600;
       width: 100%;
@@ -299,28 +309,48 @@
       cursor: pointer;
     }
 
-    #overlayCompleted {
-      z-index: 9999;
+    #overlayFinished {
+      background: rgba(15, 23, 42, 0.97);
+      z-index: 9996;
     }
 
-    .completed-badge {
+    .finished-card {
+      background: #ffffff;
+      color: #0f172a;
+      padding: 28px 24px;
+      border-radius: 16px;
+      max-width: 390px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .finished-badge {
       display: inline-block;
       background: #dcfce7;
       color: #15803d;
       font-size: 0.78rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
       margin-bottom: 10px;
     }
 
-    .completed-hint {
-      display: none;
-      margin-top: 12px;
-      font-size: 0.82rem;
-      color: #64748b;
-      line-height: 1.45;
+    .finished-card h3 { font-size: 1.3rem; margin-bottom: 8px; color: #0f172a; }
+    .finished-card p { font-size: 0.92rem; color: #475569; line-height: 1.55; margin-bottom: 22px; }
+
+    .btn-exit-app {
+      width: 100%;
+      background: var(--success);
+      color: #ffffff;
+      border: none;
+      padding: 14px 20px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
     }
+    .btn-exit-app:active { transform: scale(0.98); }
 
     #overlayViolation {
       background: var(--danger);
@@ -378,14 +408,17 @@
     </button>
 
     <div id="scannerBoxStart">
-      <div class="video-frame" id="frameVideoStart" title="Ketuk layar kamera untuk fokus ulang">
+      <div class="scanner-top-controls">
+        <button id="btnRescanStart" class="btn-cam-tool">Scan Ulang</button>
+        <button id="btnFlipCamera" class="btn-cam-tool">Flip Kamera</button>
+        <button id="btnRefocus" class="btn-cam-tool">Fokuskan Ulang</button>
+      </div>
+      <div class="video-frame" id="frameVideoStart" title="Ketuk layar kamera untuk fokuskan ulang">
         <video id="videoStart" playsinline muted></video>
         <div class="scan-line"></div>
       </div>
       <div id="statusStart" class="status-pill">[Kamera Belakang] Menyiapkan kamera...</div>
       <div class="scanner-actions">
-        <button id="btnRefocus" class="btn-flash">Fokus Ulang</button>
-        <button id="btnFlipCamera" class="btn-flash">Flip Kamera</button>
         <button id="btnTorch" class="btn-flash">Nyalakan Lampu Flash</button>
         <button id="btnResetCardStep" class="btn-flash">Ulang Kartu</button>
       </div>
@@ -417,20 +450,6 @@
     </div>
   </div>
 
-  <div id="overlayCompleted" class="overlay">
-    <div class="modal-card">
-      <span class="completed-badge">KELUAR NORMAL TERVERIFIKASI</span>
-      <h3>Selesai Mengerjakan</h3>
-      <p id="completedMessage">
-        Anda telah menyelesaikan sesi ujian dengan baik. Silakan tekan tombol Exit Aplikasi untuk menutup halaman ujian.
-      </p>
-      <button id="btnExitApp" class="btn-success">Exit Aplikasi</button>
-      <div id="completedManualHint" class="completed-hint">
-        Tab browser tidak dapat ditutup otomatis oleh sistem. Silakan tutup tab atau aplikasi browser secara manual.
-      </div>
-    </div>
-  </div>
-
   <div id="overlayReload" class="overlay">
     <div class="modal-card">
       <h3>Muat Ulang Halaman?</h3>
@@ -439,6 +458,17 @@
         <button id="btnCancelReload" class="btn-secondary">Batal</button>
         <button id="btnConfirmReload" class="btn-primary" style="padding:10px 16px;font-size:0.9rem;">Ya, Reload</button>
       </div>
+    </div>
+  </div>
+
+  <div id="overlayFinished" class="overlay">
+    <div class="finished-card">
+      <div class="finished-badge">SESI SELESAI</div>
+      <h3>Selesai Mengerjakan</h3>
+      <p id="finishedDesc">
+        Barcode keluar normal telah terverifikasi dan sesi ujian Anda telah berakhir dengan aman.
+      </p>
+      <button id="btnExitApp" class="btn-exit-app">Exit Aplikasi</button>
     </div>
   </div>
 
@@ -456,16 +486,17 @@
 
   <div id="overlaySupervisorScan" class="overlay" style="z-index: 9998;">
     <h3 id="supScanTitle" style="margin-bottom: 6px; font-size: 1.2rem;">Scan Barcode Pengawas</h3>
-    <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 16px;">[Kamera Belakang] Arahkan kamera ke barcode...</p>
-    <div class="video-frame" id="frameVideoSup" title="Ketuk layar kamera untuk fokus ulang">
+    <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 12px;">[Kamera Belakang] Arahkan kamera ke barcode...</p>
+    <div class="scanner-top-controls">
+      <button id="btnSupRescan" class="btn-cam-tool">Scan Ulang</button>
+      <button id="btnSupFlipCamera" class="btn-cam-tool">Flip Kamera</button>
+      <button id="btnSupRefocus" class="btn-cam-tool">Fokuskan Ulang</button>
+    </div>
+    <div class="video-frame" id="frameVideoSup" title="Ketuk layar kamera untuk fokuskan ulang">
       <video id="videoSupervisor" playsinline muted></video>
       <div class="scan-line"></div>
     </div>
-    <div class="scanner-actions" style="margin-top: 4px; margin-bottom: 10px;">
-      <button id="btnSupRefocus" class="btn-flash">Fokus Ulang</button>
-      <button id="btnSupFlipCamera" class="btn-flash">Flip Kamera</button>
-      <button id="btnCloseSupScan" class="btn-secondary">Kembali</button>
-    </div>
+    <button id="btnCloseSupScan" class="btn-secondary" style="margin-top: 8px;">Kembali</button>
   </div>
 
   <canvas id="qrCanvas"></canvas>
@@ -499,11 +530,12 @@
       let examActive = false;
       let violationActive = false;
       let devtoolsTriggered = false;
-      let sessionCompleted = false;
+      let legitimateExitInProgress = false;
       let currentExamUrl = "";
       let handshakeTimer = null;
       let stepTransitionTimer = null;
       let stepTransitioning = false;
+      let resizeGraceTimer = null;
       let deviceSignatureId = "";
       let studentNisId = "";
       let cardVerified = false;
@@ -571,17 +603,9 @@
         const el = document.getElementById("elStepInfo");
         if (!el) return;
         const stepLabel = cardVerified
-          ? `<b>2. Kartu Valid (NIS: ${studentNisId || "-"}) — Menunggu Scan Barcode Masuk Ujian</b>`
+          ? "<b>2. Kartu Valid — Menunggu Scan Barcode Ujian</b>"
           : "<b>1. Wajib Scan Barcode Kartu Ujian</b>";
         el.innerHTML = `Status Tahap: ${stepLabel}`;
-      }
-
-      function updateStartActionButtonLabel() {
-        const btn = document.getElementById("btnInitStart");
-        if (!btn) return;
-        btn.textContent = cardVerified
-          ? "Scan Barcode Masuk Ujian"
-          : "Mulai Scan Kartu Ujian";
       }
 
       function updateViolationIdentityLabel() {
@@ -720,28 +744,24 @@
       }
 
       function isSplitOrFloatingWindow() {
-        const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
-        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-        const sw = window.screen.width || vw;
-        const sh = window.screen.height || vh;
+        const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        const ow = window.outerWidth || vw;
+        const oh = window.outerHeight || vh;
 
-        const screenPortrait = sh >= sw;
-        const viewPortrait = vh >= vw;
+        const isLandscape = vw > vh;
+        const sw = isLandscape ? Math.max(window.screen.width, window.screen.height) : Math.min(window.screen.width, window.screen.height);
+        const sh = isLandscape ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height);
 
-        if (screenPortrait !== viewPortrait) {
-          return false;
-        }
+        const effW = Math.min(vw, ow);
+        const effH = Math.min(vh, oh);
 
-        const expectedW = Math.max(1, sw);
-        const expectedH = Math.max(1, sh);
-        const widthRatio = vw / expectedW;
-        const heightRatio = vh / expectedH;
-
-        return widthRatio < 0.72 || heightRatio < 0.68;
+        if (!sw || !sh) return false;
+        return (effW < sw * 0.72) || (effH < sh * 0.68);
       }
 
       function enforcePreExamWindowCheck() {
-        if (examActive || violationActive || sessionCompleted) return true;
+        if (examActive || violationActive) return true;
         const blockEl = document.getElementById("splitScreenBlock");
         const startBtn = document.getElementById("btnInitStart");
         if (!blockEl || !startBtn) return true;
@@ -753,7 +773,6 @@
         } else {
           blockEl.style.display = "none";
           if (document.getElementById("scannerBoxStart").style.display !== "flex") {
-            updateStartActionButtonLabel();
             startBtn.style.display = "inline-block";
           }
           return true;
@@ -761,7 +780,7 @@
       }
 
       function nukeDomAndLock(reasonText) {
-        if (devtoolsTriggered || sessionCompleted) return;
+        if (devtoolsTriggered || legitimateExitInProgress) return;
         devtoolsTriggered = true;
         violationActive = true;
         clearStepTransitionTimer();
@@ -800,7 +819,7 @@
       });
 
       function runDevToolsGuard() {
-        if (devtoolsTriggered || sessionCompleted) return;
+        if (devtoolsTriggered || legitimateExitInProgress) return;
         const t0 = performance.now();
         (function () {}).constructor("debugger")();
         if (performance.now() - t0 > 110) {
@@ -1170,6 +1189,34 @@
         await startCameraScan(targetVideo, targetCb);
       }
 
+      async function rescanActiveCamera() {
+        if (!activeVideoEl || !activeScanCallback || stepTransitioning) return;
+        const targetVideo = activeVideoEl;
+        const targetCb = activeScanCallback;
+        if (targetVideo === document.getElementById("videoStart")) {
+          setStartStatus("Memulai ulang pemindaian kamera...", "#38bdf8");
+        } else if (targetVideo === document.getElementById("videoSupervisor")) {
+          setSupHint("Memulai ulang pemindaian kamera...", "#cbd5e1");
+        }
+        stopCameraScan();
+        await startCameraScan(targetVideo, targetCb);
+        if (targetVideo === document.getElementById("videoStart")) {
+          setStartStatus(
+            cardVerified
+              ? `NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`
+              : "Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...",
+            "#38bdf8"
+          );
+        } else if (targetVideo === document.getElementById("videoSupervisor")) {
+          setSupHint(
+            supervisorMode === "EXIT"
+              ? "Gunakan Barcode Keluar hari ini dari pengawas"
+              : "Gunakan Barcode Reset Alarm hari ini dari pengawas",
+            "#cbd5e1"
+          );
+        }
+      }
+
       function syncVideoMirror(videoEl) {
         if (!videoEl) return;
         if (cameraFacingMode === "user") {
@@ -1339,13 +1386,11 @@
         studentNisId = "";
         try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
         updateStepInfoBox();
-        updateStartActionButtonLabel();
 
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
       }
 
-      async function initEntryScanner(options) {
-        const skipEntryBarcodeScan = Boolean(options && options.skipEntryBarcodeScan);
+      async function initEntryScanner() {
         if (!enforcePreExamWindowCheck()) return;
         clearStepTransitionTimer();
 
@@ -1380,7 +1425,6 @@
                   studentNisId = candidateNis;
                   try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
                   updateStepInfoBox();
-                  updateStartActionButtonLabel();
                   stopCameraScan();
                   verifyingCard = false;
                   triggerViolation(
@@ -1396,7 +1440,6 @@
               stepTransitioning = true;
               try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
               updateStepInfoBox();
-              updateStartActionButtonLabel();
 
               stopCameraScan();
               verifyingCard = false;
@@ -1417,10 +1460,6 @@
               return;
             }
 
-            if (skipEntryBarcodeScan && !currentExamUrl) {
-              setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`, "#38bdf8");
-            }
-
             const examRes = parseEntryBarcode(rawText);
             if (examRes.valid) {
               setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian...`, "#4ade80");
@@ -1438,7 +1477,6 @@
           setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian...`, "#4ade80");
         }
         updateStepInfoBox();
-        updateStartActionButtonLabel();
         attachScanListener();
       }
 
@@ -1458,7 +1496,6 @@
         currentExamUrl = url;
         examActive = true;
         violationActive = false;
-        sessionCompleted = false;
 
         try {
           localStorage.setItem(STORAGE_KEY_STATE, "ACTIVE");
@@ -1504,7 +1541,7 @@
         startCameraScan(document.getElementById("videoSupervisor"), (rawText) => {
           if (supervisorMode === "EXIT") {
             const res = verifyExitBarcode(rawText);
-            if (res.valid) executeLegitimateExit({ showCompletionPopup: true });
+            if (res.valid) executeLegitimateExit();
             else { setSupHint(res.reason, "#f87171"); }
           } else if (supervisorMode === "RESET") {
             const res = verifyResetBarcode(rawText);
@@ -1520,55 +1557,47 @@
         document.getElementById("overlaySupervisorScan").style.display = "none";
       }
 
-      function exitApplication() {
-        stopCameraScan();
-        stopSirenAlarm();
-        if (keepAliveAudio) {
-          try { keepAliveAudio.pause(); } catch (e) {}
+      function openFinishedPopup() {
+        const descEl = document.getElementById("finishedDesc");
+        if (descEl) {
+          descEl.innerHTML = studentNisId
+            ? `Peserta dengan NIS <b>${studentNisId}</b> telah menyelesaikan ujian dan barcode keluar normal terverifikasi.`
+            : "Barcode keluar normal telah terverifikasi dan sesi ujian Anda telah berakhir dengan aman.";
         }
-
-        try {
-          window.open("", "_self");
-          window.close();
-        } catch (e) {}
-
-        setTimeout(() => {
-          try { window.close(); } catch (e) {}
-          const hintEl = document.getElementById("completedManualHint");
-          if (hintEl) hintEl.style.display = "block";
-        }, 120);
+        const pop = document.getElementById("overlayFinished");
+        if (pop) pop.style.display = "flex";
       }
 
-      async function executeLegitimateExit(options) {
-        const keepVerifiedNis = Boolean(options && options.keepVerifiedNis);
-        const showCompletionPopup = Boolean(options && options.showCompletionPopup);
-        const completedNis = studentNisId;
+      function exitApplication() {
+        try { window.open("", "_self"); } catch (e) {}
+        try { window.close(); } catch (e) {}
+        setTimeout(() => {
+          const descEl = document.getElementById("finishedDesc");
+          if (descEl) {
+            descEl.innerHTML = "Silakan tutup tab atau jendela browser ini secara manual untuk keluar sepenuhnya dari aplikasi.";
+          }
+          const btn = document.getElementById("btnExitApp");
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = "Sesi Ditutup";
+          }
+        }, 180);
+      }
 
+      async function executeLegitimateExit() {
+        legitimateExitInProgress = true;
         clearStepTransitionTimer();
+        if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         examActive = false;
         violationActive = false;
+        cardVerified = false;
+        studentNisId = "";
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
-
         try {
           localStorage.removeItem(STORAGE_KEY_STATE);
           localStorage.removeItem(STORAGE_KEY_REASON);
+          localStorage.removeItem(STORAGE_KEY_NIS);
         } catch (e) {}
-
-        if (!keepVerifiedNis || showCompletionPopup) {
-          cardVerified = false;
-          studentNisId = "";
-          try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
-        } else {
-          try {
-            const storedNis = sanitizeCode(localStorage.getItem(STORAGE_KEY_NIS));
-            if (!studentNisId && storedNis) studentNisId = storedNis;
-            if (studentNisId) {
-              cardVerified = true;
-              localStorage.setItem(STORAGE_KEY_NIS, studentNisId);
-            }
-          } catch (e) {}
-        }
-
         closeSupervisorScanner();
 
         const oldFrame = document.getElementById("examFrame");
@@ -1578,54 +1607,20 @@
           try { await document.exitFullscreen(); } catch (e) {}
         }
 
-        if (showCompletionPopup) {
-          sessionCompleted = true;
-          const msgEl = document.getElementById("completedMessage");
-          if (msgEl) {
-            msgEl.textContent = completedNis
-              ? `Peserta (NIS: ${completedNis}) telah selesai mengerjakan ujian. Tekan Exit Aplikasi untuk menutup aplikasi.`
-              : "Anda telah selesai mengerjakan ujian. Tekan Exit Aplikasi untuk menutup aplikasi.";
-          }
-          const hintEl = document.getElementById("completedManualHint");
-          if (hintEl) hintEl.style.display = "none";
-          document.getElementById("screenExam").style.display = "none";
-          document.getElementById("screenStart").style.display = "none";
-          document.getElementById("overlayCompleted").style.display = "flex";
-          return;
-        }
-
         updateStepInfoBox();
-        updateStartActionButtonLabel();
         document.getElementById("screenExam").style.display = "none";
         document.getElementById("screenStart").style.display = "flex";
-
-        if (keepVerifiedNis && cardVerified && studentNisId) {
-          document.getElementById("btnInitStart").style.display = "none";
-          document.getElementById("scannerBoxStart").style.display = "flex";
-          setStartStatus(`Pelanggaran direset • NIS ${studentNisId} siap. Arahkan kamera ke Barcode Masuk Ujian.`, "#4ade80");
-          initEntryScanner({ skipEntryBarcodeScan: true });
-        } else {
-          document.getElementById("btnInitStart").style.display = "inline-block";
-          document.getElementById("scannerBoxStart").style.display = "none";
-          enforcePreExamWindowCheck();
-        }
+        document.getElementById("btnInitStart").style.display = "inline-block";
+        document.getElementById("scannerBoxStart").style.display = "none";
+        enforcePreExamWindowCheck();
+        openFinishedPopup();
       }
 
       async function executeViolationReset() {
         stopSirenAlarm();
-        const unlockRes = await sendLockActionToAppsScript("unlock", "");
-        if (!studentNisId && unlockRes && unlockRes.nis) {
-          studentNisId = sanitizeCode(unlockRes.nis);
-        }
-        if (!studentNisId) {
-          try {
-            studentNisId = sanitizeCode(localStorage.getItem(STORAGE_KEY_NIS));
-          } catch (e) {}
-        }
-        const canSkipCard = Boolean(studentNisId);
-        cardVerified = canSkipCard;
+        await sendLockActionToAppsScript("unlock", "");
         document.getElementById("overlayViolation").style.display = "none";
-        await executeLegitimateExit({ keepVerifiedNis: canSkipCard });
+        await executeLegitimateExit();
       }
 
       function isInteractingWithExamFrame() {
@@ -1634,7 +1629,7 @@
       }
 
       function triggerViolation(reasonText, shouldSendToServer) {
-        if (sessionCompleted) return;
+        if (legitimateExitInProgress) return;
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
@@ -1678,7 +1673,7 @@
       }
 
       window.addEventListener("beforeunload", (e) => {
-        if (sessionCompleted) return;
+        if (legitimateExitInProgress) return;
         if (examActive || violationActive) {
           const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
           try {
@@ -1692,7 +1687,7 @@
       });
 
       window.addEventListener("pagehide", () => {
-        if (sessionCompleted) return;
+        if (legitimateExitInProgress) return;
         if (examActive || violationActive) {
           const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
           try {
@@ -1704,39 +1699,50 @@
       });
 
       window.addEventListener("blur", () => {
-        if (!examActive || violationActive || sessionCompleted) return;
+        if (!examActive || violationActive || legitimateExitInProgress) return;
         setTimeout(() => {
-          if (isInteractingWithExamFrame()) return;
+          if (legitimateExitInProgress || isInteractingWithExamFrame()) return;
           triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
-        }, 80);
+        }, 120);
       });
 
       window.addEventListener("focus", () => {
-        if (violationActive) startSirenAlarm();
+        if (violationActive && !legitimateExitInProgress) startSirenAlarm();
       });
 
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden && examActive && !sessionCompleted) {
+        if (document.hidden && examActive && !legitimateExitInProgress) {
           triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
         }
       });
 
       document.addEventListener("fullscreenchange", () => {
-        if (!document.fullscreenElement && examActive && !violationActive && !sessionCompleted) {
-          triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
+        if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
+          setTimeout(() => {
+            if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
+              triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
+            }
+          }, 260);
         }
       });
 
-      window.addEventListener("resize", () => {
-        if (sessionCompleted) return;
-        if (!examActive && !violationActive) {
-          enforcePreExamWindowCheck();
-          return;
-        }
-        if (examActive && !violationActive && isSplitOrFloatingWindow()) {
-          triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen) atau Jendela Mengambang.", true);
-        }
-      });
+      function scheduleWindowCheckAfterRotation() {
+        if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
+        resizeGraceTimer = setTimeout(() => {
+          resizeGraceTimer = null;
+          if (legitimateExitInProgress) return;
+          if (!examActive && !violationActive) {
+            enforcePreExamWindowCheck();
+            return;
+          }
+          if (examActive && !violationActive && isSplitOrFloatingWindow()) {
+            triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen) atau Jendela Mengambang.", true);
+          }
+        }, 280);
+      }
+
+      window.addEventListener("resize", scheduleWindowCheckAfterRotation);
+      window.addEventListener("orientationchange", scheduleWindowCheckAfterRotation);
 
       window.addEventListener("keydown", (e) => {
         const k = (e.key || "").toLowerCase();
@@ -1767,8 +1773,9 @@
       });
 
       function bindUIEvents() {
-        document.getElementById("btnInitStart")?.addEventListener("click", () => initEntryScanner());
-        document.getElementById("btnExitApp")?.addEventListener("click", exitApplication);
+        document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
+        document.getElementById("btnRescanStart")?.addEventListener("click", rescanActiveCamera);
+        document.getElementById("btnSupRescan")?.addEventListener("click", rescanActiveCamera);
         document.getElementById("btnRefocus")?.addEventListener("click", triggerCameraRefocus);
         document.getElementById("btnSupRefocus")?.addEventListener("click", triggerCameraRefocus);
         document.getElementById("frameVideoStart")?.addEventListener("click", triggerCameraRefocus);
@@ -1787,6 +1794,7 @@
         document.getElementById("btnConfirmReload")?.addEventListener("click", confirmReload);
         document.getElementById("btnResetViolation")?.addEventListener("click", () => openSupervisorScanner("RESET"));
         document.getElementById("btnCloseSupScan")?.addEventListener("click", closeSupervisorScanner);
+        document.getElementById("btnExitApp")?.addEventListener("click", exitApplication);
       }
 
       async function bootApp() {
@@ -1808,7 +1816,6 @@
         } catch (e) {}
 
         updateStepInfoBox();
-        updateStartActionButtonLabel();
 
         let savedState = null;
         try { savedState = localStorage.getItem(STORAGE_KEY_STATE); } catch (e) {}
@@ -1843,11 +1850,11 @@
       }
 
       setInterval(() => {
-        if (devtoolsTriggered || sessionCompleted) return;
+        if (devtoolsTriggered || legitimateExitInProgress) return;
 
         if (!examActive && !violationActive) {
           enforcePreExamWindowCheck();
-        } else if (examActive && !violationActive && isSplitOrFloatingWindow()) {
+        } else if (examActive && !violationActive && !resizeGraceTimer && isSplitOrFloatingWindow()) {
           triggerViolation("Terdeteksi mengaktifkan mode layar belah (Split-Screen) atau Jendela Mengambang.", true);
         }
 
