@@ -519,9 +519,17 @@
         const el = document.getElementById("elStepInfo");
         if (!el) return;
         const stepLabel = cardVerified
-          ? "<b>2. Kartu Valid — Menunggu Scan Barcode Ujian</b>"
+          ? `<b>2. Kartu Valid (NIS: ${studentNisId || "-"}) — Menunggu Scan Barcode Masuk Ujian</b>`
           : "<b>1. Wajib Scan Barcode Kartu Ujian</b>";
         el.innerHTML = `Status Tahap: ${stepLabel}`;
+      }
+
+      function updateStartActionButtonLabel() {
+        const btn = document.getElementById("btnInitStart");
+        if (!btn) return;
+        btn.textContent = cardVerified
+          ? "Scan Barcode Masuk Ujian"
+          : "Mulai Scan Kartu Ujian";
       }
 
       function updateViolationIdentityLabel() {
@@ -660,11 +668,24 @@
       }
 
       function isSplitOrFloatingWindow() {
-        const sw = Math.min(window.screen.width, window.screen.height);
-        const sh = Math.max(window.screen.width, window.screen.height);
-        const ow = Math.min(window.outerWidth || window.innerWidth, window.outerHeight || window.innerHeight);
-        const oh = Math.max(window.outerWidth || window.innerWidth, window.outerHeight || window.innerHeight);
-        return (ow < sw * 0.88) || (oh < sh * 0.82);
+        const vw = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const sw = window.screen.width || vw;
+        const sh = window.screen.height || vh;
+
+        const screenPortrait = sh >= sw;
+        const viewPortrait = vh >= vw;
+
+        if (screenPortrait !== viewPortrait) {
+          return false;
+        }
+
+        const expectedW = Math.max(1, sw);
+        const expectedH = Math.max(1, sh);
+        const widthRatio = vw / expectedW;
+        const heightRatio = vh / expectedH;
+
+        return widthRatio < 0.72 || heightRatio < 0.68;
       }
 
       function enforcePreExamWindowCheck() {
@@ -680,6 +701,7 @@
         } else {
           blockEl.style.display = "none";
           if (document.getElementById("scannerBoxStart").style.display !== "flex") {
+            updateStartActionButtonLabel();
             startBtn.style.display = "inline-block";
           }
           return true;
@@ -1265,11 +1287,13 @@
         studentNisId = "";
         try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
         updateStepInfoBox();
+        updateStartActionButtonLabel();
 
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
       }
 
-      async function initEntryScanner() {
+      async function initEntryScanner(options) {
+        const skipEntryBarcodeScan = Boolean(options && options.skipEntryBarcodeScan);
         if (!enforcePreExamWindowCheck()) return;
         clearStepTransitionTimer();
 
@@ -1304,6 +1328,7 @@
                   studentNisId = candidateNis;
                   try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
                   updateStepInfoBox();
+                  updateStartActionButtonLabel();
                   stopCameraScan();
                   verifyingCard = false;
                   triggerViolation(
@@ -1319,6 +1344,7 @@
               stepTransitioning = true;
               try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
               updateStepInfoBox();
+              updateStartActionButtonLabel();
 
               stopCameraScan();
               verifyingCard = false;
@@ -1339,6 +1365,10 @@
               return;
             }
 
+            if (skipEntryBarcodeScan && !currentExamUrl) {
+              setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`, "#38bdf8");
+            }
+
             const examRes = parseEntryBarcode(rawText);
             if (examRes.valid) {
               setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian...`, "#4ade80");
@@ -1356,6 +1386,7 @@
           setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian...`, "#4ade80");
         }
         updateStepInfoBox();
+        updateStartActionButtonLabel();
         attachScanListener();
       }
 
@@ -1436,18 +1467,33 @@
         document.getElementById("overlaySupervisorScan").style.display = "none";
       }
 
-      async function executeLegitimateExit() {
+      async function executeLegitimateExit(options) {
+        const keepVerifiedNis = Boolean(options && options.keepVerifiedNis);
         clearStepTransitionTimer();
         examActive = false;
         violationActive = false;
-        cardVerified = false;
-        studentNisId = "";
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
+
         try {
           localStorage.removeItem(STORAGE_KEY_STATE);
           localStorage.removeItem(STORAGE_KEY_REASON);
-          localStorage.removeItem(STORAGE_KEY_NIS);
         } catch (e) {}
+
+        if (!keepVerifiedNis) {
+          cardVerified = false;
+          studentNisId = "";
+          try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
+        } else {
+          try {
+            const storedNis = sanitizeCode(localStorage.getItem(STORAGE_KEY_NIS));
+            if (!studentNisId && storedNis) studentNisId = storedNis;
+            if (studentNisId) {
+              cardVerified = true;
+              localStorage.setItem(STORAGE_KEY_NIS, studentNisId);
+            }
+          } catch (e) {}
+        }
+
         closeSupervisorScanner();
 
         const oldFrame = document.getElementById("examFrame");
@@ -1458,18 +1504,37 @@
         }
 
         updateStepInfoBox();
+        updateStartActionButtonLabel();
         document.getElementById("screenExam").style.display = "none";
         document.getElementById("screenStart").style.display = "flex";
-        document.getElementById("btnInitStart").style.display = "inline-block";
-        document.getElementById("scannerBoxStart").style.display = "none";
-        enforcePreExamWindowCheck();
+
+        if (keepVerifiedNis && cardVerified && studentNisId) {
+          document.getElementById("btnInitStart").style.display = "none";
+          document.getElementById("scannerBoxStart").style.display = "flex";
+          setStartStatus(`Pelanggaran direset • NIS ${studentNisId} siap. Arahkan kamera ke Barcode Masuk Ujian.`, "#4ade80");
+          initEntryScanner({ skipEntryBarcodeScan: true });
+        } else {
+          document.getElementById("btnInitStart").style.display = "inline-block";
+          document.getElementById("scannerBoxStart").style.display = "none";
+          enforcePreExamWindowCheck();
+        }
       }
 
       async function executeViolationReset() {
         stopSirenAlarm();
-        await sendLockActionToAppsScript("unlock", "");
+        const unlockRes = await sendLockActionToAppsScript("unlock", "");
+        if (!studentNisId && unlockRes && unlockRes.nis) {
+          studentNisId = sanitizeCode(unlockRes.nis);
+        }
+        if (!studentNisId) {
+          try {
+            studentNisId = sanitizeCode(localStorage.getItem(STORAGE_KEY_NIS));
+          } catch (e) {}
+        }
+        const canSkipCard = Boolean(studentNisId);
+        cardVerified = canSkipCard;
         document.getElementById("overlayViolation").style.display = "none";
-        await executeLegitimateExit();
+        await executeLegitimateExit({ keepVerifiedNis: canSkipCard });
       }
 
       function isInteractingWithExamFrame() {
@@ -1607,7 +1672,7 @@
       });
 
       function bindUIEvents() {
-        document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
+        document.getElementById("btnInitStart")?.addEventListener("click", () => initEntryScanner());
         document.getElementById("btnRefocus")?.addEventListener("click", triggerCameraRefocus);
         document.getElementById("btnSupRefocus")?.addEventListener("click", triggerCameraRefocus);
         document.getElementById("frameVideoStart")?.addEventListener("click", triggerCameraRefocus);
@@ -1647,6 +1712,7 @@
         } catch (e) {}
 
         updateStepInfoBox();
+        updateStartActionButtonLabel();
 
         let savedState = null;
         try { savedState = localStorage.getItem(STORAGE_KEY_STATE); } catch (e) {}
