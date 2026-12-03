@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>WebxamBrowser Web — SMKN 1 Sampit</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <style>
@@ -525,11 +528,6 @@
       const _P2 = _d([72,91,68,80,72,91,76,87,61,50,50]);
       const _P3 = _d([72,91,68,80,85,72,86,72,87,61,50,50]);
 
-      const STORAGE_KEY_STATE = "SMKN1SPT_EXAM_LOCK_STATE";
-      const STORAGE_KEY_REASON = "SMKN1SPT_EXAM_VIOLATION_REASON";
-      const STORAGE_KEY_NIS = "SMKN1SPT_EXAM_STUDENT_NIS";
-      const SESSION_KEY_VIOLATION_REDIRECT = "SMKN1SPT_VIOLATION_REDIRECT_DONE";
-
       let examActive = false;
       let violationActive = false;
       let devtoolsTriggered = false;
@@ -560,6 +558,17 @@
       let audioCtx = null;
       let sirenInterval = null;
       let keepAliveAudio = null;
+
+      function withNoCacheParam(rawUrl) {
+        try {
+          const u = new URL(rawUrl);
+          u.searchParams.set("_nocache", String(Date.now()));
+          return u.toString();
+        } catch (e) {
+          const sep = rawUrl.includes("?") ? "&" : "?";
+          return `${rawUrl}${sep}_nocache=${Date.now()}`;
+        }
+      }
 
       function getCameraFacingLabel() {
         return cameraFacingMode === "user" ? "Kamera Depan" : "Kamera Belakang";
@@ -625,28 +634,16 @@
           target.searchParams.set("pelanggaran", "1");
           if (studentNisId) target.searchParams.set("nis", studentNisId);
           if (deviceSignatureId) target.searchParams.set("dev", deviceSignatureId);
+          target.searchParams.set("_nocache", String(Date.now()));
           return target.toString();
         } catch (e) {
-          return VIOLATION_RETURN_URL;
+          return withNoCacheParam(VIOLATION_RETURN_URL);
         }
       }
 
       function redirectToViolationPortal() {
         if (violationRedirectStarted) return;
-        const currentHref = window.location.href.split("#")[0].split("?")[0];
-        const targetBase = VIOLATION_RETURN_URL.split("#")[0].split("?")[0];
-        let alreadyRedirected = false;
-        try {
-          alreadyRedirected = sessionStorage.getItem(SESSION_KEY_VIOLATION_REDIRECT) === "1";
-        } catch (e) {}
-
-        if (currentHref === targetBase && alreadyRedirected) return;
-
         violationRedirectStarted = true;
-        try {
-          sessionStorage.setItem(SESSION_KEY_VIOLATION_REDIRECT, "1");
-        } catch (e) {}
-
         const dest = buildViolationReturnUrl();
         setTimeout(() => {
           try {
@@ -685,7 +682,7 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
         try {
-          return await fetch(url, Object.assign({}, options || {}, { signal: controller.signal }));
+          return await fetch(url, Object.assign({ cache: "no-store" }, options || {}, { signal: controller.signal }));
         } finally {
           clearTimeout(timer);
         }
@@ -723,12 +720,14 @@
           try {
             const res = await fetchWithTimeout(APPS_SCRIPT_WEB_APP_URL, {
               method: "POST",
+              cache: "no-store",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
               body: JSON.stringify({
                 action: action,
                 dev: deviceSignatureId || "",
                 nis: nisVal || "",
-                reason: reasonText || ""
+                reason: reasonText || "",
+                _t: Date.now()
               }),
               keepalive: true
             });
@@ -826,11 +825,6 @@
         devtoolsTriggered = true;
         violationActive = true;
         clearStepTransitionTimer();
-
-        try {
-          localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
-          localStorage.setItem(STORAGE_KEY_REASON, reasonText);
-        } catch (e) {}
 
         sendLockActionToAppsScript("lock", reasonText);
         stopCameraScan();
@@ -1427,7 +1421,6 @@
         clearStepTransitionTimer();
         cardVerified = false;
         studentNisId = "";
-        try { localStorage.removeItem(STORAGE_KEY_NIS); } catch (e) {}
         updateStepInfoBox();
 
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
@@ -1466,7 +1459,6 @@
                 const checkRes = await checkLockFromAppsScript(candidateNis);
                 if (checkRes && checkRes.locked) {
                   studentNisId = candidateNis;
-                  try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
                   updateStepInfoBox();
                   stopCameraScan();
                   verifyingCard = false;
@@ -1481,7 +1473,6 @@
               studentNisId = candidateNis;
               cardVerified = true;
               stepTransitioning = true;
-              try { localStorage.setItem(STORAGE_KEY_NIS, studentNisId); } catch (e) {}
               updateStepInfoBox();
 
               stopCameraScan();
@@ -1539,12 +1530,6 @@
         currentExamUrl = url;
         examActive = true;
         violationActive = false;
-
-        try {
-          localStorage.setItem(STORAGE_KEY_STATE, "ACTIVE");
-          localStorage.removeItem(STORAGE_KEY_REASON);
-          sessionStorage.removeItem(SESSION_KEY_VIOLATION_REDIRECT);
-        } catch (e) {}
 
         lockBrowserBackHistory();
 
@@ -1617,7 +1602,7 @@
         stopSirenAlarm();
         stopCameraScan();
 
-        const targetUrl = EXIT_REDIRECT_URL;
+        const targetUrl = withNoCacheParam(EXIT_REDIRECT_URL);
         try { window.open("", "_self"); } catch (e) {}
         try { window.close(); } catch (e) {}
 
@@ -1630,7 +1615,7 @@
         setTimeout(() => {
           const descEl = document.getElementById("finishedDesc");
           if (descEl) {
-            descEl.innerHTML = `Mengalihkan ke <a href="${targetUrl}" style="color:#0284c7;font-weight:700;">${targetUrl}</a>. Jika belum berpindah otomatis, ketuk tautan di atas.`;
+            descEl.innerHTML = `Mengalihkan ke <a href="${targetUrl}" style="color:#0284c7;font-weight:700;">${EXIT_REDIRECT_URL}</a>. Jika belum berpindah otomatis, ketuk tautan di atas.`;
           }
           const btn = document.getElementById("btnExitApp");
           if (btn) {
@@ -1649,12 +1634,6 @@
         cardVerified = false;
         studentNisId = "";
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
-        try {
-          localStorage.removeItem(STORAGE_KEY_STATE);
-          localStorage.removeItem(STORAGE_KEY_REASON);
-          localStorage.removeItem(STORAGE_KEY_NIS);
-          sessionStorage.removeItem(SESSION_KEY_VIOLATION_REDIRECT);
-        } catch (e) {}
         closeSupervisorScanner();
 
         const oldFrame = document.getElementById("examFrame");
@@ -1675,7 +1654,6 @@
 
       async function executeViolationReset() {
         stopSirenAlarm();
-        try { sessionStorage.removeItem(SESSION_KEY_VIOLATION_REDIRECT); } catch (e) {}
         await sendLockActionToAppsScript("unlock", "");
         document.getElementById("overlayViolation").style.display = "none";
         await executeLegitimateExit();
@@ -1697,11 +1675,6 @@
         violationActive = true;
         examActive = false;
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
-
-        try {
-          localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
-          localStorage.setItem(STORAGE_KEY_REASON, reasonText);
-        } catch (e) {}
 
         if (shouldSendToServer !== false) {
           sendLockActionToAppsScript("lock", reasonText);
@@ -1736,10 +1709,6 @@
         if (legitimateExitInProgress || violationRedirectStarted) return;
         if (examActive || violationActive) {
           const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
-          try {
-            localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
-            localStorage.setItem(STORAGE_KEY_REASON, msg);
-          } catch (err) {}
           sendLockActionToAppsScript("lock", msg);
           e.preventDefault();
           e.returnValue = "Ujian sedang terkunci!";
@@ -1750,10 +1719,6 @@
         if (legitimateExitInProgress || violationRedirectStarted) return;
         if (examActive || violationActive) {
           const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
-          try {
-            localStorage.setItem(STORAGE_KEY_STATE, "VIOLATION");
-            localStorage.setItem(STORAGE_KEY_REASON, msg);
-          } catch (err) {}
           sendLockActionToAppsScript("lock", msg);
         }
       });
@@ -1867,26 +1832,7 @@
         const tagEl = document.getElementById("elDeviceTag");
         if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
 
-        try {
-          const savedNis = sanitizeCode(localStorage.getItem(STORAGE_KEY_NIS));
-          if (savedNis) {
-            studentNisId = savedNis;
-            cardVerified = true;
-          }
-        } catch (e) {}
-
         updateStepInfoBox();
-
-        let savedState = null;
-        try { savedState = localStorage.getItem(STORAGE_KEY_STATE); } catch (e) {}
-
-        if (savedState === "ACTIVE" || savedState === "VIOLATION") {
-          let reason = "Aplikasi browser ditutup paksa saat sesi ujian berlangsung.";
-          try { reason = localStorage.getItem(STORAGE_KEY_REASON) || reason; } catch (e) {}
-          lockBrowserBackHistory();
-          triggerViolation(reason, true);
-          return;
-        }
 
         if (hasAppsScriptEndpoint()) {
           const checkRes = await checkLockFromAppsScript(studentNisId);
