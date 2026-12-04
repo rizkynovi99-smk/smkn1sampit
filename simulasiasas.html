@@ -85,6 +85,20 @@
 
     .step-badge-box b { color: #38bdf8; }
 
+    #browserWarningBlock {
+      display: none;
+      background: #78350f;
+      color: #fef3c7;
+      padding: 13px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      max-width: 440px;
+      width: 100%;
+      margin-bottom: 14px;
+      line-height: 1.5;
+      border: 1px solid #f59e0b;
+    }
+
     #splitScreenBlock {
       display: none;
       background: #7f1d1d;
@@ -93,6 +107,7 @@
       border-radius: 10px;
       font-size: 0.88rem;
       max-width: 440px;
+      width: 100%;
       margin-bottom: 14px;
       line-height: 1.5;
       border: 1px solid #ef4444;
@@ -520,6 +535,11 @@
       <b>-</b>
     </div>
 
+    <div id="browserWarningBlock">
+      <b>Browser Tidak Didukung!</b><br>
+      Gunakan <b>Google Chrome</b> atau <b>Safari</b> untuk membuka portal ujian ini.
+    </div>
+
     <div id="splitScreenBlock">
       <b>Mode Layar Terbatas Terdeteksi!</b><br>
       Matikan <b>Split-Screen</b> atau <b>Jendela Mengambang (Floating Window)</b>, lalu maksimalkan tampilan browser untuk melanjutkan.
@@ -719,6 +739,41 @@
       function isMobileDeviceBrowser() {
         const ua = navigator.userAgent || "";
         return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+      }
+
+      function isSupportedChromeOrSafari() {
+        const ua = navigator.userAgent || "";
+
+        const isInAppOrOther = /FBAN|FBAV|Instagram|Line\/|TikTok|Snapchat|wv\b|EdgA|EdgiOS|OPR|OPT|SamsungBrowser|UCBrowser|Firefox|FxiOS/i.test(ua);
+        if (isInAppOrOther) return false;
+
+        const isChrome = /Chrome\/|CriOS\//i.test(ua);
+        if (isChrome) return true;
+
+        const isSafari = /Safari\//i.test(ua) && !/Chrome|CriOS|Android/i.test(ua);
+        return isSafari;
+      }
+
+      function enforceAllowedBrowserCheck() {
+        if (examActive || violationActive) return true;
+        const warnEl = document.getElementById("browserWarningBlock");
+        const ctaGroup = document.getElementById("startCtaGroup");
+        if (!warnEl || !ctaGroup) return true;
+
+        if (!isSupportedChromeOrSafari()) {
+          warnEl.style.display = "block";
+          ctaGroup.style.display = "none";
+          const scannerBox = document.getElementById("scannerBoxStart");
+          if (scannerBox) scannerBox.style.display = "none";
+          stopCameraScan();
+          return false;
+        }
+
+        warnEl.style.display = "none";
+        if (!isSplitOrFloatingWindow() && document.getElementById("scannerBoxStart")?.style.display !== "flex") {
+          ctaGroup.style.display = "flex";
+        }
+        return true;
       }
 
       function markInputActivity() {
@@ -1019,6 +1074,8 @@
 
       function enforcePreExamWindowCheck() {
         if (examActive || violationActive) return true;
+        if (!enforceAllowedBrowserCheck()) return false;
+
         const blockEl = document.getElementById("splitScreenBlock");
         const ctaGroup = document.getElementById("startCtaGroup");
         if (!blockEl || !ctaGroup) return true;
