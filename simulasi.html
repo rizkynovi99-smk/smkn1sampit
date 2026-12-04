@@ -716,6 +716,11 @@
         return /iPhone|iPad|iPod/i.test(ua);
       }
 
+      function isMobileDeviceBrowser() {
+        const ua = navigator.userAgent || "";
+        return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+      }
+
       function markInputActivity() {
         lastInputInteractionAt = Date.now();
       }
@@ -1873,8 +1878,8 @@
           sessionStorage.setItem("WEBXAM_ACTIVE_URL", url);
         } catch (e) {}
 
-        // Navigasi penuh (top-level) pada iPhone agar cookie sesi login tidak terblokir sebagai third-party cookie di iframe
-        if (isAppleMobileBrowser()) {
+        // Navigasi penuh (top-level) pada perangkat seluler (iOS & Android) agar cookie sesi login berjalan sebagai first-party
+        if (isMobileDeviceBrowser()) {
           legitimateExitInProgress = true;
           window.location.assign(buildExamTargetUrl(url));
           return;
