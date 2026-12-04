@@ -520,10 +520,10 @@
 <body>
 
   <div id="screenStart">
-    <span class="ver-pill">Karya Tim IT • Window Open iOS</span>
+    <span class="ver-pill">Karya Tim IT • WebxamBrowser</span>
     <div class="brand-title">WebxamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
-      Gunakan <b>Safari</b> atau <b>Google Chrome</b>. Langkah 1: Scan <b>Barcode Kartu Ujian</b>. Langkah 2: Scan <b>Barcode Masuk Ujian</b> hari ini untuk membuka jendela ujian terpantau.
+      Gunakan <b>Safari</b> atau <b>Google Chrome</b>. Langkah 1: Scan <b>Barcode Kartu Ujian</b>. Langkah 2: Scan <b>Barcode Masuk Ujian</b> hari ini untuk membuka sesi ujian terpantau.
     </p>
     <div class="device-tag" id="elDeviceTag">Memeriksa identitas perangkat...</div>
 
@@ -533,9 +533,9 @@
     </div>
 
     <div id="resumeExamBanner">
-      <div><b>Sesi Ujian Sebelumnya Terdeteksi</b> — Buka kembali jendela ujian tanpa scan ulang dari awal.</div>
+      <div><b>Sesi Ujian Sebelumnya Terdeteksi</b> — Buka kembali sesi ujian tanpa scan ulang dari awal.</div>
       <div class="resume-actions">
-        <button id="btnResumeExamUrl" class="btn-resume-now" type="button">Buka Kembali Jendela Ujian</button>
+        <button id="btnResumeExamUrl" class="btn-resume-now" type="button">Buka Kembali Sesi</button>
         <button id="btnClearSavedExamSession" class="btn-resume-reset" type="button">Batalkan Sesi</button>
       </div>
     </div>
@@ -608,13 +608,13 @@
 
     <div id="windowMonitorContainer">
       <div class="monitor-card">
-        <div class="monitor-badge">PENGAWASAN AKTIF • WINDOW OPEN</div>
-        <div class="monitor-title">Jendela Ujian Sedang Berjalan</div>
+        <div class="monitor-badge">PENGAWASAN AKTIF</div>
+        <div class="monitor-title">Sesi Ujian Sedang Berjalan</div>
         <p class="monitor-desc" id="monitorDescText">
-          Halaman LMS dibuka di jendela terpisah agar login iPhone berjalan normal. Jangan tutup jendela ujian secara paksa atau berpindah aplikasi lain sebelum scan keluar.
+          Halaman ujian dibuka pada jendela sesi terpantau. Jangan tutup jendela ujian secara paksa atau berpindah aplikasi lain sebelum scan keluar.
         </p>
         <div class="monitor-actions">
-          <button id="btnReopenOrFocusExam" class="btn-primary" type="button">Buka / Fokus ke Jendela Ujian</button>
+          <button id="btnReopenOrFocusExam" class="btn-primary" type="button">Buka / Fokus ke Sesi Ujian</button>
           <button id="btnScanExitFromMonitor" class="btn-clear-cache" style="background:#16a34a;border-color:#15803d;color:#fff;" type="button">
             Selesai Ujian (Scan Barcode Keluar)
           </button>
@@ -1826,7 +1826,7 @@
         windowWatchTimer = setInterval(() => {
           if (!examActive || violationActive || legitimateExitInProgress || pausingForSupervisorScan) return;
           if (!examWindowRef || examWindowRef.closed) {
-            triggerViolation("Jendela ujian ditutup paksa tanpa melakukan Scan Barcode Keluar.", true);
+            triggerViolation("Jendela sesi ujian ditutup paksa tanpa melakukan Scan Barcode Keluar.", true);
           }
         }, 1000);
       }
@@ -1853,7 +1853,7 @@
         if (!popup) {
           const descEl = document.getElementById("monitorDescText");
           if (descEl) {
-            descEl.innerHTML = `Jendela ujian terblokir pop-up browser. Aktifkan <b>Pop-up</b> di pengaturan Safari/Chrome lalu tekan <b>Buka / Fokus ke Jendela Ujian</b>.`;
+            descEl.innerHTML = `Jendela sesi terblokir pop-up browser. Aktifkan <b>Pop-up</b> di pengaturan browser lalu tekan <b>Buka / Fokus ke Sesi Ujian</b>.`;
           }
           return false;
         }
@@ -1861,7 +1861,7 @@
         examWindowRef = popup;
         const descEl = document.getElementById("monitorDescText");
         if (descEl) {
-          descEl.innerHTML = `NIS <b>${studentNisId}</b> sedang mengerjakan ujian di jendela terpisah. Jangan tutup jendela ujian atau beralih aplikasi lain sebelum Scan Keluar.`;
+          descEl.innerHTML = `Peserta <b>${studentNisId}</b> sedang berada pada sesi ujian aktif. Jangan tutup jendela sesi atau berpindah aplikasi lain sebelum Scan Keluar.`;
         }
         startExamWindowWatcher();
         return true;
@@ -1926,7 +1926,7 @@
 
         const examRes = parseEntryBarcode(rawText);
         if (examRes.valid) {
-          setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka jendela ujian...`, "#4ade80");
+          setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka sesi ujian...`, "#4ade80");
           stopCameraScan();
           enterExamRoom(examRes.url);
         } else {
@@ -2067,11 +2067,11 @@
         setTimeout(() => {
           const descEl = document.getElementById("finishedDesc");
           if (descEl) {
-            descEl.innerHTML = `Mengalihkan ke <a href="${targetUrl}" style="color:#0284c7;font-weight:700;">${EXIT_REDIRECT_URL}</a>. Jika belum berpindah otomatis, ketuk tautan di atas.`;
+            descEl.textContent = "Sesi ujian telah ditutup. Tekan tombol di bawah jika halaman belum beralih otomatis.";
           }
           const btn = document.getElementById("btnExitApp");
           if (btn) {
-            btn.textContent = "Buka Halaman Keluar";
+            btn.textContent = "Lanjutkan Keluar";
             btn.onclick = () => { window.location.href = targetUrl; };
           }
         }, 250);
