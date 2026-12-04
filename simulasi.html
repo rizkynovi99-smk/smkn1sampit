@@ -395,8 +395,8 @@
       text-align: center;
     }
 
-    #overlayCardVerified {
-      background: rgba(15, 23, 42, 0.88);
+    #overlayCardVerified, #overlayIosLoginAssist {
+      background: rgba(15, 23, 42, 0.92);
       z-index: 9994;
     }
 
@@ -405,7 +405,7 @@
       color: #0f172a;
       padding: 26px 22px;
       border-radius: 16px;
-      max-width: 380px;
+      max-width: 390px;
       width: 100%;
       text-align: center;
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
@@ -415,6 +415,17 @@
       display: inline-block;
       background: #dcfce7;
       color: #15803d;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .ios-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
       font-size: 0.78rem;
       font-weight: 700;
       padding: 4px 12px;
@@ -441,10 +452,10 @@
     }
 
     .card-verified-box p {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: #475569;
       line-height: 1.5;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .btn-next-step {
@@ -454,12 +465,26 @@
       border: none;
       padding: 14px 18px;
       border-radius: 10px;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       cursor: pointer;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .btn-next-step:active { transform: scale(0.98); }
+
+    .btn-success-step {
+      width: 100%;
+      background: var(--success);
+      color: #ffffff;
+      border: none;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-success-step:active { transform: scale(0.98); }
 
     .btn-rescan-card-popup {
       width: 100%;
@@ -468,7 +493,7 @@
       border: none;
       padding: 11px 16px;
       border-radius: 10px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -650,6 +675,7 @@
     </div>
   </div>
 
+  <!-- Popup Verifikasi Kartu Ujian -->
   <div id="overlayCardVerified" class="overlay">
     <div class="card-verified-box">
       <div class="verified-badge">BERHASIL DITEMUKAN</div>
@@ -663,6 +689,28 @@
       </button>
       <button id="btnRescanCardFromPopup" class="btn-rescan-card-popup">
         Scan Ulang Kartu Peserta
+      </button>
+    </div>
+  </div>
+
+  <!-- Popup Khusus iPhone: Jembatan Cookie First-Party Login -->
+  <div id="overlayIosLoginAssist" class="overlay">
+    <div class="card-verified-box">
+      <div class="ios-badge">MODE KOMPATIBILITAS IPHONE</div>
+      <h3>Aktivasi Sesi Login iOS</h3>
+      <p style="margin-bottom: 14px;">
+        Safari di iPhone memblokir cookie login di dalam bingkai. Ikuti 2 langkah ini agar sesi Anda masuk ke dalam <b>WebxamBrowser</b>:<br><br>
+        <b>1.</b> Ketuk tombol biru untuk login Moodle.<br>
+        <b>2.</b> Setelah berhasil masuk, <b>tutup tab login</b> lalu ketuk tombol hijau.
+      </p>
+      <button id="btnIosOpenLoginPopup" class="btn-next-step">
+        1. Buka Halaman Login Moodle
+      </button>
+      <button id="btnIosConfirmLoggedIn" class="btn-success-step">
+        2. Sudah Login — Masuk Ruang Ujian
+      </button>
+      <button id="btnIosSkipAssist" class="btn-rescan-card-popup">
+        Langsung Muat Tanpa Login Ulang
       </button>
     </div>
   </div>
@@ -689,7 +737,7 @@
         </p>
         <div class="helper-actions">
           <button id="btnRetryFrame" class="btn-primary">Muat Ulang Koneksi Ujian</button>
-          <button id="btnOpenExternalExam" class="btn-secondary-dark" type="button">Buka di Tab Baru</button>
+          <button id="btnOpenExternalExam" class="btn-secondary-dark" type="button">Aktivasi Sesi iPhone</button>
         </div>
       </div>
     </div>
@@ -781,6 +829,8 @@
       let violationActive = false;
       let devtoolsTriggered = false;
       let legitimateExitInProgress = false;
+      let iosLoginAssistActive = false;
+      let iosPopupWindowRef = null;
       let currentExamUrl = "";
       let handshakeTimer = null;
       let frameTimeoutTimer = null;
@@ -861,7 +911,9 @@
 
       function isAppleMobileBrowser() {
         const ua = navigator.userAgent || "";
-        return /iPhone|iPad|iPod/i.test(ua);
+        const isIos = /iPhone|iPad|iPod/i.test(ua);
+        const isIpadOs = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+        return isIos || isIpadOs;
       }
 
       function isSupportedChromeOrSafari() {
@@ -875,7 +927,7 @@
       }
 
       function enforceAllowedBrowserCheck() {
-        if (examActive || violationActive) return true;
+        if (examActive || violationActive || iosLoginAssistActive) return true;
         const warnEl = document.getElementById("browserWarningBlock");
         const ctaGroup = document.getElementById("startCtaGroup");
         if (!warnEl || !ctaGroup) return true;
@@ -901,7 +953,7 @@
         if (!banner) return;
         const savedUrl = readSavedExamUrl();
 
-        if (savedUrl && !examActive && !violationActive && document.getElementById("scannerBoxStart")?.style.display !== "flex") {
+        if (savedUrl && !examActive && !violationActive && !iosLoginAssistActive && document.getElementById("scannerBoxStart")?.style.display !== "flex") {
           currentExamUrl = savedUrl;
           banner.style.display = "block";
         } else {
@@ -1035,6 +1087,44 @@
         if (nisEl) nisEl.textContent = `NIS: ${nisValue || "-"}`;
         const pop = document.getElementById("overlayCardVerified");
         if (pop) pop.style.display = "flex";
+      }
+
+      function showIosLoginAssistOverlay(url) {
+        currentExamUrl = url || currentExamUrl || readSavedExamUrl();
+        saveSessionState(currentExamUrl);
+        iosLoginAssistActive = true;
+        examActive = false;
+        clearGuardTimers();
+        const pop = document.getElementById("overlayIosLoginAssist");
+        if (pop) pop.style.display = "flex";
+      }
+
+      function hideIosLoginAssistOverlay() {
+        iosLoginAssistActive = false;
+        const pop = document.getElementById("overlayIosLoginAssist");
+        if (pop) pop.style.display = "none";
+      }
+
+      function openIosFirstPartyLoginPopup() {
+        const targetUrl = buildExamTargetUrl(currentExamUrl || readSavedExamUrl());
+        if (!targetUrl) return;
+        iosLoginAssistActive = true;
+        examActive = false;
+        clearGuardTimers();
+        try {
+          iosPopupWindowRef = window.open(targetUrl, "webxam_ios_login");
+        } catch (e) {}
+      }
+
+      async function finalizeIosLoginAndEnterExam() {
+        try {
+          if (iosPopupWindowRef && !iosPopupWindowRef.closed) {
+            iosPopupWindowRef.close();
+          }
+        } catch (e) {}
+        iosPopupWindowRef = null;
+        hideIosLoginAssistOverlay();
+        await startLockedExamView(currentExamUrl || readSavedExamUrl());
       }
 
       function clearGuardTimers() {
@@ -1211,7 +1301,7 @@
       }
 
       function enforcePreExamWindowCheck() {
-        if (examActive || violationActive) return true;
+        if (examActive || violationActive || iosLoginAssistActive) return true;
         if (!enforceAllowedBrowserCheck()) return false;
 
         syncResumeExamBanner();
@@ -1291,6 +1381,7 @@
         if (devtoolsTriggered || legitimateExitInProgress) return;
         devtoolsTriggered = true;
         violationActive = true;
+        iosLoginAssistActive = false;
         hideCardVerifiedPopup();
         clearGuardTimers();
         if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
@@ -1935,7 +2026,7 @@
         setFrameHelperState(
           "loading",
           "Menghubungkan ke Server Ujian...",
-          "Pastikan koneksi internet aktif. Jika halaman login belum muncul dalam beberapa detik, tekan tombol di bawah."
+          "Pastikan koneksi internet aktif. Jika halaman login belum muncul atau iPhone meminta login ulang, gunakan tombol di bawah."
         );
 
         const container = document.getElementById("iframeContainer");
@@ -1963,7 +2054,7 @@
           setFrameHelperState(
             "alert",
             "Koneksi ke Server Ujian Gagal / Timeout",
-            "Server tidak merespons atau memblokir tampilan frame. Tekan Muat Ulang atau buka di Tab Baru tanpa kehilangan sesi."
+            "Server tidak merespons atau memblokir cookie. Tekan Muat Ulang atau ketuk Aktivasi Sesi iPhone."
           );
         });
 
@@ -1984,23 +2075,11 @@
         handshakeTimer = setInterval(sendHandshakeToFrame, 400);
       }
 
-      function openExamInNewTabSafely() {
-        const targetUrl = buildExamTargetUrl(currentExamUrl || readSavedExamUrl());
-        if (!targetUrl) return;
-        saveSessionState(currentExamUrl || readSavedExamUrl());
-        legitimateExitInProgress = true;
-        try {
-          window.open(targetUrl, "_blank", "noopener,noreferrer");
-        } catch (e) {}
-        setTimeout(() => {
-          legitimateExitInProgress = false;
-        }, 1200);
-      }
-
       let activeScanListenerRunner = null;
 
       function resetCardVerificationStep() {
         hideCardVerifiedPopup();
+        hideIosLoginAssistOverlay();
         cardVerified = false;
         studentNisId = "";
         clearSessionState();
@@ -2028,6 +2107,7 @@
       async function initEntryScanner() {
         if (!enforcePreExamWindowCheck()) return;
         hideCardVerifiedPopup();
+        hideIosLoginAssistOverlay();
 
         unlockAudioContext();
         await requestFullscreenSafe();
@@ -2042,7 +2122,7 @@
 
         async function attachScanListener() {
           await startCameraScan(document.getElementById("videoStart"), async (rawText) => {
-            if (verifyingCard || stepTransitioning || cardPopupVisible) return;
+            if (verifyingCard || stepTransitioning || cardPopupVisible || iosLoginAssistActive) return;
 
             if (!cardVerified) {
               const cardRes = parseExamCardBarcode(rawText);
@@ -2104,13 +2184,7 @@
         await attachScanListener();
       }
 
-      async function enterExamRoom(url) {
-        if (!cardVerified || !studentNisId) {
-          resetCardVerificationStep();
-          return;
-        }
-
-        stopCameraScan();
+      async function startLockedExamView(url) {
         await requestFullscreenSafe();
 
         if (isSplitOrFloatingWindow()) {
@@ -2121,6 +2195,7 @@
         currentExamUrl = url;
         examActive = true;
         violationActive = false;
+        iosLoginAssistActive = false;
         legitimateExitInProgress = false;
         clearGuardTimers();
         saveSessionState(url);
@@ -2130,6 +2205,25 @@
         document.getElementById("screenExam").style.display = "flex";
 
         loadExamFrame(url);
+      }
+
+      async function enterExamRoom(url) {
+        if (!cardVerified || !studentNisId) {
+          resetCardVerificationStep();
+          return;
+        }
+
+        stopCameraScan();
+        currentExamUrl = url;
+        saveSessionState(url);
+
+        // Khusus iPhone/iPad: tampilkan jembatan login first-party sebelum mengunci ruang ujian
+        if (isAppleMobileBrowser()) {
+          showIosLoginAssistOverlay(url);
+          return;
+        }
+
+        await startLockedExamView(url);
       }
 
       function resumeSavedExamUrl() {
@@ -2207,6 +2301,7 @@
 
       function exitApplication() {
         legitimateExitInProgress = true;
+        iosLoginAssistActive = false;
         clearGuardTimers();
         if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         stopSirenAlarm();
@@ -2237,7 +2332,9 @@
 
       async function executeLegitimateExit() {
         legitimateExitInProgress = true;
+        iosLoginAssistActive = false;
         hideCardVerifiedPopup();
+        hideIosLoginAssistOverlay();
         clearGuardTimers();
         if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
@@ -2289,11 +2386,12 @@
       }
 
       function triggerViolation(reasonText, shouldSendToServer) {
-        if (legitimateExitInProgress) return;
+        if (legitimateExitInProgress || iosLoginAssistActive) return;
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
         hideCardVerifiedPopup();
+        hideIosLoginAssistOverlay();
         clearGuardTimers();
         if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         stopCameraScan();
@@ -2342,7 +2440,7 @@
       }
 
       window.addEventListener("beforeunload", (e) => {
-        if (legitimateExitInProgress) return;
+        if (legitimateExitInProgress || iosLoginAssistActive) return;
         if (examActive || violationActive) {
           const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
           sendLockActionToAppsScript("lock", msg);
@@ -2352,7 +2450,7 @@
       });
 
       window.addEventListener("pagehide", () => {
-        if (legitimateExitInProgress) return;
+        if (legitimateExitInProgress || iosLoginAssistActive) return;
         if (examActive || violationActive) {
           const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
           sendLockActionToAppsScript("lock", msg);
@@ -2361,17 +2459,17 @@
 
       window.addEventListener("pageshow", () => {
         legitimateExitInProgress = false;
-        if (!examActive && !violationActive) {
+        if (!examActive && !violationActive && !iosLoginAssistActive) {
           enforcePreExamWindowCheck();
         }
       });
 
       window.addEventListener("blur", () => {
-        if (!examActive || violationActive || legitimateExitInProgress) return;
+        if (!examActive || violationActive || legitimateExitInProgress || iosLoginAssistActive) return;
         if (blurCheckTimer) clearTimeout(blurCheckTimer);
         blurCheckTimer = setTimeout(() => {
           blurCheckTimer = null;
-          if (!examActive || violationActive || legitimateExitInProgress) return;
+          if (!examActive || violationActive || legitimateExitInProgress || iosLoginAssistActive) return;
           if (isInteractingWithExamFrame()) return;
           if (document.hasFocus && document.hasFocus()) return;
           triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
@@ -2385,10 +2483,10 @@
 
       document.addEventListener("visibilitychange", () => {
         if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
-        if (!document.hidden || !examActive || violationActive || legitimateExitInProgress) return;
+        if (!document.hidden || !examActive || violationActive || legitimateExitInProgress || iosLoginAssistActive) return;
         visibilityCheckTimer = setTimeout(() => {
           visibilityCheckTimer = null;
-          if (document.hidden && examActive && !violationActive && !legitimateExitInProgress) {
+          if (document.hidden && examActive && !violationActive && !legitimateExitInProgress && !iosLoginAssistActive) {
             if (isVirtualKeyboardLikelyOpen()) return;
             triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
           }
@@ -2396,9 +2494,9 @@
       });
 
       document.addEventListener("fullscreenchange", () => {
-        if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
+        if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress && !iosLoginAssistActive) {
           setTimeout(() => {
-            if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
+            if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress && !iosLoginAssistActive) {
               if (isVirtualKeyboardLikelyOpen()) return;
               triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen), mengaktifkan Floating Apps, atau Split-Screen.", true);
             }
@@ -2410,7 +2508,7 @@
         if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
         resizeGraceTimer = setTimeout(() => {
           resizeGraceTimer = null;
-          if (legitimateExitInProgress) return;
+          if (legitimateExitInProgress || iosLoginAssistActive) return;
           if (!examActive && !violationActive) {
             enforcePreExamWindowCheck();
             return;
@@ -2460,6 +2558,11 @@
         document.getElementById("btnClearCache")?.addEventListener("click", clearSiteCacheAndReload);
         document.getElementById("btnContinueToExamScan")?.addEventListener("click", continueToExamBarcodeScan);
         document.getElementById("btnRescanCardFromPopup")?.addEventListener("click", resetCardVerificationStep);
+
+        document.getElementById("btnIosOpenLoginPopup")?.addEventListener("click", openIosFirstPartyLoginPopup);
+        document.getElementById("btnIosConfirmLoggedIn")?.addEventListener("click", finalizeIosLoginAndEnterExam);
+        document.getElementById("btnIosSkipAssist")?.addEventListener("click", finalizeIosLoginAndEnterExam);
+
         document.getElementById("btnRescanStart")?.addEventListener("click", rescanActiveCamera);
         document.getElementById("btnSupRescan")?.addEventListener("click", rescanActiveCamera);
         document.getElementById("btnRefocus")?.addEventListener("click", triggerCameraRefocus);
@@ -2477,7 +2580,11 @@
           const target = currentExamUrl || readSavedExamUrl();
           if (target) loadExamFrame(target);
         });
-        document.getElementById("btnOpenExternalExam")?.addEventListener("click", openExamInNewTabSafely);
+        document.getElementById("btnOpenExternalExam")?.addEventListener("click", () => {
+          examActive = false;
+          clearGuardTimers();
+          showIosLoginAssistOverlay(currentExamUrl || readSavedExamUrl());
+        });
         document.getElementById("btnCancelReload")?.addEventListener("click", closeReloadModal);
         document.getElementById("btnConfirmReload")?.addEventListener("click", confirmReload);
         document.getElementById("btnResetViolation")?.addEventListener("click", () => openSupervisorScanner("RESET"));
@@ -2533,7 +2640,7 @@
       }
 
       setInterval(() => {
-        if (devtoolsTriggered || legitimateExitInProgress) return;
+        if (devtoolsTriggered || legitimateExitInProgress || iosLoginAssistActive) return;
         syncVisualViewportShrink();
 
         if (!examActive && !violationActive) {
