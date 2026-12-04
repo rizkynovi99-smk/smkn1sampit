@@ -2416,7 +2416,7 @@
 
         deviceSignatureId = await computeCrossBrowserDeviceId();
         const tagEl = document.getElementById("elDeviceTag");
-        if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
+        if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId} | Mode: ${isProxyMode() ? "PROXY" : "LANGSUNG"}`;
 
         try {
           const savedNis = sanitizeCode(sessionStorage.getItem("WEBXAM_ACTIVE_NIS") || localStorage.getItem("WEBXAM_LAST_NIS") || "");
