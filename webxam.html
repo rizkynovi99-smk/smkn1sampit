@@ -113,6 +113,50 @@
       border: 1px solid #ef4444;
     }
 
+    #resumeExamBanner {
+      display: none;
+      background: #0c4a6e;
+      color: #e0f2fe;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      max-width: 380px;
+      width: 100%;
+      margin-bottom: 12px;
+      line-height: 1.45;
+      border: 1px solid #0284c7;
+    }
+
+    .resume-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-resume-now {
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-resume-reset {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .start-cta-group {
       display: flex;
       flex-direction: column;
@@ -134,6 +178,17 @@
     }
     .btn-primary:active { transform: scale(0.98); }
     .btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-secondary-dark {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
     .btn-clear-cache {
       background: #1e293b;
@@ -297,6 +352,7 @@
       display: block;
       position: relative;
       z-index: 2;
+      background: transparent;
     }
 
     #frameHelper {
@@ -310,6 +366,20 @@
       padding: 24px;
       text-align: center;
       color: #0f172a;
+      background: #f8fafc;
+    }
+
+    #frameHelper.alert-mode {
+      z-index: 3;
+      background: #fff1f2;
+      color: #881337;
+    }
+
+    .helper-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .overlay {
@@ -535,6 +605,14 @@
       <b>-</b>
     </div>
 
+    <div id="resumeExamBanner">
+      <div><b>Sesi Ujian Sebelumnya Terdeteksi</b> — Jika halaman ujian gagal dimuat atau terputus, Anda dapat memuat ulang tanpa scan ulang dari awal.</div>
+      <div class="resume-actions">
+        <button id="btnResumeExamUrl" class="btn-resume-now" type="button">Muat Ulang Halaman Ujian</button>
+        <button id="btnClearSavedExamSession" class="btn-resume-reset" type="button">Batalkan Sesi</button>
+      </div>
+    </div>
+
     <div id="browserWarningBlock">
       <b>Browser Tidak Didukung!</b><br>
       Gunakan <b>Google Chrome</b> atau <b>Safari</b> untuk membuka portal ujian ini.
@@ -605,11 +683,14 @@
 
     <div id="iframeContainer">
       <div id="frameHelper">
-        <h3 style="margin-bottom:8px;">Menghubungkan ke Server Ujian...</h3>
-        <p style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
+        <h3 id="frameHelperTitle" style="margin-bottom:8px;">Menghubungkan ke Server Ujian...</h3>
+        <p id="frameHelperDesc" style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
           Pastikan koneksi internet aktif. Jika halaman login belum muncul dalam beberapa detik, tekan tombol di bawah.
         </p>
-        <button id="btnRetryFrame" class="btn-primary">Muat Ulang Koneksi Ujian</button>
+        <div class="helper-actions">
+          <button id="btnRetryFrame" class="btn-primary">Muat Ulang Koneksi Ujian</button>
+          <button id="btnOpenExternalExam" class="btn-secondary-dark" type="button">Buka di Tab Baru</button>
+        </div>
       </div>
     </div>
   </div>
@@ -678,6 +759,7 @@
       const VIOLATION_RETURN_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/webxam.html";
       const EXIT_REDIRECT_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/webxaam.html";
       const FETCH_TIMEOUT_MS = 12000;
+      const FRAME_LOAD_TIMEOUT_MS = 12000;
       const QR_DECODE_INTERVAL_MS = 85;
       const QR_MAX_DECODE_SIZE = 280;
 
@@ -701,6 +783,7 @@
       let legitimateExitInProgress = false;
       let currentExamUrl = "";
       let handshakeTimer = null;
+      let frameTimeoutTimer = null;
       let stepTransitioning = false;
       let cardPopupVisible = false;
       let resizeGraceTimer = null;
@@ -731,25 +814,62 @@
       let sirenInterval = null;
       let keepAliveAudio = null;
 
+      function saveSessionState(urlOverride) {
+        const activeUrl = urlOverride || currentExamUrl || "";
+        try {
+          if (studentNisId) {
+            sessionStorage.setItem("WEBXAM_ACTIVE_NIS", studentNisId);
+            localStorage.setItem("WEBXAM_LAST_NIS", studentNisId);
+          }
+          if (deviceSignatureId) {
+            sessionStorage.setItem("WEBXAM_ACTIVE_DEV", deviceSignatureId);
+          }
+          if (activeUrl) {
+            sessionStorage.setItem("WEBXAM_ACTIVE_URL", activeUrl);
+            localStorage.setItem("WEBXAM_LAST_URL", activeUrl);
+          }
+          sessionStorage.setItem("WEBXAM_PORTAL_URL", VIOLATION_RETURN_URL);
+        } catch (e) {}
+      }
+
+      function clearSessionState() {
+        currentExamUrl = "";
+        try {
+          sessionStorage.removeItem("WEBXAM_ACTIVE_NIS");
+          sessionStorage.removeItem("WEBXAM_ACTIVE_URL");
+          localStorage.removeItem("WEBXAM_LAST_URL");
+        } catch (e) {}
+      }
+
+      function readSavedExamUrl() {
+        try {
+          return sessionStorage.getItem("WEBXAM_ACTIVE_URL") || localStorage.getItem("WEBXAM_LAST_URL") || currentExamUrl || "";
+        } catch (e) {
+          return currentExamUrl || "";
+        }
+      }
+
+      function setFrameHelperState(mode, title, desc) {
+        const helper = document.getElementById("frameHelper");
+        const titleEl = document.getElementById("frameHelperTitle");
+        const descEl = document.getElementById("frameHelperDesc");
+        if (!helper) return;
+        helper.classList.toggle("alert-mode", mode === "alert");
+        if (titleEl && title) titleEl.textContent = title;
+        if (descEl && desc) descEl.textContent = desc;
+      }
+
       function isAppleMobileBrowser() {
         const ua = navigator.userAgent || "";
         return /iPhone|iPad|iPod/i.test(ua);
       }
 
-      function isMobileDeviceBrowser() {
-        const ua = navigator.userAgent || "";
-        return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-      }
-
       function isSupportedChromeOrSafari() {
         const ua = navigator.userAgent || "";
-
         const isInAppOrOther = /FBAN|FBAV|Instagram|Line\/|TikTok|Snapchat|wv\b|EdgA|EdgiOS|OPR|OPT|SamsungBrowser|UCBrowser|Firefox|FxiOS/i.test(ua);
         if (isInAppOrOther) return false;
-
         const isChrome = /Chrome\/|CriOS\//i.test(ua);
         if (isChrome) return true;
-
         const isSafari = /Safari\//i.test(ua) && !/Chrome|CriOS|Android/i.test(ua);
         return isSafari;
       }
@@ -774,6 +894,24 @@
           ctaGroup.style.display = "flex";
         }
         return true;
+      }
+
+      function syncResumeExamBanner() {
+        const banner = document.getElementById("resumeExamBanner");
+        if (!banner) return;
+        const savedUrl = readSavedExamUrl();
+
+        if (savedUrl && !examActive && !violationActive && document.getElementById("scannerBoxStart")?.style.display !== "flex") {
+          currentExamUrl = savedUrl;
+          banner.style.display = "block";
+        } else {
+          banner.style.display = "none";
+        }
+      }
+
+      function clearSavedExamSession() {
+        clearSessionState();
+        syncResumeExamBanner();
       }
 
       function markInputActivity() {
@@ -1076,6 +1214,8 @@
         if (examActive || violationActive) return true;
         if (!enforceAllowedBrowserCheck()) return false;
 
+        syncResumeExamBanner();
+
         const blockEl = document.getElementById("splitScreenBlock");
         const ctaGroup = document.getElementById("startCtaGroup");
         if (!blockEl || !ctaGroup) return true;
@@ -1153,6 +1293,7 @@
         violationActive = true;
         hideCardVerifiedPopup();
         clearGuardTimers();
+        if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
 
         sendLockActionToAppsScript("lock", reasonText);
         stopCameraScan();
@@ -1781,21 +1922,79 @@
       }
 
       function loadExamFrame(url) {
+        const targetUrl = url || readSavedExamUrl();
+        if (!targetUrl) return;
+        currentExamUrl = targetUrl;
+        saveSessionState(targetUrl);
+
+        if (frameTimeoutTimer) {
+          clearTimeout(frameTimeoutTimer);
+          frameTimeoutTimer = null;
+        }
+
+        setFrameHelperState(
+          "loading",
+          "Menghubungkan ke Server Ujian...",
+          "Pastikan koneksi internet aktif. Jika halaman login belum muncul dalam beberapa detik, tekan tombol di bawah."
+        );
+
         const container = document.getElementById("iframeContainer");
         const oldFrame = document.getElementById("examFrame");
         if (oldFrame) oldFrame.remove();
 
         const iframe = document.createElement("iframe");
         iframe.id = "examFrame";
-        iframe.src = buildExamTargetUrl(url);
+        iframe.src = buildExamTargetUrl(targetUrl);
         iframe.allow = "camera; microphone; fullscreen";
-        iframe.addEventListener("load", sendHandshakeToFrame);
+
+        iframe.addEventListener("load", () => {
+          if (frameTimeoutTimer) {
+            clearTimeout(frameTimeoutTimer);
+            frameTimeoutTimer = null;
+          }
+          sendHandshakeToFrame();
+        });
+
+        iframe.addEventListener("error", () => {
+          if (frameTimeoutTimer) {
+            clearTimeout(frameTimeoutTimer);
+            frameTimeoutTimer = null;
+          }
+          setFrameHelperState(
+            "alert",
+            "Koneksi ke Server Ujian Gagal / Timeout",
+            "Server tidak merespons atau memblokir tampilan frame. Tekan Muat Ulang atau buka di Tab Baru tanpa kehilangan sesi."
+          );
+        });
+
         iframe.addEventListener("pointerdown", markInputActivity, true);
         iframe.addEventListener("touchstart", markInputActivity, true);
         container.appendChild(iframe);
 
+        frameTimeoutTimer = setTimeout(() => {
+          frameTimeoutTimer = null;
+          setFrameHelperState(
+            "alert",
+            "Waktu Koneksi Habis (Timeout)",
+            "Halaman ujian belum merespons dalam batas waktu. Periksa koneksi lalu tekan Muat Ulang Koneksi Ujian."
+          );
+        }, FRAME_LOAD_TIMEOUT_MS);
+
         if (handshakeTimer) clearInterval(handshakeTimer);
         handshakeTimer = setInterval(sendHandshakeToFrame, 400);
+      }
+
+      function openExamInNewTabSafely() {
+        const targetUrl = buildExamTargetUrl(currentExamUrl || readSavedExamUrl());
+        if (!targetUrl) return;
+        saveSessionState(currentExamUrl || readSavedExamUrl());
+        legitimateExitInProgress = true;
+        try {
+          window.open(targetUrl, "_blank", "noopener,noreferrer");
+        } catch (e) {}
+        setTimeout(() => {
+          legitimateExitInProgress = false;
+        }, 1200);
       }
 
       let activeScanListenerRunner = null;
@@ -1804,10 +2003,8 @@
         hideCardVerifiedPopup();
         cardVerified = false;
         studentNisId = "";
-        try {
-          sessionStorage.removeItem("WEBXAM_ACTIVE_NIS");
-          sessionStorage.removeItem("WEBXAM_ACTIVE_URL");
-        } catch (e) {}
+        clearSessionState();
+        syncResumeExamBanner();
         updateStepInfoBox();
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
         if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
@@ -1835,6 +2032,7 @@
         unlockAudioContext();
         await requestFullscreenSafe();
 
+        document.getElementById("resumeExamBanner").style.display = "none";
         document.getElementById("startCtaGroup").style.display = "none";
         document.getElementById("scannerBoxStart").style.display = "flex";
         baseStartStatusColor = "#38bdf8";
@@ -1874,12 +2072,7 @@
 
               studentNisId = candidateNis;
               cardVerified = true;
-              try {
-                sessionStorage.setItem("WEBXAM_ACTIVE_NIS", studentNisId);
-                if (deviceSignatureId) {
-                  sessionStorage.setItem("WEBXAM_ACTIVE_DEV", deviceSignatureId);
-                }
-              } catch (e) {}
+              saveSessionState();
               updateStepInfoBox();
 
               stopCameraScan();
@@ -1917,6 +2110,7 @@
           return;
         }
 
+        stopCameraScan();
         await requestFullscreenSafe();
 
         if (isSplitOrFloatingWindow()) {
@@ -1927,27 +2121,30 @@
         currentExamUrl = url;
         examActive = true;
         violationActive = false;
+        legitimateExitInProgress = false;
         clearGuardTimers();
-
-        try {
-          sessionStorage.setItem("WEBXAM_ACTIVE_NIS", studentNisId);
-          sessionStorage.setItem("WEBXAM_ACTIVE_DEV", deviceSignatureId || "");
-          sessionStorage.setItem("WEBXAM_ACTIVE_URL", url);
-        } catch (e) {}
-
-        // Navigasi penuh (top-level) pada perangkat seluler (iOS & Android) agar cookie sesi login berjalan sebagai first-party
-        if (isMobileDeviceBrowser()) {
-          legitimateExitInProgress = true;
-          window.location.assign(buildExamTargetUrl(url));
-          return;
-        }
-
+        saveSessionState(url);
         lockBrowserBackHistory();
 
         document.getElementById("screenStart").style.display = "none";
         document.getElementById("screenExam").style.display = "flex";
 
         loadExamFrame(url);
+      }
+
+      function resumeSavedExamUrl() {
+        const savedUrl = readSavedExamUrl();
+        try {
+          if (!studentNisId) {
+            studentNisId = sanitizeCode(sessionStorage.getItem("WEBXAM_ACTIVE_NIS") || localStorage.getItem("WEBXAM_LAST_NIS") || "");
+          }
+        } catch (e) {}
+
+        if (!savedUrl) return;
+        currentExamUrl = savedUrl;
+        if (!studentNisId) studentNisId = "PESERTA";
+        cardVerified = true;
+        enterExamRoom(savedUrl);
       }
 
       function goIframeBack() {
@@ -2011,6 +2208,7 @@
       function exitApplication() {
         legitimateExitInProgress = true;
         clearGuardTimers();
+        if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         stopSirenAlarm();
         stopCameraScan();
 
@@ -2041,15 +2239,13 @@
         legitimateExitInProgress = true;
         hideCardVerifiedPopup();
         clearGuardTimers();
+        if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         examActive = false;
         violationActive = false;
         cardVerified = false;
         studentNisId = "";
-        try {
-          sessionStorage.removeItem("WEBXAM_ACTIVE_NIS");
-          sessionStorage.removeItem("WEBXAM_ACTIVE_URL");
-        } catch (e) {}
+        clearSessionState();
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
         closeSupervisorScanner();
 
@@ -2099,6 +2295,7 @@
 
         hideCardVerifiedPopup();
         clearGuardTimers();
+        if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         stopCameraScan();
         lastViolationAt = now;
         violationActive = true;
@@ -2159,6 +2356,13 @@
         if (examActive || violationActive) {
           const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
           sendLockActionToAppsScript("lock", msg);
+        }
+      });
+
+      window.addEventListener("pageshow", () => {
+        legitimateExitInProgress = false;
+        if (!examActive && !violationActive) {
+          enforcePreExamWindowCheck();
         }
       });
 
@@ -2251,6 +2455,8 @@
 
       function bindUIEvents() {
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
+        document.getElementById("btnResumeExamUrl")?.addEventListener("click", resumeSavedExamUrl);
+        document.getElementById("btnClearSavedExamSession")?.addEventListener("click", clearSavedExamSession);
         document.getElementById("btnClearCache")?.addEventListener("click", clearSiteCacheAndReload);
         document.getElementById("btnContinueToExamScan")?.addEventListener("click", continueToExamBarcodeScan);
         document.getElementById("btnRescanCardFromPopup")?.addEventListener("click", resetCardVerificationStep);
@@ -2268,8 +2474,10 @@
         document.getElementById("btnFrameReload")?.addEventListener("click", openReloadModal);
         document.getElementById("btnFrameExit")?.addEventListener("click", () => openSupervisorScanner("EXIT"));
         document.getElementById("btnRetryFrame")?.addEventListener("click", () => {
-          if (currentExamUrl) loadExamFrame(currentExamUrl);
+          const target = currentExamUrl || readSavedExamUrl();
+          if (target) loadExamFrame(target);
         });
+        document.getElementById("btnOpenExternalExam")?.addEventListener("click", openExamInNewTabSafely);
         document.getElementById("btnCancelReload")?.addEventListener("click", closeReloadModal);
         document.getElementById("btnConfirmReload")?.addEventListener("click", confirmReload);
         document.getElementById("btnResetViolation")?.addEventListener("click", () => openSupervisorScanner("RESET"));
@@ -2289,14 +2497,19 @@
         if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
 
         try {
-          const savedNis = sanitizeCode(sessionStorage.getItem("WEBXAM_ACTIVE_NIS") || "");
+          const savedNis = sanitizeCode(sessionStorage.getItem("WEBXAM_ACTIVE_NIS") || localStorage.getItem("WEBXAM_LAST_NIS") || "");
           if (savedNis) {
             studentNisId = savedNis;
             cardVerified = true;
           }
+          const savedUrl = readSavedExamUrl();
+          if (savedUrl) {
+            currentExamUrl = savedUrl;
+          }
         } catch (e) {}
 
         updateStepInfoBox();
+        syncResumeExamBanner();
 
         if (hasAppsScriptEndpoint()) {
           const checkRes = await checkLockFromAppsScript(studentNisId);
