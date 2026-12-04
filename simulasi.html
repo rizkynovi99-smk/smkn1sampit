@@ -711,6 +711,11 @@
       let sirenInterval = null;
       let keepAliveAudio = null;
 
+      function isAppleMobileBrowser() {
+        const ua = navigator.userAgent || "";
+        return /iPhone|iPad|iPod/i.test(ua);
+      }
+
       function markInputActivity() {
         lastInputInteractionAt = Date.now();
       }
@@ -991,26 +996,19 @@
         const vw = window.innerWidth || document.documentElement.clientWidth || 0;
         const vh = window.innerHeight || document.documentElement.clientHeight || 0;
         const ow = window.outerWidth || vw;
-        const oh = window.outerHeight || vh;
 
         const isLandscape = vw > vh;
         const sw = isLandscape
           ? Math.max(window.screen.width, window.screen.height)
           : Math.min(window.screen.width, window.screen.height);
-        const sh = isLandscape
-          ? Math.min(window.screen.width, window.screen.height)
-          : Math.max(window.screen.width, window.screen.height);
 
         const effW = Math.min(vw, ow);
-        const effH = Math.min(vh, oh);
 
-        if (!sw || !sh) return false;
+        if (!sw) return false;
 
         const widthRatio = effW / sw;
         const widthShrink = (sw - effW) > 160;
 
-        // Pada layar ponsel, penyusutan vertikal ditangani oleh isVirtualKeyboardLikelyOpen()
-        // sehingga perubahan tinggi saat keyboard iOS muncul tidak memicu pelanggaran palsu.
         return (widthRatio < 0.72) || widthShrink;
       }
 
@@ -1131,7 +1129,7 @@
       });
 
       function runDevToolsGuard() {
-        if (devtoolsTriggered || legitimateExitInProgress || activeStream) return;
+        if (devtoolsTriggered || legitimateExitInProgress || activeStream || isAppleMobileBrowser()) return;
         const t0 = performance.now();
         (function () {}).constructor("debugger")();
         if (performance.now() - t0 > 220) {
@@ -1714,15 +1712,20 @@
         }
       }
 
+      function buildExamTargetUrl(rawUrl) {
+        const sep = rawUrl.includes("?") ? "&" : "?";
+        const devParam = deviceSignatureId ? `&dev=${encodeURIComponent(deviceSignatureId)}` : "";
+        return `${rawUrl}${sep}nis=${encodeURIComponent(studentNisId)}${devParam}&examsafe_ts=${Date.now()}`;
+      }
+
       function loadExamFrame(url) {
         const container = document.getElementById("iframeContainer");
         const oldFrame = document.getElementById("examFrame");
         if (oldFrame) oldFrame.remove();
 
-        const sep = url.includes("?") ? "&" : "?";
         const iframe = document.createElement("iframe");
         iframe.id = "examFrame";
-        iframe.src = `${url}${sep}nis=${encodeURIComponent(studentNisId)}&examsafe_ts=${Date.now()}`;
+        iframe.src = buildExamTargetUrl(url);
         iframe.allow = "camera; microphone; fullscreen";
         iframe.addEventListener("load", sendHandshakeToFrame);
         iframe.addEventListener("pointerdown", markInputActivity, true);
@@ -1739,6 +1742,10 @@
         hideCardVerifiedPopup();
         cardVerified = false;
         studentNisId = "";
+        try {
+          sessionStorage.removeItem("WEBXAM_ACTIVE_NIS");
+          sessionStorage.removeItem("WEBXAM_ACTIVE_URL");
+        } catch (e) {}
         updateStepInfoBox();
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
         if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
@@ -1805,6 +1812,12 @@
 
               studentNisId = candidateNis;
               cardVerified = true;
+              try {
+                sessionStorage.setItem("WEBXAM_ACTIVE_NIS", studentNisId);
+                if (deviceSignatureId) {
+                  sessionStorage.setItem("WEBXAM_ACTIVE_DEV", deviceSignatureId);
+                }
+              } catch (e) {}
               updateStepInfoBox();
 
               stopCameraScan();
@@ -1853,6 +1866,19 @@
         examActive = true;
         violationActive = false;
         clearGuardTimers();
+
+        try {
+          sessionStorage.setItem("WEBXAM_ACTIVE_NIS", studentNisId);
+          sessionStorage.setItem("WEBXAM_ACTIVE_DEV", deviceSignatureId || "");
+          sessionStorage.setItem("WEBXAM_ACTIVE_URL", url);
+        } catch (e) {}
+
+        // Navigasi penuh (top-level) pada iPhone agar cookie sesi login tidak terblokir sebagai third-party cookie di iframe
+        if (isAppleMobileBrowser()) {
+          legitimateExitInProgress = true;
+          window.location.assign(buildExamTargetUrl(url));
+          return;
+        }
 
         lockBrowserBackHistory();
 
@@ -1958,6 +1984,10 @@
         violationActive = false;
         cardVerified = false;
         studentNisId = "";
+        try {
+          sessionStorage.removeItem("WEBXAM_ACTIVE_NIS");
+          sessionStorage.removeItem("WEBXAM_ACTIVE_URL");
+        } catch (e) {}
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
         closeSupervisorScanner();
 
@@ -2195,6 +2225,14 @@
         deviceSignatureId = await computeCrossBrowserDeviceId();
         const tagEl = document.getElementById("elDeviceTag");
         if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
+
+        try {
+          const savedNis = sanitizeCode(sessionStorage.getItem("WEBXAM_ACTIVE_NIS") || "");
+          if (savedNis) {
+            studentNisId = savedNis;
+            cardVerified = true;
+          }
+        } catch (e) {}
 
         updateStepInfoBox();
 
