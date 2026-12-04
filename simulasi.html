@@ -384,6 +384,11 @@
       text-align: center;
     }
 
+    #overlayStepPopup {
+      z-index: 9994;
+      background: rgba(15, 23, 42, 0.85);
+    }
+
     .modal-card {
       background: #ffffff;
       color: #0f172a;
@@ -392,11 +397,23 @@
       max-width: 380px;
       width: 100%;
       text-align: left;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .step-popup-badge {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
     }
 
     .modal-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
-    .modal-card p { font-size: 0.9rem; color: #475569; line-height: 1.5; margin-bottom: 20px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .modal-card p { font-size: 0.9rem; color: #475569; line-height: 1.5; margin-bottom: 18px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
     .btn-secondary {
       background: #e2e8f0;
@@ -557,6 +574,22 @@
       <div class="scanner-actions">
         <button id="btnTorch" class="btn-flash">Nyalakan Lampu Flash</button>
         <button id="btnResetCardStep" class="btn-flash">Ulang Kartu</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlayStepPopup" class="overlay">
+    <div class="modal-card">
+      <div class="step-popup-badge">STEP 1 SELESAI • LANJUT STEP 2</div>
+      <h3>Kartu Ujian Terverifikasi</h3>
+      <p id="stepPopupDesc">
+        NIS terverifikasi. Lanjutkan ke <b>Step 2</b> untuk memindai <b>Barcode Masuk Ujian</b> hari ini.
+      </p>
+      <div class="modal-actions">
+        <button id="btnStepPopupResetCard" class="btn-secondary" type="button">Ulang Kartu</button>
+        <button id="btnStepPopupContinue" class="btn-primary" style="padding:10px 16px;font-size:0.9rem;" type="button">
+          Lanjut ke Step 2
+        </button>
       </div>
     </div>
   </div>
@@ -927,6 +960,20 @@
           ? `<b>2. NIS ${studentNisId} Valid — Scan Barcode Masuk Ujian</b>`
           : "<b>1. Wajib Scan Barcode Kartu Ujian</b>";
         el.innerHTML = `Status Tahap: ${stepLabel}`;
+      }
+
+      function openStepTransitionPopup(nisValue) {
+        const popup = document.getElementById("overlayStepPopup");
+        const desc = document.getElementById("stepPopupDesc");
+        if (desc) {
+          desc.innerHTML = `Kartu ujian dengan NIS <b>${nisValue}</b> berhasil diverifikasi. Tekan <b>Lanjut ke Step 2</b> untuk memindai <b>Barcode Masuk Ujian</b> hari ini.`;
+        }
+        if (popup) popup.style.display = "flex";
+      }
+
+      function closeStepTransitionPopup() {
+        const popup = document.getElementById("overlayStepPopup");
+        if (popup) popup.style.display = "none";
       }
 
       function updateViolationIdentityLabel() {
@@ -1862,6 +1909,7 @@
       }
 
       function resetCardVerificationStep() {
+        closeStepTransitionPopup();
         cardVerified = false;
         studentNisId = "";
         stepTransitioning = false;
@@ -1869,6 +1917,62 @@
         syncResumeExamBanner();
         updateStepInfoBox();
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
+      }
+
+      async function continueToStepTwoFromPopup() {
+        closeStepTransitionPopup();
+        stepTransitioning = false;
+        updateStepInfoBox();
+        setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`, "#4ade80");
+        await startCameraScan(document.getElementById("videoStart"), handleStartBarcodeDetected);
+      }
+
+      async function handleStartBarcodeDetected(rawText) {
+        if (stepTransitioning) return;
+
+        if (!cardVerified) {
+          const cardRes = parseExamCardBarcode(rawText);
+          if (!cardRes.valid) {
+            setStartStatus(cardRes.reason, "#f87171");
+            return;
+          }
+
+          stepTransitioning = true;
+          stopCameraScan();
+          const candidateNis = cardRes.nis;
+          setStartStatus(`Kartu terbaca (NIS: ${candidateNis}). Memeriksa status kunci...`, "#38bdf8");
+
+          if (hasAppsScriptEndpoint()) {
+            const checkRes = await checkLockFromAppsScript(candidateNis);
+            if (checkRes && checkRes.locked) {
+              studentNisId = candidateNis;
+              updateStepInfoBox();
+              stepTransitioning = false;
+              triggerViolation(
+                checkRes.reason || "Perangkat atau NIS ini terkunci akibat pelanggaran sebelumnya.",
+                false
+              );
+              return;
+            }
+          }
+
+          studentNisId = candidateNis;
+          cardVerified = true;
+          saveSessionState();
+          updateStepInfoBox();
+          setStartStatus(`NIS ${studentNisId} valid • Konfirmasi perpindahan ke Step 2...`, "#4ade80");
+          openStepTransitionPopup(studentNisId);
+          return;
+        }
+
+        const examRes = parseEntryBarcode(rawText);
+        if (examRes.valid) {
+          setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian di dalam Webxam...`, "#4ade80");
+          stopCameraScan();
+          enterExamRoom(examRes.url);
+        } else {
+          setStartStatus(examRes.reason, "#f87171");
+        }
       }
 
       async function initEntryScanner() {
@@ -1883,8 +1987,6 @@
         baseStartStatusColor = "#38bdf8";
         renderStartStatus();
 
-        let verifyingCard = false;
-
         if (!cardVerified) {
           setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
         } else {
@@ -1892,56 +1994,7 @@
         }
         updateStepInfoBox();
 
-        await startCameraScan(document.getElementById("videoStart"), async (rawText) => {
-          if (verifyingCard || stepTransitioning) return;
-
-          if (!cardVerified) {
-            const cardRes = parseExamCardBarcode(rawText);
-            if (!cardRes.valid) {
-              setStartStatus(cardRes.reason, "#f87171");
-              return;
-            }
-
-            verifyingCard = true;
-            stepTransitioning = true;
-            const candidateNis = cardRes.nis;
-            setStartStatus(`Kartu terbaca (NIS: ${candidateNis}). Memeriksa status kunci...`, "#38bdf8");
-
-            if (hasAppsScriptEndpoint()) {
-              const checkRes = await checkLockFromAppsScript(candidateNis);
-              if (checkRes && checkRes.locked) {
-                studentNisId = candidateNis;
-                updateStepInfoBox();
-                stopCameraScan();
-                verifyingCard = false;
-                stepTransitioning = false;
-                triggerViolation(
-                  checkRes.reason || "Perangkat atau NIS ini terkunci akibat pelanggaran sebelumnya.",
-                  false
-                );
-                return;
-              }
-            }
-
-            studentNisId = candidateNis;
-            cardVerified = true;
-            saveSessionState();
-            updateStepInfoBox();
-            verifyingCard = false;
-            stepTransitioning = false;
-            setStartStatus(`NIS ${studentNisId} valid • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`, "#4ade80");
-            return;
-          }
-
-          const examRes = parseEntryBarcode(rawText);
-          if (examRes.valid) {
-            setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian di dalam Webxam...`, "#4ade80");
-            stopCameraScan();
-            enterExamRoom(examRes.url);
-          } else {
-            setStartStatus(examRes.reason, "#f87171");
-          }
-        });
+        await startCameraScan(document.getElementById("videoStart"), handleStartBarcodeDetected);
       }
 
       async function enterExamRoom(url) {
@@ -1950,6 +2003,7 @@
           return;
         }
 
+        closeStepTransitionPopup();
         stopCameraScan();
         await requestFullscreenSafe();
 
@@ -2077,6 +2131,7 @@
 
       async function executeLegitimateExit() {
         legitimateExitInProgress = true;
+        closeStepTransitionPopup();
         clearGuardTimers();
         if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
@@ -2132,6 +2187,7 @@
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
+        closeStepTransitionPopup();
         clearGuardTimers();
         if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         stopCameraScan();
@@ -2296,6 +2352,9 @@
         document.getElementById("btnResumeExamUrl")?.addEventListener("click", resumeSavedExamUrl);
         document.getElementById("btnClearSavedExamSession")?.addEventListener("click", clearSavedExamSession);
         document.getElementById("btnClearCache")?.addEventListener("click", clearSiteCacheAndReload);
+
+        document.getElementById("btnStepPopupContinue")?.addEventListener("click", continueToStepTwoFromPopup);
+        document.getElementById("btnStepPopupResetCard")?.addEventListener("click", resetCardVerificationStep);
 
         document.getElementById("btnRescanStart")?.addEventListener("click", rescanActiveCamera);
         document.getElementById("btnSupRescan")?.addEventListener("click", rescanActiveCamera);
