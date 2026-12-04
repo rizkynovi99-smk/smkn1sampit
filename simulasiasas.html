@@ -520,7 +520,7 @@
 <body>
 
   <div id="screenStart">
-    <span class="ver-pill">Karya Tim IT • WebxamBrowser</span>
+    <span class="ver-pill">Karya Tim IT • Instan iOS Guard</span>
     <div class="brand-title">WebxamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
       Gunakan <b>Safari</b> atau <b>Google Chrome</b>. Langkah 1: Scan <b>Barcode Kartu Ujian</b>. Langkah 2: Scan <b>Barcode Masuk Ujian</b> hari ini untuk membuka sesi ujian terpantau.
@@ -702,7 +702,6 @@
       let windowWatchTimer = null;
       let stepTransitioning = false;
       let resizeGraceTimer = null;
-      let visibilityCheckTimer = null;
       let lastInputInteractionAt = 0;
       let lastViewportShrinkAt = 0;
       let lastVisualHeight = 0;
@@ -942,10 +941,6 @@
         return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       }
 
-      function clearGuardTimers() {
-        if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
-      }
-
       function updateStepInfoBox() {
         const el = document.getElementById("elStepInfo");
         if (!el) return;
@@ -1037,6 +1032,22 @@
         const nisVal = sanitizeCode(studentNisId);
         if (!hasAppsScriptEndpoint() || (!deviceSignatureId && !nisVal)) return null;
 
+        const payloadStr = JSON.stringify({
+          action: action,
+          dev: deviceSignatureId || "",
+          nis: nisVal || "",
+          reason: reasonText || "",
+          _t: Date.now()
+        });
+
+        // Gunakan sendBeacon untuk aksi lock agar tetap terkirim saat tab/aplikasi iOS membeku
+        if (action === "lock" && typeof navigator.sendBeacon === "function") {
+          try {
+            const blob = new Blob([payloadStr], { type: "text/plain;charset=utf-8" });
+            navigator.sendBeacon(APPS_SCRIPT_WEB_APP_URL, blob);
+          } catch (e) {}
+        }
+
         const maxAttempts = action === "lock" ? 2 : 1;
         for (let attempt = 1; attempt <= maxAttempts; attempt++) {
           try {
@@ -1044,13 +1055,7 @@
               method: "POST",
               cache: "no-store",
               headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({
-                action: action,
-                dev: deviceSignatureId || "",
-                nis: nisVal || "",
-                reason: reasonText || "",
-                _t: Date.now()
-              }),
+              body: payloadStr,
               keepalive: true
             });
             if (res.ok) return await res.json();
@@ -1212,7 +1217,6 @@
         if (devtoolsTriggered || legitimateExitInProgress) return;
         devtoolsTriggered = true;
         violationActive = true;
-        clearGuardTimers();
         closeExamPopupWindow();
 
         sendLockActionToAppsScript("lock", reasonText);
@@ -1454,7 +1458,9 @@
         const fullUrl = rawTarget.startsWith("/") ? `${_B}${rawTarget}` : rawTarget;
         try {
           const u = new URL(fullUrl);
-          if (u.protocol === "https:" && u.hostname === _H) return { valid: true, url: u.href };
+          if (u.protocol === "https:" && u.hostname === _H) {
+            return { valid: true, url: u.href };
+          }
         } catch (e) {}
         return { valid: false, reason: "Tujuan ujian tidak diizinkan." };
       }
@@ -1828,7 +1834,7 @@
           if (!examWindowRef || examWindowRef.closed) {
             triggerViolation("Jendela sesi ujian ditutup paksa tanpa melakukan Scan Barcode Keluar.", true);
           }
-        }, 1000);
+        }, 400);
       }
 
       function openOrFocusExamPopup(rawUrl) {
@@ -1975,7 +1981,6 @@
         examActive = true;
         violationActive = false;
         legitimateExitInProgress = false;
-        clearGuardTimers();
         saveSessionState(url);
         lockBrowserBackHistory();
 
@@ -2049,7 +2054,6 @@
 
       function exitApplication() {
         legitimateExitInProgress = true;
-        clearGuardTimers();
         closeExamPopupWindow();
         stopSirenAlarm();
         stopCameraScan();
@@ -2081,7 +2085,6 @@
         legitimateExitInProgress = true;
         pausingForSupervisorScan = false;
         closeStepTransitionPopup();
-        clearGuardTimers();
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         closeExamPopupWindow();
         examActive = false;
@@ -2104,7 +2107,6 @@
         legitimateExitInProgress = true;
         pausingForSupervisorScan = false;
         stopSirenAlarm();
-        clearGuardTimers();
         await sendLockActionToAppsScript("unlock", "");
         document.getElementById("overlayViolation").style.display = "none";
         await executeLegitimateExit();
@@ -2119,7 +2121,6 @@
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
         closeStepTransitionPopup();
-        clearGuardTimers();
         closeExamPopupWindow();
         stopCameraScan();
         lastViolationAt = now;
@@ -2172,10 +2173,11 @@
       });
 
       window.addEventListener("pagehide", () => {
-        if (legitimateExitInProgress) return;
-        if (examActive || violationActive) {
-          const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
-          sendLockActionToAppsScript("lock", msg);
+        if (legitimateExitInProgress || pausingForSupervisorScan) return;
+        if (examActive && !violationActive) {
+          triggerViolation("Aplikasi browser ditutup atau ditinggalkan saat sesi ujian aktif.", true);
+        } else if (violationActive) {
+          sendLockActionToAppsScript("lock", "Aplikasi browser ditutup paksa saat sesi terkunci.");
         }
       });
 
@@ -2190,16 +2192,11 @@
         if (violationActive && !legitimateExitInProgress) startSirenAlarm();
       });
 
+      // Eksekusi pelanggaran instan tanpa jeda setTimeout agar tidak terpotong pembekuan tab iOS
       document.addEventListener("visibilitychange", () => {
-        if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
         if (!document.hidden || !examActive || violationActive || legitimateExitInProgress || pausingForSupervisorScan) return;
-        visibilityCheckTimer = setTimeout(() => {
-          visibilityCheckTimer = null;
-          if (document.hidden && examActive && !violationActive && !legitimateExitInProgress && !pausingForSupervisorScan) {
-            if (isVirtualKeyboardLikelyOpen()) return;
-            triggerViolation("Terdeteksi meninggalkan halaman ujian atau berpindah aplikasi saat ujian berlangsung.", true);
-          }
-        }, 900);
+        if (isVirtualKeyboardLikelyOpen()) return;
+        triggerViolation("Terdeteksi meninggalkan halaman ujian atau berpindah aplikasi saat ujian berlangsung.", true);
       });
 
       function scheduleWindowCheckAfterRotation() {
