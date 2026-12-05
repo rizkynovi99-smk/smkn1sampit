@@ -923,6 +923,30 @@
         return false;
       }
 
+      function isSplitOrFloatingWindow() {
+        try {
+          const iw = window.innerWidth || document.documentElement.clientWidth || 0;
+          const ih = window.innerHeight || document.documentElement.clientHeight || 0;
+          const sw = window.screen ? (window.screen.width || 0) : 0;
+          const sh = window.screen ? (window.screen.height || 0) : 0;
+
+          if (iw <= 0 || ih <= 0) return false;
+
+          if (sw > 0 && sh > 0) {
+            const isPortraitScreen = sh >= sw;
+            if (isPortraitScreen) {
+              if (iw < sw * 0.65 || ih < sh * 0.55) return true;
+            } else {
+              if (iw < sw * 0.45 || ih < sh * 0.65) return true;
+            }
+          }
+
+          const ratio = iw / ih;
+          if (ratio > 2.35 || ratio < 0.32) return true;
+        } catch (_) {}
+        return false;
+      }
+
       function detectFloatingAppViolationReason() {
         if (violationActive || legitimateExitInProgress) return null;
         if (isVirtualKeyboardLikelyOpen()) return null;
@@ -946,6 +970,132 @@
           return true;
         }
         return false;
+      }
+
+      function clearGuardTimers() {
+        if (blurCheckTimer) { clearTimeout(blurCheckTimer); blurCheckTimer = null; }
+        if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
+      }
+
+      function sanitizeCode(val) {
+        return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      }
+
+      function parseExamCardBarcode(raw) {
+        const clean = String(raw || "").trim();
+        if (!clean) return { valid: false, reason: "Barcode kartu kosong." };
+        const match = clean.match(/(?:NIS[:=_-]?)?(\d{4,12})/i);
+        const nis = sanitizeCode(match ? match[1] : clean);
+        if (!nis || nis.length < 4) {
+          return { valid: false, reason: "Format Barcode Kartu Ujian tidak valid." };
+        }
+        return { valid: true, nis };
+      }
+
+      function updateStepInfoBox() {
+        const el = document.getElementById("elStepInfo");
+        if (!el) return;
+        if (!cardVerified) {
+          el.innerHTML = `Status Tahap: <b>1. Wajib Scan Barcode Kartu Ujian</b><br>NIS: <b>-</b>`;
+        } else {
+          el.innerHTML = `Status Tahap: <b>2. Scan Barcode Masuk Ujian</b><br>NIS: <b>${studentNisId || "-"}</b>`;
+        }
+      }
+
+      function updateViolationIdentityLabel() {
+        const el = document.getElementById("violationDeviceId");
+        if (el) {
+          el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}`;
+        }
+      }
+
+      async function computeCrossBrowserDeviceId() {
+        try {
+          const raw = [
+            navigator.userAgent || "",
+            navigator.platform || "",
+            navigator.language || "",
+            (window.screen && window.screen.width) || "",
+            (window.screen && window.screen.height) || "",
+            (window.screen && window.screen.colorDepth) || "",
+            navigator.hardwareConcurrency || ""
+          ].join("|");
+
+          if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+            const buf = new TextEncoder().encode(raw);
+            const digest = await window.crypto.subtle.digest("SHA-256", buf);
+            const hex = Array.from(new Uint8Array(digest))
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("");
+            return hex.slice(0, 16).toUpperCase();
+          }
+
+          let h = 2166136261;
+          for (let i = 0; i < raw.length; i++) {
+            h ^= raw.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          return (h >>> 0).toString(16).toUpperCase().padStart(8, "0");
+        } catch (_) {
+          return "DEV-UNKNOWN";
+        }
+      }
+
+      function hasAppsScriptEndpoint() {
+        return typeof APPS_SCRIPT_WEB_APP_URL === "string" &&
+          APPS_SCRIPT_WEB_APP_URL.startsWith("https://script.google.com/macros/s/");
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs || FETCH_TIMEOUT_MS) : null;
+        try {
+          const res = await fetch(url, { ...(options || {}), signal: controller ? controller.signal : undefined });
+          return res;
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      async function checkLockFromAppsScript(nis) {
+        if (!hasAppsScriptEndpoint()) return null;
+        try {
+          const u = new URL(APPS_SCRIPT_WEB_APP_URL);
+          u.searchParams.set("action", "check");
+          u.searchParams.set("device_id", deviceSignatureId || "");
+          if (nis) u.searchParams.set("nis", nis);
+          const res = await fetchWithTimeout(u.toString(), { method: "GET", cache: "no-store" }, FETCH_TIMEOUT_MS);
+          if (!res.ok) return null;
+          return await res.json();
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function sendLockActionToAppsScript(actionType, reasonText) {
+        if (!hasAppsScriptEndpoint()) return null;
+        try {
+          const body = new URLSearchParams({
+            action: actionType,
+            device_id: deviceSignatureId || "",
+            nis: studentNisId || "",
+            reason: reasonText || ""
+          });
+          const res = await fetchWithTimeout(
+            APPS_SCRIPT_WEB_APP_URL,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+              body: body.toString(),
+              cache: "no-store"
+            },
+            FETCH_TIMEOUT_MS
+          );
+          if (!res.ok) return null;
+          return await res.json();
+        } catch (_) {
+          return null;
+        }
       }
 
       function withNoCacheParam(rawUrl) {
@@ -1012,10 +1162,6 @@
         baseSupHintText = String(text || "").replace(/^\[Kamera (?:Depan|Belakang)\]\s*/i, "");
         if (color) baseSupHintColor = color;
         renderSupHint();
-      }
-
-      function sanitizeCode(val) {
-        return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       }
 
       function hideCardVerifiedPopup() {
@@ -2082,8 +2228,14 @@
         }
       });
 
-      window.addEventListener("pointerdown", markInputActivity, true);
-      window.addEventListener("touchstart", markInputActivity, true);
+      window.addEventListener("pointerdown", () => {
+        markInputActivity();
+        unlockAudioContext();
+      }, true);
+      window.addEventListener("touchstart", () => {
+        markInputActivity();
+        unlockAudioContext();
+      }, true);
       window.addEventListener("focusin", markInputActivity, true);
       if (window.visualViewport) {
         lastVisualHeight = window.visualViewport.height || 0;
