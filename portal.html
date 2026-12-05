@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Ujian SMKN 1 Sampit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #appFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: none;
+      background: #ffffff;
+      z-index: 40;
+    }
+    #fsNotice {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(248, 250, 252, 0.96);
+      z-index: 50;
+      padding: 16px;
+    }
+    #cheatNotice {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 flex items-center justify-center p-4">
+  <main id="launcherCard" class="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-6 text-center">
+    <div class="mx-auto mb-3 h-12 w-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-semibold text-lg">
+      ↗
+    </div>
+    <h1 class="text-xl font-bold text-slate-900">Portal Akses Ujian</h1>
+    <p class="mt-2 text-sm text-slate-600">
+      Tekan tombol di bawah untuk memulai ujian dalam mode tampilan penuh.
+    </p>
+
+    <button
+      id="btnBuka"
+      type="button"
+      class="mt-6 w-full rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-medium py-3 px-4 transition cursor-pointer"
+    >
+      Buka Halaman Ujian
+    </button>
+
+    <p id="statusAkses" class="mt-3 text-xs text-slate-500 min-h-[1rem]"></p>
+  </main>
+
+  <iframe
+    id="appFrame"
+    title="Aplikasi Ujian"
+    allow="camera *; microphone *; geolocation *; fullscreen *; autoplay *"
+    allowfullscreen
+  ></iframe>
+
+  <!-- Peringatan Keluar Fullscreen -->
+  <div id="fsNotice">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6 text-center">
+      <h2 class="text-lg font-bold text-slate-900">Mode Layar Penuh Keluar</h2>
+      <p class="mt-2 text-sm text-slate-600">
+        Klik tombol di bawah untuk kembali ke mode layar penuh.
+      </p>
+      <button
+        id="btnKembaliFs"
+        type="button"
+        class="mt-5 w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium py-2.5 px-4 transition cursor-pointer"
+      >
+        Masuk Layar Penuh Lagi
+      </button>
+    </div>
+  </div>
+
+  <!-- Peringatan Deteksi Floating App / Pindah Fokus -->
+  <div id="cheatNotice">
+    <div class="w-full max-w-sm bg-white border border-red-200 rounded-2xl shadow-lg p-6 text-center">
+      <div class="mx-auto mb-3 h-12 w-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-xl">
+        !
+      </div>
+      <h2 class="text-lg font-bold text-red-700">Aktivitas Mencurigakan Terdeteksi</h2>
+      <p id="cheatReason" class="mt-2 text-sm text-slate-600">
+        Terdeteksi membuka aplikasi melayang (floating app) atau meninggalkan halaman ujian.
+      </p>
+      <p class="mt-3 inline-block rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
+        Total Pelanggaran: <span id="violationCount">0</span>
+      </p>
+      <p class="mt-3 text-xs text-slate-500">
+        Tutup semua aplikasi melayang atau layar terbelah terlebih dahulu sebelum melanjutkan.
+      </p>
+      <button
+        id="btnLanjutUjian"
+        type="button"
+        class="mt-5 w-full rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 px-4 transition cursor-pointer"
+      >
+        Saya Mengerti, Lanjutkan Ujian
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("btnBuka");
+      const btnKembaliFs = document.getElementById("btnKembaliFs");
+      const btnLanjutUjian = document.getElementById("btnLanjutUjian");
+      const statusEl = document.getElementById("statusAkses");
+      const launcherCard = document.getElementById("launcherCard");
+      const appFrame = document.getElementById("appFrame");
+      const fsNotice = document.getElementById("fsNotice");
+      const cheatNotice = document.getElementById("cheatNotice");
+      const cheatReasonEl = document.getElementById("cheatReason");
+      const violationCountEl = document.getElementById("violationCount");
+
+      let examStarted = false;
+      let isLocked = false;
+      let violationCount = 0;
+      let baselineWidth = 0;
+      let focusCheckTimer = null;
+      let resumeGraceUntil = 0;
+
+      const charCodes = [
+        104, 116, 116, 112, 115, 58, 47, 47, 114, 105, 122, 107, 121, 110, 111,
+        118, 105, 57, 57, 45, 115, 109, 107, 46, 103, 105, 116, 104, 117, 98,
+        46, 105, 111, 47, 115, 109, 107, 110, 49, 115, 97, 109, 112, 105, 116,
+        47, 119, 101, 98, 120, 97, 109, 46, 104, 116, 109, 108
+      ];
+
+      function masukFullscreen() {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement && docEl.requestFullscreen) {
+          return docEl.requestFullscreen().catch(function () {});
+        }
+        return Promise.resolve();
+      }
+
+      function catatUkuranDasar() {
+        baselineWidth = window.innerWidth;
+      }
+
+      function kunciUjian(alasan) {
+        if (!examStarted || isLocked) return;
+        if (Date.now() < resumeGraceUntil) return;
+
+        isLocked = true;
+        violationCount += 1;
+
+        // Sembunyikan halaman ujian agar soal tidak terlihat saat floating app terbuka
+        appFrame.style.display = "none";
+        fsNotice.style.display = "none";
+        cheatReasonEl.textContent = alasan;
+        violationCountEl.textContent = String(violationCount);
+        cheatNotice.style.display = "flex";
+      }
+
+      function lanjutkanDariPeringatan() {
+        // Beri jeda transisi 1 detik saat kembali ke fullscreen agar tidak memicu deteksi ulang
+        resumeGraceUntil = Date.now() + 1000;
+        masukFullscreen().then(function () {
+          setTimeout(function () {
+            catatUkuranDasar();
+            isLocked = false;
+            cheatNotice.style.display = "none";
+            appFrame.style.display = "block";
+            appFrame.focus();
+          }, 250);
+        });
+      }
+
+      btn.addEventListener("click", function () {
+        try {
+          const targetUrl = String.fromCharCode.apply(null, charCodes);
+          statusEl.textContent = "Memuat halaman...";
+
+          examStarted = true;
+          resumeGraceUntil = Date.now() + 1500;
+          appFrame.src = targetUrl;
+          appFrame.style.display = "block";
+          launcherCard.style.display = "none";
+          fsNotice.style.display = "none";
+          cheatNotice.style.display = "none";
+
+          masukFullscreen().then(function () {
+            setTimeout(catatUkuranDasar, 400);
+          });
+        } catch (err) {
+          statusEl.textContent = "Gagal memuat halaman: " + err.message;
+        }
+      });
+
+      btnKembaliFs.addEventListener("click", function () {
+        resumeGraceUntil = Date.now() + 1000;
+        masukFullscreen().then(function () {
+          setTimeout(catatUkuranDasar, 300);
+          fsNotice.style.display = "none";
+          appFrame.style.display = "block";
+        });
+      });
+
+      btnLanjutUjian.addEventListener("click", lanjutkanDariPeringatan);
+
+      document.addEventListener("fullscreenchange", function () {
+        if (!examStarted || isLocked) return;
+
+        if (!document.fullscreenElement) {
+          appFrame.style.display = "none";
+          fsNotice.style.display = "flex";
+        } else {
+          fsNotice.style.display = "none";
+          appFrame.style.display = "block";
+          setTimeout(catatUkuranDasar, 300);
+        }
+      });
+
+      // 1. Deteksi pindah tab / minimize / buka aplikasi lain penuh
+      document.addEventListener("visibilitychange", function () {
+        if (!examStarted || isLocked) return;
+        if (document.hidden) {
+          kunciUjian("Terdeteksi meninggalkan halaman ujian atau membuka aplikasi lain.");
+        }
+      });
+
+      // 2. Deteksi floating app / overlay saat fokus jendela berpindah keluar browser
+      window.addEventListener("blur", function () {
+        if (!examStarted || isLocked) return;
+
+        clearTimeout(focusCheckTimer);
+        focusCheckTimer = setTimeout(function () {
+          // Jika dokumen benar-benar kehilangan fokus OS (bukan sekadar klik ke dalam appFrame)
+          if (!document.hasFocus()) {
+            kunciUjian("Terdeteksi membuka aplikasi melayang (floating app) atau berpindah fokus dari layar ujian.");
+          }
+        }, 400);
+      });
+
+      // Polling berkala untuk menangkap kondisi saat siswa sudah di dalam iframe lalu mengetuk floating app
+      setInterval(function () {
+        if (!examStarted || isLocked) return;
+        if (Date.now() < resumeGraceUntil) return;
+
+        if (document.hidden) {
+          kunciUjian("Terdeteksi meninggalkan halaman ujian.");
+          return;
+        }
+
+        if (!document.hasFocus()) {
+          kunciUjian("Terdeteksi aplikasi melayang (floating app) atau jendela lain sedang aktif.");
+        }
+      }, 1000);
+
+      // 3. Deteksi split-screen atau floating window lewat penyusutan lebar layar
+      window.addEventListener("resize", function () {
+        if (!examStarted || isLocked || !baselineWidth) return;
+        if (Date.now() < resumeGraceUntil) return;
+
+        // Lebar berkurang >15% menandakan split-screen atau floating window (keyboard HP tidak mengubah innerWidth)
+        if (window.innerWidth < baselineWidth * 0.85) {
+          kunciUjian("Terdeteksi mode layar terbelah (split-screen) atau jendela melayang (floating window).");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
