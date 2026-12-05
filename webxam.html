@@ -378,14 +378,14 @@
       font-size: 0.9rem;
       color: #475569;
       line-height: 1.5;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
 
     .floating-status-note {
       font-size: 0.8rem;
       color: #b91c1c;
       font-weight: 700;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       min-height: 18px;
     }
 
@@ -641,11 +641,14 @@
       <div class="floating-badge">TERDETEKSI FLOATING APP</div>
       <h3>Akses Web Dihentikan</h3>
       <p id="preExamFloatingReason">
-        Terdeteksi floating app / jendela mengambang / mode layar terbatas pada perangkat. Web tidak bisa melanjutkan akses sebelum scan kartu ujian. Tutup floating app dan maksimalkan layar browser.
+        Terdeteksi floating app / jendela mengambang / kehilangan fokus pada portal sebelum scan kartu ujian. Web tidak bisa melanjutkan akses. Tutup floating app dan pastikan layar browser penuh.
       </p>
       <div class="floating-status-note" id="preExamFloatingAttemptNote">Status kunci layar aktif: akses ditahan.</div>
       <button id="btnRecheckPreExamFloating" class="btn-next-step">
-        Periksa Ulang Status Layar
+        Konfirmasi Floating App Sudah Ditutup
+      </button>
+      <button id="btnReloadPreExamFloating" class="btn-rescan-card-popup" type="button">
+        Muat Ulang Halaman
       </button>
     </div>
   </div>
@@ -1107,7 +1110,7 @@
         if (pop) pop.style.display = "flex";
       }
 
-      function hidePreExamFloatingPopup() {
+      function unlockPreExamFloatingState() {
         preExamFloatingBlocked = false;
         preExamFloatingLocked = false;
         lastPreExamFloatingReason = "";
@@ -1124,191 +1127,10 @@
         }
 
         if (typeof document.hasFocus === "function" && !document.hasFocus()) {
-          return "Terdeteksi floating app atau jendela lain merebut fokus dari portal sebelum scan kartu ujian. Web tidak bisa melanjutkan akses. Tutup floating app lalu ketuk tombol periksa ulang.";
+          return "Terdeteksi floating app atau jendela lain merebut fokus dari portal sebelum scan kartu ujian. Web tidak bisa melanjutkan akses. Tutup floating app lalu konfirmasi.";
         }
 
         return null;
-      }
-
-      function clearGuardTimers() {
-        if (blurCheckTimer) { clearTimeout(blurCheckTimer); blurCheckTimer = null; }
-        if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
-      }
-
-      function updateStepInfoBox() {
-        const el = document.getElementById("elStepInfo");
-        if (!el) return;
-        const stepLabel = cardVerified
-          ? "<b>2. Kartu Valid — Menunggu Scan Barcode Ujian</b>"
-          : "<b>1. Wajib Scan Barcode Kartu Ujian</b>";
-        el.innerHTML = `Status Tahap: ${stepLabel}`;
-      }
-
-      function updateViolationIdentityLabel() {
-        const el = document.getElementById("violationDeviceId");
-        if (el) {
-          el.textContent = `ID Perangkat: ${deviceSignatureId || "-"} | NIS: ${studentNisId || "-"}`;
-        }
-      }
-
-      async function computeCrossBrowserDeviceId() {
-        const urlDev = new URLSearchParams(window.location.search).get("dev");
-        if (urlDev && /^DEV-[A-Z0-9]{4,24}$/i.test(urlDev.trim())) {
-          return sanitizeCode(urlDev);
-        }
-
-        const sw = Math.min(window.screen.width, window.screen.height);
-        const sh = Math.max(window.screen.width, window.screen.height);
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "WIB";
-
-        const rawSignals = [sw + "x" + sh, tz].join("::");
-        const msgBuf = new TextEncoder().encode(rawSignals);
-        const hashBuf = await crypto.subtle.digest("SHA-256", msgBuf);
-        const hex = Array.from(new Uint8Array(hashBuf))
-          .map((b) => b.toString(16).padStart(2, "0"))
-          .join("");
-        return "DEV-" + hex.slice(0, 12).toUpperCase();
-      }
-
-      function hasAppsScriptEndpoint() {
-        return typeof APPS_SCRIPT_WEB_APP_URL === "string" &&
-          APPS_SCRIPT_WEB_APP_URL.startsWith("https://script.google.com/macros/s/");
-      }
-
-      async function fetchWithTimeout(url, options) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-        try {
-          return await fetch(url, Object.assign({ cache: "no-store" }, options || {}, { signal: controller.signal }));
-        } finally {
-          clearTimeout(timer);
-        }
-      }
-
-      async function checkLockFromAppsScript(nisOverride) {
-        const nisVal = sanitizeCode(nisOverride || studentNisId);
-        if (!hasAppsScriptEndpoint() || (!deviceSignatureId && !nisVal)) return null;
-
-        try {
-          const sep = APPS_SCRIPT_WEB_APP_URL.includes("?") ? "&" : "?";
-          const query = new URLSearchParams({
-            action: "check",
-            dev: deviceSignatureId || "",
-            nis: nisVal || "",
-            _t: String(Date.now())
-          });
-          const res = await fetchWithTimeout(`${APPS_SCRIPT_WEB_APP_URL}${sep}${query.toString()}`, {
-            method: "GET",
-            cache: "no-store"
-          });
-          if (!res.ok) return null;
-          return await res.json();
-        } catch (e) {
-          return null;
-        }
-      }
-
-      async function sendLockActionToAppsScript(action, reasonText) {
-        const nisVal = sanitizeCode(studentNisId);
-        if (!hasAppsScriptEndpoint() || (!deviceSignatureId && !nisVal)) return null;
-
-        const maxAttempts = action === "lock" ? 2 : 1;
-        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-          try {
-            const res = await fetchWithTimeout(APPS_SCRIPT_WEB_APP_URL, {
-              method: "POST",
-              cache: "no-store",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({
-                action: action,
-                dev: deviceSignatureId || "",
-                nis: nisVal || "",
-                reason: reasonText || "",
-                _t: Date.now()
-              }),
-              keepalive: true
-            });
-            if (res.ok) return await res.json();
-          } catch (e) {
-            if (attempt < maxAttempts) {
-              await new Promise((r) => setTimeout(r, 350));
-            }
-          }
-        }
-        return null;
-      }
-
-      function parseExamCardBarcode(raw) {
-        const trimmed = String(raw || "").trim();
-        if (!trimmed) {
-          return { valid: false, reason: "Barcode kartu ujian kosong." };
-        }
-
-        if (trimmed.startsWith(_P1) || trimmed.startsWith(_P2) || trimmed.startsWith(_P3)) {
-          return {
-            valid: false,
-            reason: "Ini barcode sistem/ujian, bukan Barcode Kartu Ujian. Scan barcode pada kartu peserta dulu."
-          };
-        }
-
-        let extractedNis = "";
-
-        if (trimmed.startsWith("{")) {
-          try {
-            const obj = JSON.parse(trimmed);
-            extractedNis = sanitizeCode(obj.nis || obj.id || obj.kode || obj.peserta);
-          } catch (_) {}
-        }
-
-        if (!extractedNis) {
-          const upper = trimmed.toUpperCase();
-          if (upper.startsWith("CARD|") || upper.startsWith("KARTU|")) {
-            extractedNis = sanitizeCode(trimmed.split("|")[1] || "");
-          } else if (/^(NIS|ID|NO_PESERTA)\s*[:=]\s*/i.test(trimmed)) {
-            extractedNis = sanitizeCode(trimmed.replace(/^(NIS|ID|NO_PESERTA)\s*[:=]\s*/i, ""));
-          } else {
-            extractedNis = sanitizeCode(trimmed);
-          }
-        }
-
-        if (!extractedNis || extractedNis.length < 3) {
-          return {
-            valid: false,
-            reason: "Format Barcode Kartu Ujian tidak dikenali atau NIS terlalu pendek."
-          };
-        }
-
-        return { valid: true, nis: extractedNis };
-      }
-
-      function isSplitOrFloatingWindow() {
-        if (isVirtualKeyboardLikelyOpen()) return false;
-
-        const vw = window.innerWidth || document.documentElement.clientWidth || 0;
-        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
-        const ow = window.outerWidth || vw;
-        const oh = window.outerHeight || vh;
-
-        const isLandscape = vw > vh;
-        const sw = isLandscape
-          ? Math.max(window.screen.width, window.screen.height)
-          : Math.min(window.screen.width, window.screen.height);
-        const sh = isLandscape
-          ? Math.min(window.screen.width, window.screen.height)
-          : Math.max(window.screen.width, window.screen.height);
-
-        const effW = Math.min(vw, ow);
-        const effH = Math.min(vh, oh);
-
-        if (!sw || !sh) return false;
-
-        const widthRatio = effW / sw;
-        const heightRatio = effH / sh;
-        const widthShrink = (sw - effW) > 60;
-        const heightShrink = (sh - effH) > 150;
-        const offsetMoved = (Math.abs(window.screenX || 0) > 20) || (Math.abs(window.screenY || 0) > 80);
-
-        return (widthRatio < 0.9) || widthShrink || (heightRatio < 0.78 && heightShrink) || offsetMoved;
       }
 
       function enforcePreExamWindowCheck(fromUserAction) {
@@ -1324,7 +1146,7 @@
           showPreExamFloatingPopup(
             floatingReason,
             fromUserAction
-              ? "Pembaruan gagal: kondisi layar terbatas / kehilangan fokus masih terdeteksi. Kunci layar tetap aktif."
+              ? "Akses tetap dikunci: kondisi layar terbatas / kehilangan fokus masih terdeteksi."
               : "Status kunci layar aktif: akses ditahan sebelum scan kartu ujian."
           );
           return false;
@@ -1335,18 +1157,34 @@
           showPreExamFloatingPopup(
             lastPreExamFloatingReason || "Terdeteksi floating app pada perangkat. Web tidak bisa melanjutkan akses sebelum scan kartu ujian.",
             fromUserAction
-              ? "Akses tetap dikunci: jika floating app berjalan sebagai non-focusing overlay di OS, tutup aplikasi mengambang lalu muat ulang halaman jika perlu."
-              : "Status kunci layar masih aktif."
+              ? "Status kunci layar tetap dipertahankan. Pastikan floating app sudah ditutup lalu tekan konfirmasi atau muat ulang halaman."
+              : "Status kunci layar tetap aktif (menunggu konfirmasi penutupan floating app)."
           );
           return false;
         }
 
-        hidePreExamFloatingPopup();
         if (blockEl) blockEl.style.display = "none";
         if (ctaGroup && document.getElementById("scannerBoxStart").style.display !== "flex") {
           ctaGroup.style.display = "flex";
         }
         return true;
+      }
+
+      function handleConfirmFloatingClosed() {
+        if (detectPreExamFloatingState()) {
+          enforcePreExamWindowCheck(true);
+          return;
+        }
+        unlockPreExamFloatingState();
+        const blockEl = document.getElementById("splitScreenBlock");
+        if (blockEl) blockEl.style.display = "none";
+        const ctaGroup = document.getElementById("startCtaGroup");
+        if (ctaGroup && document.getElementById("scannerBoxStart")?.style.display !== "flex") {
+          ctaGroup.style.display = "flex";
+        }
+        if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
+          activeScanListenerRunner();
+        }
       }
 
       function ensureResetScannerModalExists() {
@@ -1408,7 +1246,7 @@
         devtoolsTriggered = true;
         violationActive = true;
         hideCardVerifiedPopup();
-        hidePreExamFloatingPopup();
+        unlockPreExamFloatingState();
         clearGuardTimers();
 
         sendLockActionToAppsScript("lock", reasonText);
@@ -2183,7 +2021,7 @@
         currentExamUrl = url;
         examActive = true;
         violationActive = false;
-        hidePreExamFloatingPopup();
+        unlockPreExamFloatingState();
         clearGuardTimers();
 
         lockBrowserBackHistory();
@@ -2285,7 +2123,7 @@
       async function executeLegitimateExit() {
         legitimateExitInProgress = true;
         hideCardVerifiedPopup();
-        hidePreExamFloatingPopup();
+        unlockPreExamFloatingState();
         clearGuardTimers();
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         examActive = false;
@@ -2329,7 +2167,7 @@
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
         hideCardVerifiedPopup();
-        hidePreExamFloatingPopup();
+        unlockPreExamFloatingState();
         clearGuardTimers();
         stopCameraScan();
         lastViolationAt = now;
@@ -2420,10 +2258,13 @@
           if (blurCheckTimer) clearTimeout(blurCheckTimer);
           blurCheckTimer = setTimeout(() => {
             blurCheckTimer = null;
-            if (!examActive && !violationActive && !legitimateExitInProgress) {
-              enforcePreExamWindowCheck(false);
+            if (!examActive && !violationActive && !legitimateExitInProgress && !isVirtualKeyboardLikelyOpen()) {
+              showPreExamFloatingPopup(
+                "Terdeteksi floating app atau perpindahan fokus jendela pada portal sebelum scan kartu ujian. Web tidak bisa melanjutkan akses. Tutup floating app lalu konfirmasi.",
+                "Status kunci layar aktif: akses ditahan sebelum scan kartu ujian."
+              );
             }
-          }, 220);
+          }, 180);
           return;
         }
         if (blurCheckTimer) clearTimeout(blurCheckTimer);
@@ -2521,13 +2362,8 @@
       function bindUIEvents() {
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
         document.getElementById("btnClearCache")?.addEventListener("click", clearSiteCacheAndReload);
-        document.getElementById("btnRecheckPreExamFloating")?.addEventListener("click", () => {
-          if (enforcePreExamWindowCheck(true)) {
-            if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
-              activeScanListenerRunner();
-            }
-          }
-        });
+        document.getElementById("btnRecheckPreExamFloating")?.addEventListener("click", handleConfirmFloatingClosed);
+        document.getElementById("btnReloadPreExamFloating")?.addEventListener("click", () => window.location.reload());
         document.getElementById("btnContinueToExamScan")?.addEventListener("click", continueToExamBarcodeScan);
         document.getElementById("btnRescanCardFromPopup")?.addEventListener("click", resetCardVerificationStep);
         document.getElementById("btnRescanStart")?.addEventListener("click", rescanActiveCamera);
