@@ -341,8 +341,8 @@
     }
 
     #overlayPreExamFloating {
-      background: rgba(15, 23, 42, 0.94);
-      z-index: 9997;
+      background: rgba(15, 23, 42, 0.96);
+      z-index: 9999;
     }
 
     .floating-block-box {
@@ -379,6 +379,14 @@
       color: #475569;
       line-height: 1.5;
       margin-bottom: 18px;
+    }
+
+    .floating-status-note {
+      font-size: 0.8rem;
+      color: #b91c1c;
+      font-weight: 700;
+      margin-bottom: 12px;
+      min-height: 18px;
     }
 
     #overlayCardVerified {
@@ -635,6 +643,7 @@
       <p id="preExamFloatingReason">
         Terdeteksi floating app / jendela mengambang / mode layar terbatas pada perangkat. Web tidak bisa melanjutkan akses sebelum scan kartu ujian. Tutup floating app dan maksimalkan layar browser.
       </p>
+      <div class="floating-status-note" id="preExamFloatingAttemptNote">Status kunci layar aktif: akses ditahan.</div>
       <button id="btnRecheckPreExamFloating" class="btn-next-step">
         Periksa Ulang Status Layar
       </button>
@@ -769,6 +778,8 @@
       let devtoolsTriggered = false;
       let legitimateExitInProgress = false;
       let preExamFloatingBlocked = false;
+      let preExamFloatingLocked = false;
+      let lastPreExamFloatingReason = "";
       let currentExamUrl = "";
       let handshakeTimer = null;
       let stepTransitioning = false;
@@ -1063,9 +1074,20 @@
         if (pop) pop.style.display = "flex";
       }
 
-      function showPreExamFloatingPopup(reasonText) {
+      function setFloatingAttemptNote(msg) {
+        const noteEl = document.getElementById("preExamFloatingAttemptNote");
+        if (noteEl) {
+          noteEl.textContent = msg;
+        }
+      }
+
+      function showPreExamFloatingPopup(reasonText, attemptNote) {
         if (examActive || violationActive || legitimateExitInProgress) return;
         preExamFloatingBlocked = true;
+        preExamFloatingLocked = true;
+        if (reasonText) {
+          lastPreExamFloatingReason = reasonText;
+        }
         hideCardVerifiedPopup();
         stopCameraScan();
 
@@ -1074,9 +1096,12 @@
         const ctaGroup = document.getElementById("startCtaGroup");
         const scannerBox = document.getElementById("scannerBoxStart");
 
-        if (descEl && reasonText) {
-          descEl.textContent = reasonText;
+        if (descEl && (reasonText || lastPreExamFloatingReason)) {
+          descEl.textContent = reasonText || lastPreExamFloatingReason;
         }
+        setFloatingAttemptNote(
+          attemptNote || "Status kunci layar aktif: akses ditahan sebelum scan kartu ujian."
+        );
         if (ctaGroup) ctaGroup.style.display = "none";
         if (scannerBox) scannerBox.style.display = "none";
         if (pop) pop.style.display = "flex";
@@ -1084,6 +1109,8 @@
 
       function hidePreExamFloatingPopup() {
         preExamFloatingBlocked = false;
+        preExamFloatingLocked = false;
+        lastPreExamFloatingReason = "";
         const pop = document.getElementById("overlayPreExamFloating");
         if (pop) pop.style.display = "none";
       }
@@ -1284,7 +1311,7 @@
         return (widthRatio < 0.9) || widthShrink || (heightRatio < 0.78 && heightShrink) || offsetMoved;
       }
 
-      function enforcePreExamWindowCheck() {
+      function enforcePreExamWindowCheck(fromUserAction) {
         if (examActive || violationActive) return true;
         if (!enforceBrowserRequirement()) return false;
 
@@ -1294,7 +1321,23 @@
 
         if (floatingReason) {
           if (blockEl) blockEl.style.display = "block";
-          showPreExamFloatingPopup(floatingReason);
+          showPreExamFloatingPopup(
+            floatingReason,
+            fromUserAction
+              ? "Pembaruan gagal: kondisi layar terbatas / kehilangan fokus masih terdeteksi. Kunci layar tetap aktif."
+              : "Status kunci layar aktif: akses ditahan sebelum scan kartu ujian."
+          );
+          return false;
+        }
+
+        if (preExamFloatingLocked) {
+          if (blockEl) blockEl.style.display = "block";
+          showPreExamFloatingPopup(
+            lastPreExamFloatingReason || "Terdeteksi floating app pada perangkat. Web tidak bisa melanjutkan akses sebelum scan kartu ujian.",
+            fromUserAction
+              ? "Akses tetap dikunci: jika floating app berjalan sebagai non-focusing overlay di OS, tutup aplikasi mengambang lalu muat ulang halaman jika perlu."
+              : "Status kunci layar masih aktif."
+          );
           return false;
         }
 
@@ -2018,7 +2061,7 @@
         cardVerified = false;
         studentNisId = "";
         updateStepInfoBox();
-        if (!enforcePreExamWindowCheck()) return;
+        if (!enforcePreExamWindowCheck(true)) return;
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
         if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
           activeScanListenerRunner();
@@ -2026,7 +2069,7 @@
       }
 
       async function continueToExamBarcodeScan() {
-        if (!enforcePreExamWindowCheck()) return;
+        if (!enforcePreExamWindowCheck(true)) return;
         if (!cardVerified || !studentNisId) {
           resetCardVerificationStep();
           return;
@@ -2040,13 +2083,13 @@
       }
 
       async function initEntryScanner() {
-        if (!enforcePreExamWindowCheck()) return;
+        if (!enforcePreExamWindowCheck(true)) return;
         hideCardVerifiedPopup();
 
         unlockAudioContext();
         await requestFullscreenSafe();
 
-        if (!enforcePreExamWindowCheck()) return;
+        if (!enforcePreExamWindowCheck(true)) return;
 
         document.getElementById("startCtaGroup").style.display = "none";
         document.getElementById("scannerBoxStart").style.display = "flex";
@@ -2056,10 +2099,10 @@
         let verifyingCard = false;
 
         async function attachScanListener() {
-          if (!enforcePreExamWindowCheck()) return;
+          if (!enforcePreExamWindowCheck(false)) return;
           await startCameraScan(document.getElementById("videoStart"), async (rawText) => {
             if (verifyingCard || stepTransitioning || cardPopupVisible) return;
-            if (!enforcePreExamWindowCheck()) return;
+            if (!enforcePreExamWindowCheck(false)) return;
 
             if (!cardVerified) {
               const cardRes = parseExamCardBarcode(rawText);
@@ -2127,6 +2170,10 @@
         }
 
         await requestFullscreenSafe();
+
+        if (!enforcePreExamWindowCheck(true)) {
+          return;
+        }
 
         if (isSplitOrFloatingWindow()) {
           triggerViolation("Terdeteksi memasuki ruang ujian menggunakan Split-Screen / Floating Apps / Jendela Mengambang.", true);
@@ -2260,7 +2307,7 @@
         document.getElementById("screenStart").style.display = "flex";
         document.getElementById("startCtaGroup").style.display = "flex";
         document.getElementById("scannerBoxStart").style.display = "none";
-        enforcePreExamWindowCheck();
+        enforcePreExamWindowCheck(false);
         openFinishedPopup();
       }
 
@@ -2362,7 +2409,7 @@
 
       window.addEventListener("pageshow", () => {
         if (!examActive && !violationActive) {
-          enforcePreExamWindowCheck();
+          enforcePreExamWindowCheck(false);
         }
         nudgeIosViewportFullscreen();
       });
@@ -2374,7 +2421,7 @@
           blurCheckTimer = setTimeout(() => {
             blurCheckTimer = null;
             if (!examActive && !violationActive && !legitimateExitInProgress) {
-              enforcePreExamWindowCheck();
+              enforcePreExamWindowCheck(false);
             }
           }, 220);
           return;
@@ -2395,6 +2442,9 @@
       window.addEventListener("focus", () => {
         if (blurCheckTimer) { clearTimeout(blurCheckTimer); blurCheckTimer = null; }
         if (violationActive && !legitimateExitInProgress) startSirenAlarm();
+        if (!examActive && !violationActive && preExamFloatingLocked) {
+          enforcePreExamWindowCheck(false);
+        }
       });
 
       document.addEventListener("visibilitychange", () => {
@@ -2427,7 +2477,7 @@
           resizeGraceTimer = null;
           if (legitimateExitInProgress) return;
           if (!examActive && !violationActive) {
-            enforcePreExamWindowCheck();
+            enforcePreExamWindowCheck(false);
             return;
           }
           if (examActive && !violationActive && !isVirtualKeyboardLikelyOpen() && isSplitOrFloatingWindow()) {
@@ -2472,7 +2522,7 @@
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
         document.getElementById("btnClearCache")?.addEventListener("click", clearSiteCacheAndReload);
         document.getElementById("btnRecheckPreExamFloating")?.addEventListener("click", () => {
-          if (enforcePreExamWindowCheck()) {
+          if (enforcePreExamWindowCheck(true)) {
             if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
               activeScanListenerRunner();
             }
@@ -2508,7 +2558,7 @@
         if (devtoolsTriggered) return;
         bindUIEvents();
         readExternalBatteryHint();
-        enforcePreExamWindowCheck();
+        enforcePreExamWindowCheck(false);
         refreshActiveCameraLabels();
         nudgeIosViewportFullscreen();
 
@@ -2544,7 +2594,7 @@
         syncVisualViewportShrink();
 
         if (!examActive && !violationActive) {
-          enforcePreExamWindowCheck();
+          enforcePreExamWindowCheck(false);
         } else if (examActive && !violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen()) {
           if (isSplitOrFloatingWindow()) {
             triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang.", true);
