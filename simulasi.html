@@ -879,11 +879,11 @@
         if (!window.visualViewport) return;
         const vvH = window.visualViewport.height || 0;
         const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
-        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 50) {
+        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 60) {
           lastViewportShrinkAt = Date.now();
           lastInputInteractionAt = Date.now();
         }
-        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 80) {
+        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 120) {
           lastViewportShrinkAt = Date.now();
         }
         if (vvH > 0) {
@@ -894,21 +894,30 @@
       function isVirtualKeyboardLikelyOpen() {
         syncVisualViewportShrink();
         const now = Date.now();
-        if (now - lastInputInteractionAt < 8000) return true;
-        if (now - lastViewportShrinkAt < 8000) return true;
-
         const active = document.activeElement;
-        if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) {
-          return true;
-        }
+        const hasTextInputFocus = !!(
+          active &&
+          (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)
+        );
 
+        let viewportShrunkNow = false;
         if (window.visualViewport) {
           const vvH = window.visualViewport.height || 0;
           const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
-          const sh = Math.max(window.screen.width || 0, window.screen.height || 0);
-          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 80) return true;
-          if (sh > 0 && vvH > 0 && (sh - vvH) > 190) return true;
-          if ((window.visualViewport.scale || 1) > 1.03) return true;
+          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 120) {
+            viewportShrunkNow = true;
+          }
+          if ((window.visualViewport.scale || 1) > 1.03) {
+            viewportShrunkNow = true;
+          }
+        }
+
+        if (hasTextInputFocus || viewportShrunkNow) {
+          lastInputInteractionAt = now;
+          return true;
+        }
+        if ((now - lastViewportShrinkAt) < 2500) {
+          return true;
         }
         return false;
       }
@@ -1173,20 +1182,10 @@
 
         const widthRatio = effW / sw;
         const heightRatio = effH / sh;
-        const widthShrink = (sw - effW) > 150;
-        const heightShrink = (sh - effH) > 260;
+        const widthShrink = (sw - effW) > 90;
+        const heightShrink = (sh - effH) > 180;
 
-        return (widthRatio < 0.75) || widthShrink || (heightRatio < 0.62 && heightShrink);
-      }
-
-      function isFloatingOverlaySuspected() {
-        if (!examActive || violationActive || legitimateExitInProgress) return false;
-        if (isVirtualKeyboardLikelyOpen() || isInteractingWithExamFrame()) return false;
-        if (isSplitOrFloatingWindow()) return true;
-        if (typeof document.hasFocus === "function" && !document.hasFocus()) {
-          return true;
-        }
-        return false;
+        return (widthRatio < 0.85) || widthShrink || (heightRatio < 0.72 && heightShrink);
       }
 
       function enforcePreExamWindowCheck() {
@@ -2278,11 +2277,14 @@
         blurCheckTimer = setTimeout(() => {
           blurCheckTimer = null;
           if (!examActive || violationActive || legitimateExitInProgress) return;
-          if (isVirtualKeyboardLikelyOpen() || isInteractingWithExamFrame()) return;
-          if (isFloatingOverlaySuspected()) {
-            triggerViolation("Terdeteksi aplikasi pihak ketiga mengambang (Floating App) atau jendela lain di atas layar ujian.", true);
-          }
-        }, 700);
+          if (isVirtualKeyboardLikelyOpen()) return;
+          if (isInteractingWithExamFrame() && document.hasFocus && document.hasFocus()) return;
+
+          triggerViolation(
+            "Terdeteksi kehilangan fokus jendela atau munculnya aplikasi pihak ketiga / jendela mengambang di atas layar ujian.",
+            true
+          );
+        }, 200);
       });
 
       window.addEventListener("focus", () => {
@@ -2437,10 +2439,10 @@
           } else if (typeof document.hasFocus === "function" && !document.hasFocus() && !blurCheckTimer) {
             blurCheckTimer = setTimeout(() => {
               blurCheckTimer = null;
-              if (examActive && !violationActive && !legitimateExitInProgress && isFloatingOverlaySuspected()) {
+              if (examActive && !violationActive && !legitimateExitInProgress && !isVirtualKeyboardLikelyOpen() && !document.hasFocus()) {
                 triggerViolation("Terdeteksi aplikasi pihak ketiga mengambang (Floating App) menutupi atau merebut fokus dari layar ujian.", true);
               }
-            }, 850);
+            }, 250);
           }
         }
 
