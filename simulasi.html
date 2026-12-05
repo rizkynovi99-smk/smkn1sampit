@@ -1182,10 +1182,11 @@
 
         const widthRatio = effW / sw;
         const heightRatio = effH / sh;
-        const widthShrink = (sw - effW) > 90;
-        const heightShrink = (sh - effH) > 180;
+        const widthShrink = (sw - effW) > 60;
+        const heightShrink = (sh - effH) > 150;
+        const offsetMoved = (Math.abs(window.screenX || 0) > 20) || (Math.abs(window.screenY || 0) > 80);
 
-        return (widthRatio < 0.85) || widthShrink || (heightRatio < 0.72 && heightShrink);
+        return (widthRatio < 0.9) || widthShrink || (heightRatio < 0.78 && heightShrink) || offsetMoved;
       }
 
       function enforcePreExamWindowCheck() {
@@ -2170,17 +2171,6 @@
         legitimateExitInProgress = false;
       }
 
-      function isInteractingWithExamFrame() {
-        if (isVirtualKeyboardLikelyOpen()) return true;
-        const frame = document.getElementById("examFrame");
-        if (!frame) return false;
-        if (document.activeElement === frame) return true;
-        try {
-          if (frame.contentDocument && frame.contentDocument.hasFocus()) return true;
-        } catch (e) {}
-        return false;
-      }
-
       function triggerViolation(reasonText, shouldSendToServer) {
         if (legitimateExitInProgress) return;
         const now = Date.now();
@@ -2278,13 +2268,12 @@
           blurCheckTimer = null;
           if (!examActive || violationActive || legitimateExitInProgress) return;
           if (isVirtualKeyboardLikelyOpen()) return;
-          if (isInteractingWithExamFrame() && document.hasFocus && document.hasFocus()) return;
 
           triggerViolation(
             "Terdeteksi kehilangan fokus jendela atau munculnya aplikasi pihak ketiga / jendela mengambang di atas layar ujian.",
             true
           );
-        }, 200);
+        }, 180);
       });
 
       window.addEventListener("focus", () => {
