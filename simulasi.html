@@ -2,7 +2,9 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -17,6 +19,10 @@
       --accent: #0284c7;
       --danger: #b91c1c;
       --success: #16a34a;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
     }
 
     * {
@@ -32,21 +38,26 @@
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
+      min-height: -webkit-fill-available;
       overflow: hidden;
       background: var(--bg-dark);
       color: var(--text-light);
+      -webkit-text-size-adjust: 100%;
     }
 
     #screenStart {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
       text-align: center;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .ver-pill {
@@ -85,11 +96,11 @@
 
     .step-badge-box b { color: #38bdf8; }
 
-    #browserWarningBlock {
+    #browserBlock {
       display: none;
       background: #78350f;
       color: #fef3c7;
-      padding: 13px 16px;
+      padding: 14px 16px;
       border-radius: 10px;
       font-size: 0.88rem;
       max-width: 440px;
@@ -107,54 +118,9 @@
       border-radius: 10px;
       font-size: 0.88rem;
       max-width: 440px;
-      width: 100%;
       margin-bottom: 14px;
       line-height: 1.5;
       border: 1px solid #ef4444;
-    }
-
-    #resumeExamBanner {
-      display: none;
-      background: #0c4a6e;
-      color: #e0f2fe;
-      padding: 12px 14px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      max-width: 390px;
-      width: 100%;
-      margin-bottom: 12px;
-      line-height: 1.45;
-      border: 1px solid #0284c7;
-    }
-
-    .resume-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-
-    .btn-resume-now {
-      background: #0284c7;
-      color: #ffffff;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-resume-reset {
-      background: #1e293b;
-      color: #e2e8f0;
-      border: 1px solid #475569;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
     }
 
     .start-cta-group {
@@ -285,8 +251,13 @@
       flex-direction: column;
       width: 100%;
       height: 100%;
-      background: #fff;
+      height: 100dvh;
+      background: var(--bg-dark);
       position: relative;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
     }
 
     .top-bar {
@@ -341,7 +312,6 @@
       display: block;
       position: relative;
       z-index: 2;
-      background: transparent;
     }
 
     #frameHelper {
@@ -355,20 +325,6 @@
       padding: 24px;
       text-align: center;
       color: #0f172a;
-      background: #f8fafc;
-    }
-
-    #frameHelper.alert-mode {
-      z-index: 3;
-      background: #fff1f2;
-      color: #881337;
-    }
-
-    .helper-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      justify-content: center;
     }
 
     .overlay {
@@ -380,13 +336,86 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));
       text-align: center;
     }
 
-    #overlayStepPopup {
+    #overlayCardVerified {
+      background: rgba(15, 23, 42, 0.88);
       z-index: 9994;
-      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .card-verified-box {
+      background: #ffffff;
+      color: #0f172a;
+      padding: 26px 22px;
+      border-radius: 16px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .verified-badge {
+      display: inline-block;
+      background: #dcfce7;
+      color: #15803d;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .card-verified-box h3 {
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+      color: #0f172a;
+    }
+
+    .card-verified-nis {
+      font-family: monospace;
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .card-verified-box p {
+      font-size: 0.9rem;
+      color: #475569;
+      line-height: 1.5;
+      margin-bottom: 18px;
+    }
+
+    .btn-next-step {
+      width: 100%;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 8px;
+    }
+    .btn-next-step:active { transform: scale(0.98); }
+
+    .btn-rescan-card-popup {
+      width: 100%;
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .modal-card {
@@ -397,23 +426,11 @@
       max-width: 380px;
       width: 100%;
       text-align: left;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-    }
-
-    .step-popup-badge {
-      display: inline-block;
-      background: #dcfce7;
-      color: #15803d;
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 10px;
     }
 
     .modal-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
-    .modal-card p { font-size: 0.9rem; color: #475569; line-height: 1.5; margin-bottom: 18px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+    .modal-card p { font-size: 0.9rem; color: #475569; line-height: 1.5; margin-bottom: 20px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
     .btn-secondary {
       background: #e2e8f0;
@@ -524,7 +541,7 @@
     <span class="ver-pill">Karya Tim IT</span>
     <div class="brand-title">WebxamBrowser SMKN 1 Sampit</div>
     <p class="brand-sub">
-      Langkah 1: Scan <b>Barcode Kartu Ujian</b> Anda. Langkah 2: Setelah kartu terverifikasi, scan <b>Barcode Masuk Ujian</b> hari ini. Login berlangsung langsung di dalam Webxam.
+      Langkah 1: Scan <b>Barcode Kartu Ujian</b> Anda. Langkah 2: Setelah kartu terverifikasi, scan <b>Barcode Masuk Ujian</b> hari ini.
     </p>
     <div class="device-tag" id="elDeviceTag">Memeriksa identitas perangkat...</div>
 
@@ -533,17 +550,9 @@
       <b>-</b>
     </div>
 
-    <div id="resumeExamBanner">
-      <div><b>Sesi Ujian Sebelumnya Terdeteksi</b> — Muat ulang ruang ujian langsung di dalam Webxam tanpa scan ulang dari awal.</div>
-      <div class="resume-actions">
-        <button id="btnResumeExamUrl" class="btn-resume-now" type="button">Masuk Kembali ke Webxam</button>
-        <button id="btnClearSavedExamSession" class="btn-resume-reset" type="button">Batalkan Sesi</button>
-      </div>
-    </div>
-
-    <div id="browserWarningBlock">
-      <b>Browser Tidak Didukung!</b><br>
-      Gunakan <b>Google Chrome</b> atau <b>Safari</b> untuk membuka portal ujian ini.
+    <div id="browserBlock">
+      <b id="browserBlockTitle">Browser Tidak Sesuai!</b><br>
+      <span id="browserBlockDesc">Android wajib memakai <b>Google Chrome</b> dan iPhone wajib memakai <b>Safari</b>.</span>
     </div>
 
     <div id="splitScreenBlock">
@@ -578,19 +587,20 @@
     </div>
   </div>
 
-  <div id="overlayStepPopup" class="overlay">
-    <div class="modal-card">
-      <div class="step-popup-badge">STEP 1 SELESAI • LANJUT STEP 2</div>
-      <h3>Kartu Ujian Terverifikasi</h3>
-      <p id="stepPopupDesc">
-        NIS terverifikasi. Lanjutkan ke <b>Step 2</b> untuk memindai <b>Barcode Masuk Ujian</b> hari ini.
+  <div id="overlayCardVerified" class="overlay">
+    <div class="card-verified-box">
+      <div class="verified-badge">BERHASIL DITEMUKAN</div>
+      <h3>Kartu Peserta Terverifikasi</h3>
+      <div class="card-verified-nis" id="verifiedNisText">NIS: -</div>
+      <p>
+        Data kartu peserta berhasil ditemukan. Tekan tombol di bawah untuk melanjutkan pemindaian <b>Barcode Masuk Ujian</b> hari ini.
       </p>
-      <div class="modal-actions">
-        <button id="btnStepPopupResetCard" class="btn-secondary" type="button">Ulang Kartu</button>
-        <button id="btnStepPopupContinue" class="btn-primary" style="padding:10px 16px;font-size:0.9rem;" type="button">
-          Lanjut ke Step 2
-        </button>
-      </div>
+      <button id="btnContinueToExamScan" class="btn-next-step">
+        Lanjut Scan Barcode Masuk Ujian
+      </button>
+      <button id="btnRescanCardFromPopup" class="btn-rescan-card-popup">
+        Scan Ulang Kartu Peserta
+      </button>
     </div>
   </div>
 
@@ -610,13 +620,11 @@
 
     <div id="iframeContainer">
       <div id="frameHelper">
-        <h3 id="frameHelperTitle" style="margin-bottom:8px;">Menghubungkan ke Server Ujian...</h3>
-        <p id="frameHelperDesc" style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
-          Halaman login dibuka langsung di dalam Webxam. Jika belum muncul atau kembali ke form login di iPhone, tekan Muat Ulang di bawah.
+        <h3 style="margin-bottom:8px;">Menghubungkan ke Server Ujian...</h3>
+        <p style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
+          Pastikan koneksi internet aktif. Jika halaman login belum muncul dalam beberapa detik, tekan tombol di bawah.
         </p>
-        <div class="helper-actions">
-          <button id="btnRetryFrame" class="btn-primary">Muat Ulang di Dalam Webxam</button>
-        </div>
+        <button id="btnRetryFrame" class="btn-primary">Muat Ulang Koneksi Ujian</button>
       </div>
     </div>
   </div>
@@ -685,26 +693,6 @@
       const VIOLATION_RETURN_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/webxam.html";
       const EXIT_REDIRECT_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/webxaam.html";
       const FETCH_TIMEOUT_MS = 12000;
-      const FRAME_LOAD_TIMEOUT_MS = 12000;
-
-      // === MODE PROXY (agar login LMS jalan di iPhone/iOS di dalam iframe) ===
-      // Isi dengan alamat Worker Anda, contoh: "https://ujian-smkn1.namaanda.workers.dev"
-      // Siswa iPhone membuka webxam lewat: LMS_PROXY_ORIGIN + "/__webxam"
-      // Kosongkan ("") untuk perilaku lama.
-      const LMS_PROXY_ORIGIN = "https://smkn1sampit.rizkynovi85.workers.dev/";
-
-      function isProxyMode() {
-        return !!LMS_PROXY_ORIGIN && location.origin === LMS_PROXY_ORIGIN;
-      }
-
-      function toProxyUrl(rawUrl) {
-        if (!isProxyMode()) return rawUrl;
-        try {
-          const u = new URL(rawUrl);
-          if (u.hostname === _H) return LMS_PROXY_ORIGIN + u.pathname + u.search + u.hash;
-        } catch (e) {}
-        return rawUrl;
-      }
       const QR_DECODE_INTERVAL_MS = 85;
       const QR_MAX_DECODE_SIZE = 280;
 
@@ -728,8 +716,8 @@
       let legitimateExitInProgress = false;
       let currentExamUrl = "";
       let handshakeTimer = null;
-      let frameTimeoutTimer = null;
       let stepTransitioning = false;
+      let cardPopupVisible = false;
       let resizeGraceTimer = null;
       let blurCheckTimer = null;
       let visibilityCheckTimer = null;
@@ -740,6 +728,7 @@
       let studentNisId = "";
       let cardVerified = false;
       let lastViolationAt = 0;
+      let externalBatteryLabel = "";
 
       let activeStream = null;
       let activeVideoEl = null;
@@ -758,106 +747,128 @@
       let sirenInterval = null;
       let keepAliveAudio = null;
 
-      function saveSessionState(urlOverride) {
-        const activeUrl = urlOverride || currentExamUrl || "";
-        try {
-          if (studentNisId) {
-            sessionStorage.setItem("WEBXAM_ACTIVE_NIS", studentNisId);
-            localStorage.setItem("WEBXAM_LAST_NIS", studentNisId);
-          }
-          if (deviceSignatureId) {
-            sessionStorage.setItem("WEBXAM_ACTIVE_DEV", deviceSignatureId);
-          }
-          if (activeUrl) {
-            sessionStorage.setItem("WEBXAM_ACTIVE_URL", activeUrl);
-            localStorage.setItem("WEBXAM_LAST_URL", activeUrl);
-          }
-          sessionStorage.setItem("WEBXAM_PORTAL_URL", VIOLATION_RETURN_URL);
-        } catch (e) {}
+      function isAppleMobileDevice() {
+        const ua = navigator.userAgent || "";
+        return /iPhone|iPad|iPod/i.test(ua) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
       }
 
-      function clearSessionState() {
-        currentExamUrl = "";
-        try {
-          sessionStorage.removeItem("WEBXAM_ACTIVE_NIS");
-          sessionStorage.removeItem("WEBXAM_ACTIVE_URL");
-          localStorage.removeItem("WEBXAM_LAST_URL");
-        } catch (e) {}
-      }
-
-      function readSavedExamUrl() {
-        try {
-          return sessionStorage.getItem("WEBXAM_ACTIVE_URL") || localStorage.getItem("WEBXAM_LAST_URL") || currentExamUrl || "";
-        } catch (e) {
-          return currentExamUrl || "";
+      function normalizeBatteryDisplay(raw) {
+        if (raw === null || raw === undefined) return "";
+        const str = String(raw).trim();
+        if (!str) return "";
+        const numMatch = str.match(/(\d{1,3}(?:\.\d+)?)/);
+        if (numMatch) {
+          const pct = Math.max(0, Math.min(100, Math.round(parseFloat(numMatch[1]))));
+          return `BAT: ${pct}%`;
         }
+        return str.toUpperCase().startsWith("BAT:") ? str.toUpperCase() : `BAT: ${str}`;
       }
 
-      function setFrameHelperState(mode, title, desc) {
-        const helper = document.getElementById("frameHelper");
-        const titleEl = document.getElementById("frameHelperTitle");
-        const descEl = document.getElementById("frameHelperDesc");
-        if (!helper) return;
-        helper.classList.toggle("alert-mode", mode === "alert");
-        if (titleEl && title) titleEl.textContent = title;
-        if (descEl && desc) descEl.textContent = desc;
+      function applyBatteryText(label) {
+        const batEl = document.getElementById("elBattery");
+        if (!batEl) return;
+        if (label) {
+          batEl.textContent = label;
+          return;
+        }
+        if (externalBatteryLabel) {
+          batEl.textContent = externalBatteryLabel;
+          return;
+        }
+        batEl.textContent = isAppleMobileDevice() ? "BAT: iOS" : "BAT: --%";
       }
 
-      function isAppleMobileBrowser() {
+      function readExternalBatteryHint() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const hashStr = (window.location.hash || "").replace(/^#/, "");
+          const hashParams = new URLSearchParams(hashStr);
+          const fromQuery = params.get("bat") || params.get("battery") || hashParams.get("bat") || hashParams.get("battery");
+          if (fromQuery) {
+            externalBatteryLabel = normalizeBatteryDisplay(fromQuery);
+            try { window.name = JSON.stringify({ ...(JSON.parse(window.name || "{}") || {}), bat: externalBatteryLabel }); } catch (_) {}
+            applyBatteryText(externalBatteryLabel);
+            return;
+          }
+          if (window.name && window.name.includes("bat")) {
+            const parsed = JSON.parse(window.name);
+            if (parsed && parsed.bat) {
+              externalBatteryLabel = normalizeBatteryDisplay(parsed.bat);
+              applyBatteryText(externalBatteryLabel);
+              return;
+            }
+          }
+        } catch (_) {}
+        applyBatteryText("");
+      }
+
+      function nudgeIosViewportFullscreen() {
+        if (!isAppleMobileDevice()) return;
+        try {
+          window.scrollTo(0, 1);
+          setTimeout(() => {
+            try { window.scrollTo(0, 0); } catch (_) {}
+          }, 80);
+        } catch (_) {}
+      }
+
+      function getBrowserPolicyStatus() {
         const ua = navigator.userAgent || "";
-        const isIos = /iPhone|iPad|iPod/i.test(ua);
-        const isIpadOs = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
-        return isIos || isIpadOs;
+        const isAndroid = /Android/i.test(ua);
+        const isAppleMobile = isAppleMobileDevice();
+
+        const isThirdPartyOrInApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|Snapchat|wv\b|EdgA|EdgiOS|OPR|OPT|OPiOS|SamsungBrowser|UCBrowser|Firefox|FxiOS|CriOS|GSA\//i.test(ua);
+
+        if (isAndroid) {
+          const hasChromeToken = /Chrome\/(\d+)/i.test(ua);
+          if (!hasChromeToken || isThirdPartyOrInApp) {
+            return {
+              allowed: false,
+              title: "Wajib Gunakan Google Chrome di Android!",
+              desc: "Perangkat Android hanya diizinkan membuka Webxam melalui <b>Google Chrome</b>. Tutup browser ini dan buka tautan di <b>Google Chrome</b>."
+            };
+          }
+          return { allowed: true };
+        }
+
+        if (isAppleMobile) {
+          const hasSafariToken = /Version\/[\d.]+.*Safari\/|Safari\//i.test(ua);
+          if (!hasSafariToken || isThirdPartyOrInApp) {
+            return {
+              allowed: false,
+              title: "Wajib Gunakan Safari di iPhone!",
+              desc: "Perangkat iPhone/iPad hanya diizinkan membuka Webxam melalui <b>Safari</b>. Salin tautan ini dan buka langsung di browser <b>Safari</b>."
+            };
+          }
+          return { allowed: true };
+        }
+
+        return { allowed: true };
       }
 
-      function isSupportedChromeOrSafari() {
-        const ua = navigator.userAgent || "";
-        const isInAppOrOther = /FBAN|FBAV|Instagram|Line\/|TikTok|Snapchat|wv\b|EdgA|EdgiOS|OPR|OPT|SamsungBrowser|UCBrowser|Firefox|FxiOS/i.test(ua);
-        if (isInAppOrOther) return false;
-        const isChrome = /Chrome\/|CriOS\//i.test(ua);
-        if (isChrome) return true;
-        const isSafari = /Safari\//i.test(ua) && !/Chrome|CriOS|Android/i.test(ua);
-        return isSafari;
-      }
-
-      function enforceAllowedBrowserCheck() {
+      function enforceBrowserRequirement() {
         if (examActive || violationActive) return true;
-        const warnEl = document.getElementById("browserWarningBlock");
+        const policy = getBrowserPolicyStatus();
+        const blockEl = document.getElementById("browserBlock");
+        const titleEl = document.getElementById("browserBlockTitle");
+        const descEl = document.getElementById("browserBlockDesc");
         const ctaGroup = document.getElementById("startCtaGroup");
-        if (!warnEl || !ctaGroup) return true;
+        const scannerBox = document.getElementById("scannerBoxStart");
 
-        if (!isSupportedChromeOrSafari()) {
-          warnEl.style.display = "block";
-          ctaGroup.style.display = "none";
-          const scannerBox = document.getElementById("scannerBoxStart");
+        if (!policy.allowed) {
+          if (titleEl && policy.title) titleEl.innerHTML = policy.title;
+          if (descEl && policy.desc) descEl.innerHTML = policy.desc;
+          if (blockEl) blockEl.style.display = "block";
+          if (ctaGroup) ctaGroup.style.display = "none";
           if (scannerBox) scannerBox.style.display = "none";
+          hideCardVerifiedPopup();
           stopCameraScan();
           return false;
         }
 
-        warnEl.style.display = "none";
-        if (!isSplitOrFloatingWindow() && document.getElementById("scannerBoxStart")?.style.display !== "flex") {
-          ctaGroup.style.display = "flex";
-        }
+        if (blockEl) blockEl.style.display = "none";
         return true;
-      }
-
-      function syncResumeExamBanner() {
-        const banner = document.getElementById("resumeExamBanner");
-        if (!banner) return;
-        const savedUrl = readSavedExamUrl();
-
-        if (savedUrl && !examActive && !violationActive && document.getElementById("scannerBoxStart")?.style.display !== "flex") {
-          currentExamUrl = savedUrl;
-          banner.style.display = "block";
-        } else {
-          banner.style.display = "none";
-        }
-      }
-
-      function clearSavedExamSession() {
-        clearSessionState();
-        syncResumeExamBanner();
       }
 
       function markInputActivity() {
@@ -868,11 +879,11 @@
         if (!window.visualViewport) return;
         const vvH = window.visualViewport.height || 0;
         const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
-        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 60) {
+        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 50) {
           lastViewportShrinkAt = Date.now();
           lastInputInteractionAt = Date.now();
         }
-        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 100) {
+        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 80) {
           lastViewportShrinkAt = Date.now();
         }
         if (vvH > 0) {
@@ -883,16 +894,21 @@
       function isVirtualKeyboardLikelyOpen() {
         syncVisualViewportShrink();
         const now = Date.now();
-        if (now - lastInputInteractionAt < 6000) return true;
-        if (now - lastViewportShrinkAt < 6000) return true;
+        if (now - lastInputInteractionAt < 8000) return true;
+        if (now - lastViewportShrinkAt < 8000) return true;
+
+        const active = document.activeElement;
+        if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) {
+          return true;
+        }
 
         if (window.visualViewport) {
           const vvH = window.visualViewport.height || 0;
           const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
           const sh = Math.max(window.screen.width || 0, window.screen.height || 0);
-          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 100) return true;
-          if (sh > 0 && vvH > 0 && (sh - vvH) > 220) return true;
-          if ((window.visualViewport.scale || 1) > 1.05) return true;
+          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 80) return true;
+          if (sh > 0 && vvH > 0 && (sh - vvH) > 190) return true;
+          if ((window.visualViewport.scale || 1) > 1.03) return true;
         }
         return false;
       }
@@ -967,6 +983,22 @@
         return String(val || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
       }
 
+      function hideCardVerifiedPopup() {
+        cardPopupVisible = false;
+        stepTransitioning = false;
+        const pop = document.getElementById("overlayCardVerified");
+        if (pop) pop.style.display = "none";
+      }
+
+      function showCardVerifiedPopup(nisValue) {
+        cardPopupVisible = true;
+        stepTransitioning = true;
+        const nisEl = document.getElementById("verifiedNisText");
+        if (nisEl) nisEl.textContent = `NIS: ${nisValue || "-"}`;
+        const pop = document.getElementById("overlayCardVerified");
+        if (pop) pop.style.display = "flex";
+      }
+
       function clearGuardTimers() {
         if (blurCheckTimer) { clearTimeout(blurCheckTimer); blurCheckTimer = null; }
         if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
@@ -976,23 +1008,9 @@
         const el = document.getElementById("elStepInfo");
         if (!el) return;
         const stepLabel = cardVerified
-          ? `<b>2. NIS ${studentNisId} Valid — Scan Barcode Masuk Ujian</b>`
+          ? "<b>2. Kartu Valid — Menunggu Scan Barcode Ujian</b>"
           : "<b>1. Wajib Scan Barcode Kartu Ujian</b>";
         el.innerHTML = `Status Tahap: ${stepLabel}`;
-      }
-
-      function openStepTransitionPopup(nisValue) {
-        const popup = document.getElementById("overlayStepPopup");
-        const desc = document.getElementById("stepPopupDesc");
-        if (desc) {
-          desc.innerHTML = `Kartu ujian dengan NIS <b>${nisValue}</b> berhasil diverifikasi. Tekan <b>Lanjut ke Step 2</b> untuk memindai <b>Barcode Masuk Ujian</b> hari ini.`;
-        }
-        if (popup) popup.style.display = "flex";
-      }
-
-      function closeStepTransitionPopup() {
-        const popup = document.getElementById("overlayStepPopup");
-        if (popup) popup.style.display = "none";
       }
 
       function updateViolationIdentityLabel() {
@@ -1138,27 +1156,42 @@
         const vw = window.innerWidth || document.documentElement.clientWidth || 0;
         const vh = window.innerHeight || document.documentElement.clientHeight || 0;
         const ow = window.outerWidth || vw;
+        const oh = window.outerHeight || vh;
 
         const isLandscape = vw > vh;
         const sw = isLandscape
           ? Math.max(window.screen.width, window.screen.height)
           : Math.min(window.screen.width, window.screen.height);
+        const sh = isLandscape
+          ? Math.min(window.screen.width, window.screen.height)
+          : Math.max(window.screen.width, window.screen.height);
 
         const effW = Math.min(vw, ow);
+        const effH = Math.min(vh, oh);
 
-        if (!sw) return false;
+        if (!sw || !sh) return false;
 
         const widthRatio = effW / sw;
-        const widthShrink = (sw - effW) > 160;
+        const heightRatio = effH / sh;
+        const widthShrink = (sw - effW) > 150;
+        const heightShrink = (sh - effH) > 260;
 
-        return (widthRatio < 0.72) || widthShrink;
+        return (widthRatio < 0.75) || widthShrink || (heightRatio < 0.62 && heightShrink);
+      }
+
+      function isFloatingOverlaySuspected() {
+        if (!examActive || violationActive || legitimateExitInProgress) return false;
+        if (isVirtualKeyboardLikelyOpen() || isInteractingWithExamFrame()) return false;
+        if (isSplitOrFloatingWindow()) return true;
+        if (typeof document.hasFocus === "function" && !document.hasFocus()) {
+          return true;
+        }
+        return false;
       }
 
       function enforcePreExamWindowCheck() {
         if (examActive || violationActive) return true;
-        if (!enforceAllowedBrowserCheck()) return false;
-
-        syncResumeExamBanner();
+        if (!enforceBrowserRequirement()) return false;
 
         const blockEl = document.getElementById("splitScreenBlock");
         const ctaGroup = document.getElementById("startCtaGroup");
@@ -1235,8 +1268,8 @@
         if (devtoolsTriggered || legitimateExitInProgress) return;
         devtoolsTriggered = true;
         violationActive = true;
+        hideCardVerifiedPopup();
         clearGuardTimers();
-        if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
 
         sendLockActionToAppsScript("lock", reasonText);
         stopCameraScan();
@@ -1275,7 +1308,7 @@
       });
 
       function runDevToolsGuard() {
-        if (devtoolsTriggered || legitimateExitInProgress || activeStream || isAppleMobileBrowser()) return;
+        if (devtoolsTriggered || legitimateExitInProgress || activeStream || isAppleMobileDevice()) return;
         const t0 = performance.now();
         (function () {}).constructor("debugger")();
         if (performance.now() - t0 > 220) {
@@ -1847,165 +1880,133 @@
             else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
           }
         } catch (e) {}
+        nudgeIosViewportFullscreen();
       }
 
       function sendHandshakeToFrame() {
         const frame = document.getElementById("examFrame");
         if (frame && frame.contentWindow) {
           try {
-            frame.contentWindow.postMessage({ type: "EXAMSAFE_HANDSHAKE", token: _T }, isProxyMode() ? LMS_PROXY_ORIGIN : _B);
+            frame.contentWindow.postMessage({ type: "EXAMSAFE_HANDSHAKE", token: _T }, _B);
           } catch (e) {}
         }
       }
 
-      function buildExamTargetUrl(rawUrlIn) {
-        const rawUrl = toProxyUrl(rawUrlIn);
-        const sep = rawUrl.includes("?") ? "&" : "?";
-        const devParam = deviceSignatureId ? `&dev=${encodeURIComponent(deviceSignatureId)}` : "";
-        return `${rawUrl}${sep}nis=${encodeURIComponent(studentNisId)}${devParam}&examsafe_ts=${Date.now()}`;
-      }
-
       function loadExamFrame(url) {
-        const targetUrl = url || readSavedExamUrl();
-        if (!targetUrl) return;
-        currentExamUrl = targetUrl;
-        saveSessionState(targetUrl);
-
-        if (frameTimeoutTimer) {
-          clearTimeout(frameTimeoutTimer);
-          frameTimeoutTimer = null;
-        }
-
-        setFrameHelperState(
-          "loading",
-          "Menghubungkan ke Server Ujian...",
-          "Halaman login dimuat langsung di dalam Webxam. Jika belum muncul atau kembali ke form login di iPhone, tekan Muat Ulang di bawah."
-        );
-
         const container = document.getElementById("iframeContainer");
         const oldFrame = document.getElementById("examFrame");
         if (oldFrame) oldFrame.remove();
 
+        const sep = url.includes("?") ? "&" : "?";
         const iframe = document.createElement("iframe");
         iframe.id = "examFrame";
-        iframe.src = buildExamTargetUrl(targetUrl);
+        iframe.src = `${url}${sep}nis=${encodeURIComponent(studentNisId)}&examsafe_ts=${Date.now()}`;
         iframe.allow = "camera; microphone; fullscreen";
-
         iframe.addEventListener("load", () => {
-          if (frameTimeoutTimer) {
-            clearTimeout(frameTimeoutTimer);
-            frameTimeoutTimer = null;
-          }
           sendHandshakeToFrame();
+          nudgeIosViewportFullscreen();
         });
-
-        iframe.addEventListener("error", () => {
-          if (frameTimeoutTimer) {
-            clearTimeout(frameTimeoutTimer);
-            frameTimeoutTimer = null;
-          }
-          setFrameHelperState(
-            "alert",
-            "Koneksi ke Server Ujian Gagal / Timeout",
-            "Server tidak merespons. Tekan Muat Ulang di Dalam Webxam untuk mencoba kembali."
-          );
-        });
-
         iframe.addEventListener("pointerdown", markInputActivity, true);
         iframe.addEventListener("touchstart", markInputActivity, true);
         container.appendChild(iframe);
-
-        frameTimeoutTimer = setTimeout(() => {
-          frameTimeoutTimer = null;
-          setFrameHelperState(
-            "alert",
-            "Waktu Koneksi Habis (Timeout)",
-            "Halaman ujian belum merespons dalam batas waktu. Periksa koneksi lalu tekan Muat Ulang di Dalam Webxam."
-          );
-        }, FRAME_LOAD_TIMEOUT_MS);
 
         if (handshakeTimer) clearInterval(handshakeTimer);
         handshakeTimer = setInterval(sendHandshakeToFrame, 400);
       }
 
+      let activeScanListenerRunner = null;
+
       function resetCardVerificationStep() {
-        closeStepTransitionPopup();
+        hideCardVerifiedPopup();
         cardVerified = false;
         studentNisId = "";
-        stepTransitioning = false;
-        clearSessionState();
-        syncResumeExamBanner();
         updateStepInfoBox();
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
+        if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
+          activeScanListenerRunner();
+        }
       }
 
-      async function continueToStepTwoFromPopup() {
-        closeStepTransitionPopup();
-        stepTransitioning = false;
-        updateStepInfoBox();
-        setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`, "#4ade80");
-        await startCameraScan(document.getElementById("videoStart"), handleStartBarcodeDetected);
-      }
-
-      async function handleStartBarcodeDetected(rawText) {
-        if (stepTransitioning) return;
-
-        if (!cardVerified) {
-          const cardRes = parseExamCardBarcode(rawText);
-          if (!cardRes.valid) {
-            setStartStatus(cardRes.reason, "#f87171");
-            return;
-          }
-
-          stepTransitioning = true;
-          stopCameraScan();
-          const candidateNis = cardRes.nis;
-          setStartStatus(`Kartu terbaca (NIS: ${candidateNis}). Memeriksa status kunci...`, "#38bdf8");
-
-          if (hasAppsScriptEndpoint()) {
-            const checkRes = await checkLockFromAppsScript(candidateNis);
-            if (checkRes && checkRes.locked) {
-              studentNisId = candidateNis;
-              updateStepInfoBox();
-              stepTransitioning = false;
-              triggerViolation(
-                checkRes.reason || "Perangkat atau NIS ini terkunci akibat pelanggaran sebelumnya.",
-                false
-              );
-              return;
-            }
-          }
-
-          studentNisId = candidateNis;
-          cardVerified = true;
-          saveSessionState();
-          updateStepInfoBox();
-          setStartStatus(`NIS ${studentNisId} valid • Konfirmasi perpindahan ke Step 2...`, "#4ade80");
-          openStepTransitionPopup(studentNisId);
+      async function continueToExamBarcodeScan() {
+        if (!cardVerified || !studentNisId) {
+          resetCardVerificationStep();
           return;
         }
-
-        const examRes = parseEntryBarcode(rawText);
-        if (examRes.valid) {
-          setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian di dalam Webxam...`, "#4ade80");
-          stopCameraScan();
-          enterExamRoom(examRes.url);
-        } else {
-          setStartStatus(examRes.reason, "#f87171");
+        hideCardVerifiedPopup();
+        updateStepInfoBox();
+        setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian.`, "#38bdf8");
+        if (typeof activeScanListenerRunner === "function") {
+          await activeScanListenerRunner();
         }
       }
 
       async function initEntryScanner() {
         if (!enforcePreExamWindowCheck()) return;
+        hideCardVerifiedPopup();
 
         unlockAudioContext();
         await requestFullscreenSafe();
 
-        document.getElementById("resumeExamBanner").style.display = "none";
         document.getElementById("startCtaGroup").style.display = "none";
         document.getElementById("scannerBoxStart").style.display = "flex";
         baseStartStatusColor = "#38bdf8";
         renderStartStatus();
+
+        let verifyingCard = false;
+
+        async function attachScanListener() {
+          await startCameraScan(document.getElementById("videoStart"), async (rawText) => {
+            if (verifyingCard || stepTransitioning || cardPopupVisible) return;
+
+            if (!cardVerified) {
+              const cardRes = parseExamCardBarcode(rawText);
+              if (!cardRes.valid) {
+                setStartStatus(cardRes.reason, "#f87171");
+                return;
+              }
+
+              verifyingCard = true;
+              const candidateNis = cardRes.nis;
+              setStartStatus(`Kartu terbaca (NIS: ${candidateNis}). Memeriksa status kunci...`, "#38bdf8");
+
+              if (hasAppsScriptEndpoint()) {
+                const checkRes = await checkLockFromAppsScript(candidateNis);
+                if (checkRes && checkRes.locked) {
+                  studentNisId = candidateNis;
+                  updateStepInfoBox();
+                  stopCameraScan();
+                  verifyingCard = false;
+                  triggerViolation(
+                    checkRes.reason || "Perangkat atau NIS ini terkunci akibat pelanggaran sebelumnya.",
+                    false
+                  );
+                  return;
+                }
+              }
+
+              studentNisId = candidateNis;
+              cardVerified = true;
+              updateStepInfoBox();
+
+              stopCameraScan();
+              verifyingCard = false;
+              setStartStatus(`NIS ${studentNisId} berhasil ditemukan! Menunggu konfirmasi lanjut scan ujian.`, "#4ade80");
+              showCardVerifiedPopup(studentNisId);
+              return;
+            }
+
+            const examRes = parseEntryBarcode(rawText);
+            if (examRes.valid) {
+              setStartStatus(`Barcode ujian valid (NIS: ${studentNisId})! Membuka ruang ujian...`, "#4ade80");
+              stopCameraScan();
+              enterExamRoom(examRes.url);
+            } else {
+              setStartStatus(examRes.reason, "#f87171");
+            }
+          });
+        }
+
+        activeScanListenerRunner = attachScanListener;
 
         if (!cardVerified) {
           setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
@@ -2013,8 +2014,7 @@
           setStartStatus(`NIS ${studentNisId} siap • Step 2/2: Arahkan kamera ke Barcode Masuk Ujian...`, "#4ade80");
         }
         updateStepInfoBox();
-
-        await startCameraScan(document.getElementById("videoStart"), handleStartBarcodeDetected);
+        await attachScanListener();
       }
 
       async function enterExamRoom(url) {
@@ -2023,8 +2023,6 @@
           return;
         }
 
-        closeStepTransitionPopup();
-        stopCameraScan();
         await requestFullscreenSafe();
 
         if (isSplitOrFloatingWindow()) {
@@ -2035,30 +2033,15 @@
         currentExamUrl = url;
         examActive = true;
         violationActive = false;
-        legitimateExitInProgress = false;
         clearGuardTimers();
-        saveSessionState(url);
+
         lockBrowserBackHistory();
 
         document.getElementById("screenStart").style.display = "none";
         document.getElementById("screenExam").style.display = "flex";
+        nudgeIosViewportFullscreen();
 
         loadExamFrame(url);
-      }
-
-      function resumeSavedExamUrl() {
-        const savedUrl = readSavedExamUrl();
-        try {
-          if (!studentNisId) {
-            studentNisId = sanitizeCode(sessionStorage.getItem("WEBXAM_ACTIVE_NIS") || localStorage.getItem("WEBXAM_LAST_NIS") || "");
-          }
-        } catch (e) {}
-
-        if (!savedUrl) return;
-        currentExamUrl = savedUrl;
-        if (!studentNisId) studentNisId = "PESERTA";
-        cardVerified = true;
-        enterExamRoom(savedUrl);
       }
 
       function goIframeBack() {
@@ -2122,7 +2105,6 @@
       function exitApplication() {
         legitimateExitInProgress = true;
         clearGuardTimers();
-        if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         stopSirenAlarm();
         stopCameraScan();
 
@@ -2151,15 +2133,13 @@
 
       async function executeLegitimateExit() {
         legitimateExitInProgress = true;
-        closeStepTransitionPopup();
+        hideCardVerifiedPopup();
         clearGuardTimers();
-        if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         examActive = false;
         violationActive = false;
         cardVerified = false;
         studentNisId = "";
-        clearSessionState();
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
         closeSupervisorScanner();
 
@@ -2207,9 +2187,8 @@
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
-        closeStepTransitionPopup();
+        hideCardVerifiedPopup();
         clearGuardTimers();
-        if (frameTimeoutTimer) { clearTimeout(frameTimeoutTimer); frameTimeoutTimer = null; }
         stopCameraScan();
         lastViolationAt = now;
         violationActive = true;
@@ -2244,6 +2223,19 @@
         });
       }
 
+      window.addEventListener("message", (ev) => {
+        const data = ev && ev.data;
+        if (!data || typeof data !== "object") return;
+        if (data.type === "EXAMSAFE_BATTERY" || data.battery !== undefined || data.bat !== undefined) {
+          const val = data.battery !== undefined ? data.battery : (data.bat !== undefined ? data.bat : data.level);
+          const formatted = normalizeBatteryDisplay(val);
+          if (formatted) {
+            externalBatteryLabel = formatted;
+            applyBatteryText(externalBatteryLabel);
+          }
+        }
+      });
+
       window.addEventListener("pointerdown", markInputActivity, true);
       window.addEventListener("touchstart", markInputActivity, true);
       window.addEventListener("focusin", markInputActivity, true);
@@ -2274,10 +2266,10 @@
       });
 
       window.addEventListener("pageshow", () => {
-        legitimateExitInProgress = false;
         if (!examActive && !violationActive) {
           enforcePreExamWindowCheck();
         }
+        nudgeIosViewportFullscreen();
       });
 
       window.addEventListener("blur", () => {
@@ -2286,10 +2278,11 @@
         blurCheckTimer = setTimeout(() => {
           blurCheckTimer = null;
           if (!examActive || violationActive || legitimateExitInProgress) return;
-          if (isInteractingWithExamFrame()) return;
-          if (document.hasFocus && document.hasFocus()) return;
-          triggerViolation("Terdeteksi meninggalkan layar ujian atau kehilangan fokus jendela.", true);
-        }, 850);
+          if (isVirtualKeyboardLikelyOpen() || isInteractingWithExamFrame()) return;
+          if (isFloatingOverlaySuspected()) {
+            triggerViolation("Terdeteksi aplikasi pihak ketiga mengambang (Floating App) atau jendela lain di atas layar ujian.", true);
+          }
+        }, 700);
       });
 
       window.addEventListener("focus", () => {
@@ -2306,10 +2299,11 @@
             if (isVirtualKeyboardLikelyOpen()) return;
             triggerViolation("Terdeteksi membuka aplikasi lain atau pindah tab saat ujian berlangsung.", true);
           }
-        }, 650);
+        }, 1000);
       });
 
       document.addEventListener("fullscreenchange", () => {
+        if (isAppleMobileDevice()) return;
         if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
           setTimeout(() => {
             if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
@@ -2332,7 +2326,7 @@
           if (examActive && !violationActive && !isVirtualKeyboardLikelyOpen() && isSplitOrFloatingWindow()) {
             triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang.", true);
           }
-        }, 500);
+        }, 650);
       }
 
       window.addEventListener("resize", scheduleWindowCheckAfterRotation);
@@ -2369,13 +2363,9 @@
 
       function bindUIEvents() {
         document.getElementById("btnInitStart")?.addEventListener("click", initEntryScanner);
-        document.getElementById("btnResumeExamUrl")?.addEventListener("click", resumeSavedExamUrl);
-        document.getElementById("btnClearSavedExamSession")?.addEventListener("click", clearSavedExamSession);
         document.getElementById("btnClearCache")?.addEventListener("click", clearSiteCacheAndReload);
-
-        document.getElementById("btnStepPopupContinue")?.addEventListener("click", continueToStepTwoFromPopup);
-        document.getElementById("btnStepPopupResetCard")?.addEventListener("click", resetCardVerificationStep);
-
+        document.getElementById("btnContinueToExamScan")?.addEventListener("click", continueToExamBarcodeScan);
+        document.getElementById("btnRescanCardFromPopup")?.addEventListener("click", resetCardVerificationStep);
         document.getElementById("btnRescanStart")?.addEventListener("click", rescanActiveCamera);
         document.getElementById("btnSupRescan")?.addEventListener("click", rescanActiveCamera);
         document.getElementById("btnRefocus")?.addEventListener("click", triggerCameraRefocus);
@@ -2390,8 +2380,7 @@
         document.getElementById("btnFrameReload")?.addEventListener("click", openReloadModal);
         document.getElementById("btnFrameExit")?.addEventListener("click", () => openSupervisorScanner("EXIT"));
         document.getElementById("btnRetryFrame")?.addEventListener("click", () => {
-          const target = currentExamUrl || readSavedExamUrl();
-          if (target) loadExamFrame(target);
+          if (currentExamUrl) loadExamFrame(currentExamUrl);
         });
         document.getElementById("btnCancelReload")?.addEventListener("click", closeReloadModal);
         document.getElementById("btnConfirmReload")?.addEventListener("click", confirmReload);
@@ -2403,35 +2392,17 @@
 
       async function bootApp() {
         if (devtoolsTriggered) return;
-
-        // iPhone/iPad dibuka dari alamat lama -> arahkan ke jalur proxy (Android tetap langsung)
-        if (LMS_PROXY_ORIGIN && !isProxyMode() && isAppleMobileBrowser()) {
-          window.location.replace(LMS_PROXY_ORIGIN + "/__webxam" + location.search + location.hash);
-          return;
-        }
-
         bindUIEvents();
+        readExternalBatteryHint();
         enforcePreExamWindowCheck();
         refreshActiveCameraLabels();
+        nudgeIosViewportFullscreen();
 
         deviceSignatureId = await computeCrossBrowserDeviceId();
         const tagEl = document.getElementById("elDeviceTag");
         if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
 
-        try {
-          const savedNis = sanitizeCode(sessionStorage.getItem("WEBXAM_ACTIVE_NIS") || localStorage.getItem("WEBXAM_LAST_NIS") || "");
-          if (savedNis) {
-            studentNisId = savedNis;
-            cardVerified = true;
-          }
-          const savedUrl = readSavedExamUrl();
-          if (savedUrl) {
-            currentExamUrl = savedUrl;
-          }
-        } catch (e) {}
-
         updateStepInfoBox();
-        syncResumeExamBanner();
 
         if (hasAppsScriptEndpoint()) {
           const checkRes = await checkLockFromAppsScript(studentNisId);
@@ -2460,8 +2431,17 @@
 
         if (!examActive && !violationActive) {
           enforcePreExamWindowCheck();
-        } else if (examActive && !violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen() && isSplitOrFloatingWindow()) {
-          triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang.", true);
+        } else if (examActive && !violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen()) {
+          if (isSplitOrFloatingWindow()) {
+            triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang.", true);
+          } else if (typeof document.hasFocus === "function" && !document.hasFocus() && !blurCheckTimer) {
+            blurCheckTimer = setTimeout(() => {
+              blurCheckTimer = null;
+              if (examActive && !violationActive && !legitimateExitInProgress && isFloatingOverlaySuspected()) {
+                triggerViolation("Terdeteksi aplikasi pihak ketiga mengambang (Floating App) menutupi atau merebut fokus dari layar ujian.", true);
+              }
+            }, 850);
+          }
         }
 
         const now = new Date();
@@ -2475,20 +2455,24 @@
           netEl.style.color = navigator.onLine ? "#4ade80" : "#f87171";
         }
 
+        applyBatteryText("");
+
         if ((examActive || violationActive) && keepAliveAudio) {
           keepAliveAudio.volume = 1.0;
           keepAliveAudio.muted = false;
         }
       }, 500);
 
-      if ("getBattery" in navigator) {
+      if ("getBattery" in navigator && typeof navigator.getBattery === "function") {
         navigator.getBattery().then((b) => {
           const fn = () => {
-            const batEl = document.getElementById("elBattery");
-            if (batEl) batEl.textContent = `BAT: ${Math.round(b.level * 100)}%`;
+            externalBatteryLabel = `BAT: ${Math.round(b.level * 100)}%`;
+            applyBatteryText(externalBatteryLabel);
           };
           fn();
           b.addEventListener("levelchange", fn);
+        }).catch(() => {
+          applyBatteryText("");
         });
       }
     })();
