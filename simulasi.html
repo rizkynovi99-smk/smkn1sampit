@@ -2466,6 +2466,42 @@
           applyBatteryText("");
         });
       }
+      const MOODLE_ORIGIN = "https://psassmkn1spt.edukati.com";
+      const MOODLE_CHANNEL_TAG = "WEBXAM_SMKN1SPT_MONITOR";
+
+      window.addEventListener("message", function (ev) {
+        if (!ev || ev.origin !== MOODLE_ORIGIN) return;
+        const msg = ev.data;
+        if (!msg || typeof msg !== "object") return;
+        if (msg.channel !== MOODLE_CHANNEL_TAG) return;
+        if (!examActive || violationActive || legitimateExitInProgress) return;
+
+        if (msg.eventType === "FRAME_HIDDEN") {
+          setTimeout(function () {
+            if (examActive && !violationActive && !legitimateExitInProgress && document.hidden) {
+              if (isVirtualKeyboardLikelyOpen()) return;
+              triggerViolation(
+                "Terdeteksi berpindah tab atau keluar dari tampilan ujian di halaman Moodle.",
+                true
+              );
+            }
+          }, 400);
+          return;
+        }
+
+        if (msg.eventType === "FRAME_BLUR") {
+          if (blurCheckTimer) clearTimeout(blurCheckTimer);
+          blurCheckTimer = setTimeout(function () {
+            blurCheckTimer = null;
+            if (!examActive || violationActive || legitimateExitInProgress) return;
+            if (isVirtualKeyboardLikelyOpen()) return;
+            triggerViolation(
+              "Terdeteksi kehilangan fokus pada halaman ujian Moodle atau jendela lain merebut fokus.",
+              true
+            );
+          }, 250);
+        }
+      });
     })();
   </script>
 </body>
