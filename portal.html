@@ -1,8 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Portal Ujian SMKN 1 Sampit</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -12,6 +13,8 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
       user-select: none;
     }
     #appFrame {
@@ -54,7 +57,7 @@
     </div>
     <h1 class="text-xl font-bold text-slate-900">Portal Akses Ujian</h1>
     <p class="mt-2 text-sm text-slate-600">
-      Tekan tombol di bawah untuk memulai ujian dalam mode tampilan penuh. Pastikan tidak ada floating app yang terbuka.
+      Tekan tombol di bawah untuk memulai ujian dalam mode tampilan penuh. Tutup semua aplikasi melayang (floating app) sebelum memulai.
     </p>
 
     <button
@@ -111,7 +114,7 @@
       <button
         id="btnLanjutUjian"
         type="button"
-        class="mt-5 w-full rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium py-2.5 px-4 transition cursor-pointer"
+        class="mt-5 w-full rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 transition cursor-pointer"
       >
         Periksa Ulang &amp; Lanjutkan
       </button>
@@ -127,7 +130,7 @@
 
   <script>
     (function () {
-      const MAX_VIOLATIONS = 2; // Batas maksimal sebelum akses dikunci penuh
+      const MAX_VIOLATIONS = 2;
 
       const btn = document.getElementById("btnBuka");
       const btnKembaliFs = document.getElementById("btnKembaliFs");
@@ -147,6 +150,7 @@
       let examStarted = false;
       let isLocked = false;
       let permanentlyLocked = false;
+      let isVerifying = false;
       let violationCount = 0;
       let baselineWidth = 0;
       let resumeGraceUntil = 0;
@@ -175,6 +179,7 @@
         if (Date.now() < resumeGraceUntil) return;
 
         isLocked = true;
+        isVerifying = false;
         violationCount += 1;
 
         appFrame.style.display = "none";
@@ -184,12 +189,15 @@
 
         if (violationCount >= MAX_VIOLATIONS) {
           permanentlyLocked = true;
-          appFrame.src = "about:blank"; // Putus sesi iframe agar tidak bisa diintip lewat inspect/back
+          appFrame.src = "about:blank";
           cheatTitleEl.textContent = "Akses Ujian Dikunci";
           cheatReasonEl.textContent = "Batas pelanggaran tercapai (" + alasan + ")";
-          cheatHintEl.textContent = "Tutup semua floating app, lalu muat ulang portal dan lapor ke pengawas jika diperlukan.";
+          cheatHintEl.textContent = "Tutup semua floating app, lalu muat ulang portal atau lapor ke pengawas.";
           btnLanjutUjian.classList.add("hidden");
           btnMuatUlang.classList.remove("hidden");
+        } else {
+          btnLanjutUjian.disabled = false;
+          btnLanjutUjian.textContent = "Periksa Ulang & Lanjutkan";
         }
 
         cheatNotice.style.display = "flex";
@@ -198,20 +206,29 @@
       btn.addEventListener("click", function () {
         try {
           const targetUrl = String.fromCharCode.apply(null, charCodes);
-          statusEl.textContent = "Memuat halaman...";
+          statusEl.textContent = "Memeriksa layar & memuat halaman...";
+          btn.disabled = true;
 
-          examStarted = true;
-          resumeGraceUntil = Date.now() + 800;
-          appFrame.src = targetUrl;
-          appFrame.style.display = "block";
-          launcherCard.style.display = "none";
-          fsNotice.style.display = "none";
-          cheatNotice.style.display = "none";
-
+          resumeGraceUntil = Date.now() + 900;
           masukFullscreen().then(function () {
-            setTimeout(catatUkuranDasar, 350);
+            setTimeout(function () {
+              if (document.hidden || !document.hasFocus()) {
+                btn.disabled = false;
+                statusEl.textContent = "Tutup floating app atau jendela lain terlebih dahulu.";
+                return;
+              }
+
+              catatUkuranDasar();
+              examStarted = true;
+              appFrame.src = targetUrl;
+              appFrame.style.display = "block";
+              launcherCard.style.display = "none";
+              fsNotice.style.display = "none";
+              cheatNotice.style.display = "none";
+            }, 350);
           });
         } catch (err) {
+          btn.disabled = false;
           statusEl.textContent = "Gagal memuat halaman: " + err.message;
         }
       });
@@ -227,17 +244,29 @@
       });
 
       btnLanjutUjian.addEventListener("click", function () {
-        if (permanentlyLocked) return;
-        resumeGraceUntil = Date.now() + 700;
+        if (permanentlyLocked || isVerifying) return;
+        isVerifying = true;
+        btnLanjutUjian.disabled = true;
+        btnLanjutUjian.textContent = "Memverifikasi layar...";
+        resumeGraceUntil = Date.now() + 1400;
 
         masukFullscreen().then(function () {
           setTimeout(function () {
+            if (document.hidden || !document.hasFocus() || !document.fullscreenElement) {
+              isVerifying = false;
+              btnLanjutUjian.disabled = false;
+              btnLanjutUjian.textContent = "Periksa Ulang & Lanjutkan";
+              cheatReasonEl.textContent = "Layar belum penuh atau masih ada jendela/floating app yang aktif.";
+              return;
+            }
+
             catatUkuranDasar();
+            isVerifying = false;
             isLocked = false;
             cheatNotice.style.display = "none";
             appFrame.style.display = "block";
             appFrame.focus();
-          }, 250);
+          }, 1000);
         });
       });
 
@@ -265,6 +294,11 @@
         }
       });
 
+      window.addEventListener("pagehide", function () {
+        if (!examStarted || isLocked || permanentlyLocked) return;
+        kunciUjian("Halaman ujian ditutup atau berpindah aplikasi.");
+      });
+
       // Deteksi instan saat fokus keluar dari browser (bukan masuk ke appFrame)
       window.addEventListener("blur", function () {
         if (!examStarted || isLocked || permanentlyLocked) return;
@@ -272,10 +306,20 @@
           if (!document.hasFocus() && document.activeElement !== appFrame) {
             kunciUjian("Terdeteksi floating app atau jendela lain merebut fokus.");
           }
+        }, 60);
+      });
+
+      // Deteksi interupsi sentuhan saat overlay/floating app disentuh
+      window.addEventListener("pointercancel", function () {
+        if (!examStarted || isLocked || permanentlyLocked) return;
+        setTimeout(function () {
+          if (!document.hasFocus()) {
+            kunciUjian("Terdeteksi interaksi di luar portal (floating app/overlay).");
+          }
         }, 80);
       });
 
-      // Polling cepat 250ms untuk menangkap ketukan singkat pada floating app
+      // Polling cepat 200ms
       setInterval(function () {
         if (!examStarted || isLocked || permanentlyLocked) return;
         if (Date.now() < resumeGraceUntil) return;
@@ -285,14 +329,14 @@
         } else if (!document.hasFocus()) {
           kunciUjian("Terdeteksi floating app atau aplikasi lain sedang aktif.");
         }
-      }, 250);
+      }, 200);
 
       // Deteksi split-screen / floating window
       window.addEventListener("resize", function () {
         if (!examStarted || isLocked || permanentlyLocked || !baselineWidth) return;
         if (Date.now() < resumeGraceUntil) return;
 
-        if (window.innerWidth < baselineWidth * 0.85) {
+        if (window.innerWidth < baselineWidth * 0.88) {
           kunciUjian("Terdeteksi mode layar terbelah (split-screen) atau floating window.");
         }
       });
