@@ -341,8 +341,8 @@
     }
 
     #overlayPreExamFloating {
-      background: rgba(15, 23, 42, 0.96);
-      z-index: 9999;
+      background: rgba(15, 23, 42, 0.98);
+      z-index: 2147483640;
     }
 
     .floating-block-box {
@@ -761,6 +761,7 @@
       const FETCH_TIMEOUT_MS = 12000;
       const QR_DECODE_INTERVAL_MS = 85;
       const QR_MAX_DECODE_SIZE = 280;
+      const FLOATING_CONFIRM_COOLDOWN_MS = 3000;
 
       try {
         if (document.currentScript) document.currentScript.remove();
@@ -782,6 +783,8 @@
       let legitimateExitInProgress = false;
       let preExamFloatingBlocked = false;
       let preExamFloatingLocked = false;
+      let preExamLockArmedAt = 0;
+      let lastBlurAt = 0;
       let lastPreExamFloatingReason = "";
       let currentExamUrl = "";
       let handshakeTimer = null;
@@ -1086,6 +1089,10 @@
 
       function showPreExamFloatingPopup(reasonText, attemptNote) {
         if (examActive || violationActive || legitimateExitInProgress) return;
+        const now = Date.now();
+        if (!preExamFloatingLocked) {
+          preExamLockArmedAt = now;
+        }
         preExamFloatingBlocked = true;
         preExamFloatingLocked = true;
         if (reasonText) {
@@ -1113,6 +1120,7 @@
       function unlockPreExamFloatingState() {
         preExamFloatingBlocked = false;
         preExamFloatingLocked = false;
+        preExamLockArmedAt = 0;
         lastPreExamFloatingReason = "";
         const pop = document.getElementById("overlayPreExamFloating");
         if (pop) pop.style.display = "none";
@@ -1128,6 +1136,10 @@
 
         if (typeof document.hasFocus === "function" && !document.hasFocus()) {
           return "Terdeteksi floating app atau jendela lain merebut fokus dari portal sebelum scan kartu ujian. Web tidak bisa melanjutkan akses. Tutup floating app lalu konfirmasi.";
+        }
+
+        if ((Date.now() - lastBlurAt) < 2500) {
+          return "Terdeteksi kehilangan fokus akibat jendela mengambang / floating app pada perangkat. Tutup floating app lalu tunggu jeda konfirmasi.";
         }
 
         return null;
@@ -1157,7 +1169,7 @@
           showPreExamFloatingPopup(
             lastPreExamFloatingReason || "Terdeteksi floating app pada perangkat. Web tidak bisa melanjutkan akses sebelum scan kartu ujian.",
             fromUserAction
-              ? "Status kunci layar tetap dipertahankan. Pastikan floating app sudah ditutup lalu tekan konfirmasi atau muat ulang halaman."
+              ? "Status kunci layar tetap dipertahankan. Pastikan floating app sudah ditutup lalu tekan konfirmasi setelah jeda."
               : "Status kunci layar tetap aktif (menunggu konfirmasi penutupan floating app)."
           );
           return false;
@@ -1171,6 +1183,17 @@
       }
 
       function handleConfirmFloatingClosed() {
+        const now = Date.now();
+        const elapsed = now - preExamLockArmedAt;
+        if (preExamFloatingLocked && elapsed < FLOATING_CONFIRM_COOLDOWN_MS) {
+          const sisa = Math.ceil((FLOATING_CONFIRM_COOLDOWN_MS - elapsed) / 1000);
+          showPreExamFloatingPopup(
+            lastPreExamFloatingReason || "Terdeteksi floating app pada perangkat. Web tidak bisa melanjutkan akses sebelum scan kartu ujian.",
+            `Tunggu ${sisa} detik untuk memastikan floating app sudah tertutup sebelum konfirmasi.`
+          );
+          return;
+        }
+
         if (detectPreExamFloatingState()) {
           enforcePreExamWindowCheck(true);
           return;
@@ -2254,6 +2277,7 @@
 
       window.addEventListener("blur", () => {
         if (legitimateExitInProgress || violationActive) return;
+        lastBlurAt = Date.now();
         if (!examActive) {
           if (blurCheckTimer) clearTimeout(blurCheckTimer);
           blurCheckTimer = setTimeout(() => {
@@ -2264,7 +2288,7 @@
                 "Status kunci layar aktif: akses ditahan sebelum scan kartu ujian."
               );
             }
-          }, 180);
+          }, 120);
           return;
         }
         if (blurCheckTimer) clearTimeout(blurCheckTimer);
