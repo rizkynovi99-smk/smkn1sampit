@@ -636,7 +636,7 @@
   <div id="overlayViolation" class="overlay">
     <div class="violation-title">PELANGGARAN TERDETEKSI!</div>
     <p class="violation-desc" id="violationReason">
-      Terdeteksi pelanggaran sesi ujian. Akses dikunci.<br><br>
+      Terdeteksi split-screen / pelanggaran sesi ujian. Akses dikunci.<br><br>
       Scan <b>Barcode Reset</b> dari pengawas untuk melanjutkan.
     </p>
     <div class="violation-devid" id="violationDeviceId">ID Perangkat: - | NIS: -</div>
@@ -700,6 +700,7 @@
       let handshakeTimer = null;
       let stepTransitioning = false;
       let cardPopupVisible = false;
+      let resizeGraceTimer = null;
       let blurCheckTimer = null;
       let visibilityCheckTimer = null;
       let lastInputInteractionAt = 0;
@@ -898,6 +899,43 @@
           return true;
         }
         if ((now - lastViewportShrinkAt) < 2500) {
+          return true;
+        }
+        return false;
+      }
+
+      function isSplitScreenActive() {
+        try {
+          const iw = window.innerWidth || document.documentElement.clientWidth || 0;
+          const ih = window.innerHeight || document.documentElement.clientHeight || 0;
+          const sw = window.screen ? (window.screen.width || 0) : 0;
+          const sh = window.screen ? (window.screen.height || 0) : 0;
+
+          if (iw <= 0 || ih <= 0) return false;
+
+          if (sw > 0 && sh > 0) {
+            const isPortraitScreen = sh >= sw;
+            if (isPortraitScreen) {
+              if (iw < sw * 0.65 || ih < sh * 0.55) return true;
+            } else {
+              if (iw < sw * 0.45 || ih < sh * 0.65) return true;
+            }
+          }
+
+          const ratio = iw / ih;
+          if (ratio > 2.35 || ratio < 0.32) return true;
+        } catch (_) {}
+        return false;
+      }
+
+      function checkSplitScreenAndTriggerViolation() {
+        if (violationActive || legitimateExitInProgress) return false;
+        if (isVirtualKeyboardLikelyOpen()) return false;
+        if (isSplitScreenActive()) {
+          triggerViolation(
+            "Terdeteksi mengaktifkan Split-Screen (layar terbagi). Scan Barcode Reset untuk melanjutkan.",
+            true
+          );
           return true;
         }
         return false;
@@ -1824,6 +1862,7 @@
         cardVerified = false;
         studentNisId = "";
         updateStepInfoBox();
+        if (checkSplitScreenAndTriggerViolation()) return;
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
         if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
           activeScanListenerRunner();
@@ -1831,7 +1870,7 @@
       }
 
       async function continueToExamBarcodeScan() {
-        if (violationActive) return;
+        if (violationActive || checkSplitScreenAndTriggerViolation()) return;
         if (!cardVerified || !studentNisId) {
           resetCardVerificationStep();
           return;
@@ -1846,12 +1885,13 @@
 
       async function initEntryScanner() {
         if (violationActive || !enforceBrowserRequirement()) return;
+        if (checkSplitScreenAndTriggerViolation()) return;
         hideCardVerifiedPopup();
 
         unlockAudioContext();
         await requestFullscreenSafe();
 
-        if (violationActive) return;
+        if (violationActive || checkSplitScreenAndTriggerViolation()) return;
 
         document.getElementById("startCtaGroup").style.display = "none";
         document.getElementById("scannerBoxStart").style.display = "flex";
@@ -1861,9 +1901,10 @@
         let verifyingCard = false;
 
         async function attachScanListener() {
-          if (violationActive) return;
+          if (violationActive || checkSplitScreenAndTriggerViolation()) return;
           await startCameraScan(document.getElementById("videoStart"), async (rawText) => {
             if (verifyingCard || stepTransitioning || cardPopupVisible || violationActive) return;
+            if (checkSplitScreenAndTriggerViolation()) return;
 
             if (!cardVerified) {
               const cardRes = parseExamCardBarcode(rawText);
@@ -1932,7 +1973,7 @@
 
         await requestFullscreenSafe();
 
-        if (violationActive) {
+        if (violationActive || checkSplitScreenAndTriggerViolation()) {
           return;
         }
 
@@ -1960,7 +2001,7 @@
       function closeReloadModal() { document.getElementById("overlayReload").style.display = "none"; }
       function confirmReload() {
         closeReloadModal();
-        if (violationActive) return;
+        if (violationActive || checkSplitScreenAndTriggerViolation()) return;
         if (currentExamUrl) loadExamFrame(currentExamUrl);
       }
 
@@ -2042,6 +2083,7 @@
         legitimateExitInProgress = true;
         hideCardVerifiedPopup();
         clearGuardTimers();
+        if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         examActive = false;
         violationActive = false;
         cardVerified = false;
@@ -2149,9 +2191,27 @@
         unlockAudioContext();
       }, true);
       window.addEventListener("focusin", markInputActivity, true);
+
+      function scheduleSplitScreenCheck() {
+        if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
+        resizeGraceTimer = setTimeout(() => {
+          resizeGraceTimer = null;
+          if (legitimateExitInProgress || violationActive) return;
+          if (!isVirtualKeyboardLikelyOpen() && isSplitScreenActive()) {
+            triggerViolation(
+              "Terdeteksi mengaktifkan Split-Screen (layar terbagi). Scan Barcode Reset untuk melanjutkan.",
+              true
+            );
+          }
+        }, 650);
+      }
+
       if (window.visualViewport) {
         lastVisualHeight = window.visualViewport.height || 0;
-        window.visualViewport.addEventListener("resize", syncVisualViewportShrink);
+        window.visualViewport.addEventListener("resize", () => {
+          syncVisualViewportShrink();
+          scheduleSplitScreenCheck();
+        });
       }
 
       window.addEventListener("beforeunload", (e) => {
@@ -2173,6 +2233,9 @@
       });
 
       window.addEventListener("pageshow", () => {
+        if (!violationActive) {
+          checkSplitScreenAndTriggerViolation();
+        }
         nudgeIosViewportFullscreen();
       });
 
@@ -2204,11 +2267,14 @@
           setTimeout(() => {
             if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
               if (isVirtualKeyboardLikelyOpen()) return;
-              triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen).", true);
+              triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
             }
           }, 900);
         }
       });
+
+      window.addEventListener("resize", scheduleSplitScreenCheck);
+      window.addEventListener("orientationchange", scheduleSplitScreenCheck);
 
       window.addEventListener("keydown", (e) => {
         markInputActivity();
@@ -2258,7 +2324,7 @@
         document.getElementById("btnFrameReload")?.addEventListener("click", openReloadModal);
         document.getElementById("btnFrameExit")?.addEventListener("click", () => openSupervisorScanner("EXIT"));
         document.getElementById("btnRetryFrame")?.addEventListener("click", () => {
-          if (violationActive) return;
+          if (violationActive || checkSplitScreenAndTriggerViolation()) return;
           if (currentExamUrl) loadExamFrame(currentExamUrl);
         });
         document.getElementById("btnCancelReload")?.addEventListener("click", closeReloadModal);
@@ -2297,6 +2363,8 @@
             return;
           }
         }
+
+        checkSplitScreenAndTriggerViolation();
       }
 
       if (document.readyState === "loading") {
@@ -2308,6 +2376,13 @@
       setInterval(() => {
         if (devtoolsTriggered || legitimateExitInProgress) return;
         syncVisualViewportShrink();
+
+        if (!violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen() && isSplitScreenActive()) {
+          triggerViolation(
+            "Terdeteksi mengaktifkan Split-Screen (layar terbagi). Scan Barcode Reset untuk melanjutkan.",
+            true
+          );
+        }
 
         const now = new Date();
         const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
