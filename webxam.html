@@ -276,13 +276,14 @@
     .nav-btn {
       border: none;
       border-radius: 6px;
-      padding: 8px 12px;
-      font-size: 0.82rem;
+      padding: 8px 10px;
+      font-size: 0.8rem;
       font-weight: 600;
       cursor: pointer;
       background: #334155;
       color: #fff;
     }
+    .nav-btn.help { background: #0369a1; }
     .nav-btn.exit { background: #dc2626; }
 
     #iframeContainer {
@@ -408,15 +409,17 @@
     .modal-card {
       background: #ffffff;
       color: #0f172a;
-      padding: 24px;
+      padding: 22px;
       border-radius: 14px;
-      max-width: 380px;
+      max-width: 400px;
       width: 100%;
       text-align: left;
     }
 
-    .modal-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
-    .modal-card p { font-size: 0.9rem; color: #475569; line-height: 1.5; margin-bottom: 20px; }
+    .modal-card h3 { font-size: 1.12rem; margin-bottom: 8px; }
+    .modal-card p, .modal-card li { font-size: 0.88rem; color: #334155; line-height: 1.5; }
+    .modal-card ol { padding-left: 18px; margin-bottom: 16px; }
+    .modal-card li { margin-bottom: 6px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
     .btn-secondary {
@@ -594,6 +597,7 @@
         <span id="elNetwork">ONLINE</span>
       </div>
       <div class="nav-group">
+        <button id="btnCookieHelp" class="nav-btn help">Bantuan Login</button>
         <button id="btnFrameBack" class="nav-btn">Back</button>
         <button id="btnFrameReload" class="nav-btn">Reload</button>
         <button id="btnFrameExit" class="nav-btn exit">Keluar</button>
@@ -604,9 +608,24 @@
       <div id="frameHelper">
         <h3 style="margin-bottom:8px;">Menghubungkan ke Server Ujian...</h3>
         <p style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
-          Pastikan koneksi internet aktif. Jika halaman login belum muncul dalam beberapa detik, tekan tombol di bawah.
+          Pastikan koneksi internet aktif. Jika halaman login kembali muncul terus setelah menekan Masuk, tekan tombol <b>Bantuan Login</b> di kanan atas.
         </p>
         <button id="btnRetryFrame" class="btn-primary">Muat Ulang Koneksi Ujian</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlayCookieHelp" class="overlay">
+    <div class="modal-card">
+      <h3>Solusi Jika Login Kembali Terus (Loop)</h3>
+      <p style="margin-bottom:10px;">Hal ini terjadi karena browser memblokir cookie sesi ujian di dalam halaman:</p>
+      <ol>
+        <li><b>Android (Chrome):</b> Ketuk ikon mata/gembok di bilah alamat atas (atau titik tiga <b>⋮ → Setelan → Setelan situs → Cookie pihak ketiga</b>), lalu aktifkan <b>Izinkan cookie pihak ketiga</b>.</li>
+        <li><b>iPhone (Safari):</b> Buka <b>Pengaturan → Safari</b>, lalu matikan <b>Cegah Pelacakan Lintas Situs</b>.</li>
+        <li>Setelah diatur, kembali ke halaman ini dan tekan tombol <b>Reload</b>.</li>
+      </ol>
+      <div class="modal-actions">
+        <button id="btnCloseCookieHelp" class="btn-primary" style="padding:10px 18px;font-size:0.9rem;">Mengerti</button>
       </div>
     </div>
   </div>
@@ -614,7 +633,7 @@
   <div id="overlayReload" class="overlay">
     <div class="modal-card">
       <h3>Muat Ulang Halaman?</h3>
-      <p>Pastikan jawaban Anda sudah tersimpan otomatis sebelum melakukan reload.</p>
+      <p style="margin-bottom:20px;">Pastikan jawaban Anda sudah tersimpan otomatis sebelum melakukan reload.</p>
       <div class="modal-actions">
         <button id="btnCancelReload" class="btn-secondary">Batal</button>
         <button id="btnConfirmReload" class="btn-primary" style="padding:10px 16px;font-size:0.9rem;">Ya, Reload</button>
@@ -677,6 +696,7 @@
       const FETCH_TIMEOUT_MS = 12000;
       const QR_DECODE_INTERVAL_MS = 85;
       const QR_MAX_DECODE_SIZE = 280;
+      const ROTATION_GRACE_MS = 1600;
 
       try {
         if (document.currentScript) document.currentScript.remove();
@@ -708,6 +728,7 @@
       let visibilityCheckTimer = null;
       let lastInputInteractionAt = 0;
       let lastViewportShrinkAt = 0;
+      let lastOrientationChangeAt = 0;
       let lastVisualHeight = 0;
       let deviceSignatureId = "";
       let studentNisId = "";
@@ -736,6 +757,10 @@
         const ua = navigator.userAgent || "";
         return /iPhone|iPad|iPod/i.test(ua) ||
           (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      }
+
+      function isRecentRotationEvent() {
+        return (Date.now() - lastOrientationChangeAt) < ROTATION_GRACE_MS;
       }
 
       function normalizeBatteryDisplay(raw) {
@@ -864,6 +889,10 @@
         if (!window.visualViewport) return;
         const vvH = window.visualViewport.height || 0;
         const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
+        if (isRecentRotationEvent()) {
+          if (vvH > 0) lastVisualHeight = vvH;
+          return;
+        }
         if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 80) {
           lastViewportShrinkAt = Date.now();
           lastInputInteractionAt = Date.now();
@@ -878,6 +907,7 @@
 
       function isVirtualKeyboardLikelyOpen() {
         syncVisualViewportShrink();
+        if (isRecentRotationEvent()) return true;
         const now = Date.now();
         const active = document.activeElement;
         const hasTextInputFocus = !!(
@@ -908,7 +938,7 @@
 
       function isSplitScreenActive() {
         try {
-          if (isBooting) return false;
+          if (isBooting || isRecentRotationEvent()) return false;
           const iw = window.innerWidth || document.documentElement.clientWidth || 0;
           const ih = window.innerHeight || document.documentElement.clientHeight || 0;
           const sw = window.screen ? (window.screen.width || 0) : 0;
@@ -917,11 +947,16 @@
           if (iw <= 0 || ih <= 0) return false;
 
           if (sw > 0 && sh > 0) {
-            const isPortraitScreen = sh >= sw;
+            const isLandscapeViewport = iw > ih;
+            const screenLooksSwapped = (isLandscapeViewport && sh > sw) || (!isLandscapeViewport && sw > sh);
+            const effW = screenLooksSwapped ? sh : sw;
+            const effH = screenLooksSwapped ? sw : sh;
+            const isPortraitScreen = effH >= effW;
+
             if (isPortraitScreen) {
-              if (iw < sw * 0.55 || ih < sh * 0.45) return true;
+              if (iw < effW * 0.55 || ih < effH * 0.45) return true;
             } else {
-              if (iw < sw * 0.38 || ih < sh * 0.55) return true;
+              if (iw < effW * 0.38 || ih < effH * 0.55) return true;
             }
           }
 
@@ -932,7 +967,7 @@
       }
 
       function checkSplitScreenAndTriggerViolation() {
-        if (isBooting || violationActive || legitimateExitInProgress) return false;
+        if (isBooting || isRecentRotationEvent() || violationActive || legitimateExitInProgress) return false;
         if (isVirtualKeyboardLikelyOpen()) return false;
         if (isSplitScreenActive()) {
           triggerViolation(
@@ -2021,6 +2056,9 @@
         try { frame.contentWindow.history.back(); } catch (e) { loadExamFrame(currentExamUrl, false); }
       }
 
+      function openCookieHelpModal() { document.getElementById("overlayCookieHelp").style.display = "flex"; }
+      function closeCookieHelpModal() { document.getElementById("overlayCookieHelp").style.display = "none"; }
+
       function openReloadModal() { document.getElementById("overlayReload").style.display = "flex"; }
       function closeReloadModal() { document.getElementById("overlayReload").style.display = "none"; }
       function confirmReload() {
@@ -2137,6 +2175,7 @@
         stopSirenAlarm();
         clearGuardTimers();
         lastViewportShrinkAt = 0;
+        lastOrientationChangeAt = 0;
         await sendLockActionToAppsScript("unlock", "");
         document.getElementById("overlayViolation").style.display = "none";
         closeSupervisorScanner();
@@ -2178,6 +2217,7 @@
         if (oldFrame) oldFrame.remove();
 
         closeReloadModal();
+        closeCookieHelpModal();
 
         const startEl = document.getElementById("screenStart");
         if (startEl) startEl.style.display = "none";
@@ -2226,19 +2266,26 @@
       }, true);
       window.addEventListener("focusin", markInputActivity, true);
 
-      function scheduleSplitScreenCheck() {
+      function scheduleSplitScreenCheck(customDelayMs) {
         if (isBooting || legitimateExitInProgress || violationActive) return;
         if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
+        const delay = typeof customDelayMs === "number"
+          ? customDelayMs
+          : (isRecentRotationEvent() ? ROTATION_GRACE_MS + 250 : 900);
+
         resizeGraceTimer = setTimeout(() => {
           resizeGraceTimer = null;
-          if (isBooting || legitimateExitInProgress || violationActive) return;
+          if (isBooting || isRecentRotationEvent() || legitimateExitInProgress || violationActive) return;
+          if (window.visualViewport && window.visualViewport.height) {
+            lastVisualHeight = window.visualViewport.height;
+          }
           if (!isVirtualKeyboardLikelyOpen() && isSplitScreenActive()) {
             triggerViolation(
               "Terdeteksi mengaktifkan Split-Screen (layar terbagi). Scan Barcode Reset untuk melanjutkan.",
               true
             );
           }
-        }, 900);
+        }, delay);
       }
 
       if (window.visualViewport) {
@@ -2285,7 +2332,7 @@
         visibilityCheckTimer = setTimeout(() => {
           visibilityCheckTimer = null;
           if (document.hidden && !isBooting && !violationActive && !legitimateExitInProgress) {
-            if (isVirtualKeyboardLikelyOpen()) return;
+            if (isVirtualKeyboardLikelyOpen() || isRecentRotationEvent()) return;
             triggerViolation(
               examActive
                 ? "Terdeteksi berpindah aplikasi atau tab saat ujian berlangsung."
@@ -2297,19 +2344,32 @@
       });
 
       document.addEventListener("fullscreenchange", () => {
-        if (isAppleMobileDevice() || isBooting) return;
+        if (isAppleMobileDevice() || isBooting || isRecentRotationEvent()) return;
         if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
           setTimeout(() => {
             if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
-              if (isVirtualKeyboardLikelyOpen()) return;
+              if (isVirtualKeyboardLikelyOpen() || isRecentRotationEvent()) return;
               triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
             }
           }, 950);
         }
       });
 
-      window.addEventListener("resize", scheduleSplitScreenCheck);
-      window.addEventListener("orientationchange", scheduleSplitScreenCheck);
+      window.addEventListener("resize", () => {
+        scheduleSplitScreenCheck();
+      });
+
+      window.addEventListener("orientationchange", () => {
+        lastOrientationChangeAt = Date.now();
+        if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
+        setTimeout(() => {
+          if (window.visualViewport && window.visualViewport.height) {
+            lastVisualHeight = window.visualViewport.height;
+          }
+          nudgeIosViewportFullscreen();
+          scheduleSplitScreenCheck(450);
+        }, ROTATION_GRACE_MS);
+      });
 
       window.addEventListener("keydown", (e) => {
         markInputActivity();
@@ -2355,6 +2415,8 @@
         document.getElementById("btnSupFlipCamera")?.addEventListener("click", flipCamera);
         document.getElementById("btnResetCardStep")?.addEventListener("click", resetCardVerificationStep);
         document.getElementById("btnTorch")?.addEventListener("click", toggleTorch);
+        document.getElementById("btnCookieHelp")?.addEventListener("click", openCookieHelpModal);
+        document.getElementById("btnCloseCookieHelp")?.addEventListener("click", closeCookieHelpModal);
         document.getElementById("btnFrameBack")?.addEventListener("click", goIframeBack);
         document.getElementById("btnFrameReload")?.addEventListener("click", openReloadModal);
         document.getElementById("btnFrameExit")?.addEventListener("click", () => openSupervisorScanner("EXIT"));
@@ -2414,7 +2476,7 @@
       }
 
       setInterval(() => {
-        if (devtoolsTriggered || legitimateExitInProgress || isBooting) return;
+        if (devtoolsTriggered || legitimateExitInProgress || isBooting || isRecentRotationEvent()) return;
         syncVisualViewportShrink();
 
         if (!violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen() && isSplitScreenActive()) {
