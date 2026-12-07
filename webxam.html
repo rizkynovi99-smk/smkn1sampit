@@ -110,19 +110,6 @@
       border: 1px solid #f59e0b;
     }
 
-    #splitScreenBlock {
-      display: none;
-      background: #7f1d1d;
-      color: #fecaca;
-      padding: 14px 16px;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      max-width: 440px;
-      margin-bottom: 14px;
-      line-height: 1.5;
-      border: 1px solid #ef4444;
-    }
-
     .start-cta-group {
       display: flex;
       flex-direction: column;
@@ -547,17 +534,12 @@
 
     <div class="step-badge-box" id="elStepInfo">
       Status Tahap: <b>1. Wajib Scan Barcode Kartu Ujian</b><br>
-      <b>-</b>
+      NIS: <b>-</b>
     </div>
 
     <div id="browserBlock">
       <b id="browserBlockTitle">Browser Tidak Sesuai!</b><br>
       <span id="browserBlockDesc">Android wajib memakai <b>Google Chrome</b> dan iPhone wajib memakai <b>Safari</b>.</span>
-    </div>
-
-    <div id="splitScreenBlock">
-      <b>Floating Apps / Layar Terbatas Terdeteksi!</b><br>
-      Pelanggaran aktif. Tutup <b>Floating Apps</b> atau <b>Split-Screen</b>, lalu minta pengawas memindai <b>Barcode Reset</b> untuk melanjutkan.
     </div>
 
     <div class="start-cta-group" id="startCtaGroup">
@@ -654,7 +636,7 @@
   <div id="overlayViolation" class="overlay">
     <div class="violation-title">PELANGGARAN TERDETEKSI!</div>
     <p class="violation-desc" id="violationReason">
-      Terdeteksi Floating Apps / pelanggaran layar. Akses dikunci.<br><br>
+      Terdeteksi pelanggaran sesi ujian. Akses dikunci.<br><br>
       Scan <b>Barcode Reset</b> dari pengawas untuk melanjutkan.
     </p>
     <div class="violation-devid" id="violationDeviceId">ID Perangkat: - | NIS: -</div>
@@ -714,12 +696,10 @@
       let violationActive = false;
       let devtoolsTriggered = false;
       let legitimateExitInProgress = false;
-      let lastBlurAt = 0;
       let currentExamUrl = "";
       let handshakeTimer = null;
       let stepTransitioning = false;
       let cardPopupVisible = false;
-      let resizeGraceTimer = null;
       let blurCheckTimer = null;
       let visibilityCheckTimer = null;
       let lastInputInteractionAt = 0;
@@ -918,55 +898,6 @@
           return true;
         }
         if ((now - lastViewportShrinkAt) < 2500) {
-          return true;
-        }
-        return false;
-      }
-
-      function isSplitOrFloatingWindow() {
-        try {
-          const iw = window.innerWidth || document.documentElement.clientWidth || 0;
-          const ih = window.innerHeight || document.documentElement.clientHeight || 0;
-          const sw = window.screen ? (window.screen.width || 0) : 0;
-          const sh = window.screen ? (window.screen.height || 0) : 0;
-
-          if (iw <= 0 || ih <= 0) return false;
-
-          if (sw > 0 && sh > 0) {
-            const isPortraitScreen = sh >= sw;
-            if (isPortraitScreen) {
-              if (iw < sw * 0.65 || ih < sh * 0.55) return true;
-            } else {
-              if (iw < sw * 0.45 || ih < sh * 0.65) return true;
-            }
-          }
-
-          const ratio = iw / ih;
-          if (ratio > 2.35 || ratio < 0.32) return true;
-        } catch (_) {}
-        return false;
-      }
-
-      function detectFloatingAppViolationReason() {
-        if (violationActive || legitimateExitInProgress) return null;
-        if (isVirtualKeyboardLikelyOpen()) return null;
-
-        if (isSplitOrFloatingWindow()) {
-          return "Terdeteksi Floating Apps / Split-Screen / Jendela Mengambang pada perangkat. Scan Barcode Reset untuk melanjutkan.";
-        }
-
-        if ((Date.now() - lastBlurAt) < 1800) {
-          return "Terdeteksi Floating Apps atau perpindahan fokus jendela pada webxam. Scan Barcode Reset untuk melanjutkan.";
-        }
-
-        return null;
-      }
-
-      function checkFloatingAppAndTriggerViolation() {
-        if (violationActive || legitimateExitInProgress) return false;
-        const reason = detectFloatingAppViolationReason();
-        if (reason) {
-          triggerViolation(reason, true);
           return true;
         }
         return false;
@@ -1893,7 +1824,6 @@
         cardVerified = false;
         studentNisId = "";
         updateStepInfoBox();
-        if (checkFloatingAppAndTriggerViolation()) return;
         setStartStatus("Step 1/2: Arahkan kamera ke Barcode Kartu Ujian...", "#38bdf8");
         if (document.getElementById("scannerBoxStart")?.style.display === "flex" && typeof activeScanListenerRunner === "function") {
           activeScanListenerRunner();
@@ -1901,7 +1831,7 @@
       }
 
       async function continueToExamBarcodeScan() {
-        if (violationActive || checkFloatingAppAndTriggerViolation()) return;
+        if (violationActive) return;
         if (!cardVerified || !studentNisId) {
           resetCardVerificationStep();
           return;
@@ -1916,13 +1846,12 @@
 
       async function initEntryScanner() {
         if (violationActive || !enforceBrowserRequirement()) return;
-        if (checkFloatingAppAndTriggerViolation()) return;
         hideCardVerifiedPopup();
 
         unlockAudioContext();
         await requestFullscreenSafe();
 
-        if (violationActive || checkFloatingAppAndTriggerViolation()) return;
+        if (violationActive) return;
 
         document.getElementById("startCtaGroup").style.display = "none";
         document.getElementById("scannerBoxStart").style.display = "flex";
@@ -1932,10 +1861,9 @@
         let verifyingCard = false;
 
         async function attachScanListener() {
-          if (violationActive || checkFloatingAppAndTriggerViolation()) return;
+          if (violationActive) return;
           await startCameraScan(document.getElementById("videoStart"), async (rawText) => {
             if (verifyingCard || stepTransitioning || cardPopupVisible || violationActive) return;
-            if (checkFloatingAppAndTriggerViolation()) return;
 
             if (!cardVerified) {
               const cardRes = parseExamCardBarcode(rawText);
@@ -2004,12 +1932,7 @@
 
         await requestFullscreenSafe();
 
-        if (violationActive || checkFloatingAppAndTriggerViolation()) {
-          return;
-        }
-
-        if (isSplitOrFloatingWindow()) {
-          triggerViolation("Terdeteksi memasuki ruang ujian menggunakan Split-Screen / Floating Apps / Jendela Mengambang. Scan Barcode Reset untuk melanjutkan.", true);
+        if (violationActive) {
           return;
         }
 
@@ -2037,7 +1960,7 @@
       function closeReloadModal() { document.getElementById("overlayReload").style.display = "none"; }
       function confirmReload() {
         closeReloadModal();
-        if (violationActive || checkFloatingAppAndTriggerViolation()) return;
+        if (violationActive) return;
         if (currentExamUrl) loadExamFrame(currentExamUrl);
       }
 
@@ -2109,7 +2032,7 @@
           }
           const btn = document.getElementById("btnExitApp");
           if (btn) {
-            btn.textContent = "Buka Halaman Keluar";
+            btn.textContent = "Buka Portal";
             btn.onclick = () => { window.location.href = targetUrl; };
           }
         }, 250);
@@ -2119,7 +2042,6 @@
         legitimateExitInProgress = true;
         hideCardVerifiedPopup();
         clearGuardTimers();
-        if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         examActive = false;
         violationActive = false;
         cardVerified = false;
@@ -2146,7 +2068,6 @@
         legitimateExitInProgress = true;
         stopSirenAlarm();
         clearGuardTimers();
-        lastBlurAt = 0;
         lastViewportShrinkAt = 0;
         await sendLockActionToAppsScript("unlock", "");
         document.getElementById("overlayViolation").style.display = "none";
@@ -2162,8 +2083,6 @@
         document.getElementById("screenStart").style.display = "flex";
         document.getElementById("startCtaGroup").style.display = "flex";
         document.getElementById("scannerBoxStart").style.display = "none";
-        const splitBlock = document.getElementById("splitScreenBlock");
-        if (splitBlock) splitBlock.style.display = "none";
         enforceBrowserRequirement();
         legitimateExitInProgress = false;
       }
@@ -2218,13 +2137,6 @@
             externalBatteryLabel = formatted;
             applyBatteryText(externalBatteryLabel);
           }
-        } else if (data.type === "EXAMSAFE_FLOATING_SIGNAL") {
-          if (!violationActive && !legitimateExitInProgress && !isVirtualKeyboardLikelyOpen()) {
-            triggerViolation(
-              data.reason || "Terdeteksi Floating Apps pada perangkat. Scan Barcode Reset untuk melanjutkan.",
-              true
-            );
-          }
         }
       });
 
@@ -2239,10 +2151,7 @@
       window.addEventListener("focusin", markInputActivity, true);
       if (window.visualViewport) {
         lastVisualHeight = window.visualViewport.height || 0;
-        window.visualViewport.addEventListener("resize", () => {
-          syncVisualViewportShrink();
-          scheduleWindowCheckAfterRotation();
-        });
+        window.visualViewport.addEventListener("resize", syncVisualViewportShrink);
       }
 
       window.addEventListener("beforeunload", (e) => {
@@ -2264,25 +2173,7 @@
       });
 
       window.addEventListener("pageshow", () => {
-        if (!violationActive) {
-          checkFloatingAppAndTriggerViolation();
-        }
         nudgeIosViewportFullscreen();
-      });
-
-      window.addEventListener("blur", () => {
-        if (legitimateExitInProgress || violationActive) return;
-        lastBlurAt = Date.now();
-        if (blurCheckTimer) clearTimeout(blurCheckTimer);
-        blurCheckTimer = setTimeout(() => {
-          blurCheckTimer = null;
-          if (violationActive || legitimateExitInProgress) return;
-          if (isVirtualKeyboardLikelyOpen()) return;
-          triggerViolation(
-            "Terdeteksi Floating Apps atau perpindahan fokus jendela pada webxam. Scan Barcode Reset untuk melanjutkan.",
-            true
-          );
-        }, 180);
       });
 
       window.addEventListener("focus", () => {
@@ -2299,8 +2190,8 @@
             if (isVirtualKeyboardLikelyOpen()) return;
             triggerViolation(
               examActive
-                ? "Terdeteksi membuka aplikasi lain / Floating Apps atau pindah tab saat ujian berlangsung."
-                : "Terdeteksi membuka aplikasi lain / Floating Apps saat sesi webxam berlangsung.",
+                ? "Terdeteksi berpindah aplikasi atau tab saat ujian berlangsung."
+                : "Terdeteksi berpindah aplikasi atau tab saat sesi webxam berlangsung.",
               true
             );
           }
@@ -2313,25 +2204,11 @@
           setTimeout(() => {
             if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
               if (isVirtualKeyboardLikelyOpen()) return;
-              triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen), mengaktifkan Floating Apps, atau Split-Screen.", true);
+              triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen).", true);
             }
           }, 900);
         }
       });
-
-      function scheduleWindowCheckAfterRotation() {
-        if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
-        resizeGraceTimer = setTimeout(() => {
-          resizeGraceTimer = null;
-          if (legitimateExitInProgress || violationActive) return;
-          if (!isVirtualKeyboardLikelyOpen() && isSplitOrFloatingWindow()) {
-            triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang. Scan Barcode Reset untuk melanjutkan.", true);
-          }
-        }, 650);
-      }
-
-      window.addEventListener("resize", scheduleWindowCheckAfterRotation);
-      window.addEventListener("orientationchange", scheduleWindowCheckAfterRotation);
 
       window.addEventListener("keydown", (e) => {
         markInputActivity();
@@ -2381,7 +2258,7 @@
         document.getElementById("btnFrameReload")?.addEventListener("click", openReloadModal);
         document.getElementById("btnFrameExit")?.addEventListener("click", () => openSupervisorScanner("EXIT"));
         document.getElementById("btnRetryFrame")?.addEventListener("click", () => {
-          if (violationActive || checkFloatingAppAndTriggerViolation()) return;
+          if (violationActive) return;
           if (currentExamUrl) loadExamFrame(currentExamUrl);
         });
         document.getElementById("btnCancelReload")?.addEventListener("click", closeReloadModal);
@@ -2420,8 +2297,6 @@
             return;
           }
         }
-
-        checkFloatingAppAndTriggerViolation();
       }
 
       if (document.readyState === "loading") {
@@ -2433,19 +2308,6 @@
       setInterval(() => {
         if (devtoolsTriggered || legitimateExitInProgress) return;
         syncVisualViewportShrink();
-
-        if (!violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen()) {
-          if (isSplitOrFloatingWindow()) {
-            triggerViolation("Terdeteksi mengaktifkan Floating Apps, Split-Screen, atau Jendela Mengambang. Scan Barcode Reset untuk melanjutkan.", true);
-          } else if (examActive && typeof document.hasFocus === "function" && !document.hasFocus() && !blurCheckTimer) {
-            blurCheckTimer = setTimeout(() => {
-              blurCheckTimer = null;
-              if (examActive && !violationActive && !legitimateExitInProgress && !isVirtualKeyboardLikelyOpen() && !document.hasFocus()) {
-                triggerViolation("Terdeteksi aplikasi pihak ketiga mengambang (Floating App) menutupi atau merebut fokus dari layar ujian.", true);
-              }
-            }, 250);
-          }
-        }
 
         const now = new Date();
         const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
