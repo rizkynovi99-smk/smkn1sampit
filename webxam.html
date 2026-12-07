@@ -696,7 +696,10 @@
       let violationActive = false;
       let devtoolsTriggered = false;
       let legitimateExitInProgress = false;
+      let isBooting = true;
+      let historyLocked = false;
       let currentExamUrl = "";
+      let activeIframeSrc = "";
       let handshakeTimer = null;
       let stepTransitioning = false;
       let cardPopupVisible = false;
@@ -861,11 +864,11 @@
         if (!window.visualViewport) return;
         const vvH = window.visualViewport.height || 0;
         const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
-        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 60) {
+        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 80) {
           lastViewportShrinkAt = Date.now();
           lastInputInteractionAt = Date.now();
         }
-        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 120) {
+        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 150) {
           lastViewportShrinkAt = Date.now();
         }
         if (vvH > 0) {
@@ -886,7 +889,7 @@
         if (window.visualViewport) {
           const vvH = window.visualViewport.height || 0;
           const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
-          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 120) {
+          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 150) {
             viewportShrunkNow = true;
           }
           if ((window.visualViewport.scale || 1) > 1.03) {
@@ -894,11 +897,10 @@
           }
         }
 
-        if (hasTextInputFocus || viewportShrunkNow) {
-          lastInputInteractionAt = now;
+        if (hasTextInputFocus || viewportShrunkNow || (now - lastInputInteractionAt) < 1500) {
           return true;
         }
-        if ((now - lastViewportShrinkAt) < 2500) {
+        if ((now - lastViewportShrinkAt) < 3000) {
           return true;
         }
         return false;
@@ -906,6 +908,7 @@
 
       function isSplitScreenActive() {
         try {
+          if (isBooting) return false;
           const iw = window.innerWidth || document.documentElement.clientWidth || 0;
           const ih = window.innerHeight || document.documentElement.clientHeight || 0;
           const sw = window.screen ? (window.screen.width || 0) : 0;
@@ -916,20 +919,20 @@
           if (sw > 0 && sh > 0) {
             const isPortraitScreen = sh >= sw;
             if (isPortraitScreen) {
-              if (iw < sw * 0.65 || ih < sh * 0.55) return true;
+              if (iw < sw * 0.55 || ih < sh * 0.45) return true;
             } else {
-              if (iw < sw * 0.45 || ih < sh * 0.65) return true;
+              if (iw < sw * 0.38 || ih < sh * 0.55) return true;
             }
           }
 
           const ratio = iw / ih;
-          if (ratio > 2.35 || ratio < 0.32) return true;
+          if (ratio > 2.6 || ratio < 0.28) return true;
         } catch (_) {}
         return false;
       }
 
       function checkSplitScreenAndTriggerViolation() {
-        if (violationActive || legitimateExitInProgress) return false;
+        if (isBooting || violationActive || legitimateExitInProgress) return false;
         if (isVirtualKeyboardLikelyOpen()) return false;
         if (isSplitScreenActive()) {
           triggerViolation(
@@ -1832,15 +1835,35 @@
         }
       }
 
-      function loadExamFrame(url) {
+      function buildStableExamUrl(url, forceFresh) {
+        try {
+          const u = new URL(url);
+          if (studentNisId && !u.searchParams.get("nis")) {
+            u.searchParams.set("nis", studentNisId);
+          }
+          if (forceFresh || !u.searchParams.get("examsafe_sid")) {
+            u.searchParams.set("examsafe_sid", `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`);
+          }
+          return u.toString();
+        } catch (e) {
+          const sep = url.includes("?") ? "&" : "?";
+          return `${url}${sep}nis=${encodeURIComponent(studentNisId)}`;
+        }
+      }
+
+      function loadExamFrame(url, forceFresh) {
         const container = document.getElementById("iframeContainer");
         const oldFrame = document.getElementById("examFrame");
         if (oldFrame) oldFrame.remove();
 
-        const sep = url.includes("?") ? "&" : "?";
+        const targetSrc = forceFresh || !activeIframeSrc
+          ? buildStableExamUrl(url, Boolean(forceFresh))
+          : activeIframeSrc;
+        activeIframeSrc = targetSrc;
+
         const iframe = document.createElement("iframe");
         iframe.id = "examFrame";
-        iframe.src = `${url}${sep}nis=${encodeURIComponent(studentNisId)}&examsafe_ts=${Date.now()}`;
+        iframe.src = targetSrc;
         iframe.allow = "camera; microphone; fullscreen";
         iframe.addEventListener("load", () => {
           sendHandshakeToFrame();
@@ -1978,6 +2001,7 @@
         }
 
         currentExamUrl = url;
+        activeIframeSrc = "";
         examActive = true;
         violationActive = false;
         clearGuardTimers();
@@ -1988,13 +2012,13 @@
         document.getElementById("screenExam").style.display = "flex";
         nudgeIosViewportFullscreen();
 
-        loadExamFrame(url);
+        loadExamFrame(url, true);
       }
 
       function goIframeBack() {
         const frame = document.getElementById("examFrame");
         if (!frame) return;
-        try { frame.contentWindow.history.back(); } catch (e) { loadExamFrame(currentExamUrl); }
+        try { frame.contentWindow.history.back(); } catch (e) { loadExamFrame(currentExamUrl, false); }
       }
 
       function openReloadModal() { document.getElementById("overlayReload").style.display = "flex"; }
@@ -2002,7 +2026,7 @@
       function confirmReload() {
         closeReloadModal();
         if (violationActive || checkSplitScreenAndTriggerViolation()) return;
-        if (currentExamUrl) loadExamFrame(currentExamUrl);
+        if (currentExamUrl) loadExamFrame(currentExamUrl, false);
       }
 
       function openSupervisorScanner(mode) {
@@ -2088,6 +2112,8 @@
         violationActive = false;
         cardVerified = false;
         studentNisId = "";
+        currentExamUrl = "";
+        activeIframeSrc = "";
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
         closeSupervisorScanner();
 
@@ -2120,6 +2146,8 @@
         violationActive = false;
         cardVerified = false;
         studentNisId = "";
+        currentExamUrl = "";
+        activeIframeSrc = "";
         updateStepInfoBox();
         document.getElementById("screenExam").style.display = "none";
         document.getElementById("screenStart").style.display = "flex";
@@ -2163,9 +2191,15 @@
       }
 
       function lockBrowserBackHistory() {
-        history.pushState(null, "", location.href);
+        if (historyLocked) return;
+        historyLocked = true;
+        try {
+          history.pushState({ examsafe: true }, "", location.href);
+        } catch (_) {}
         window.addEventListener("popstate", () => {
-          if (examActive || violationActive) history.pushState(null, "", location.href);
+          if (examActive || violationActive) {
+            try { history.pushState({ examsafe: true }, "", location.href); } catch (_) {}
+          }
         });
       }
 
@@ -2193,17 +2227,18 @@
       window.addEventListener("focusin", markInputActivity, true);
 
       function scheduleSplitScreenCheck() {
+        if (isBooting || legitimateExitInProgress || violationActive) return;
         if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
         resizeGraceTimer = setTimeout(() => {
           resizeGraceTimer = null;
-          if (legitimateExitInProgress || violationActive) return;
+          if (isBooting || legitimateExitInProgress || violationActive) return;
           if (!isVirtualKeyboardLikelyOpen() && isSplitScreenActive()) {
             triggerViolation(
               "Terdeteksi mengaktifkan Split-Screen (layar terbagi). Scan Barcode Reset untuk melanjutkan.",
               true
             );
           }
-        }, 650);
+        }, 900);
       }
 
       if (window.visualViewport) {
@@ -2233,10 +2268,10 @@
       });
 
       window.addEventListener("pageshow", () => {
-        if (!violationActive) {
-          checkSplitScreenAndTriggerViolation();
-        }
         nudgeIosViewportFullscreen();
+        if (!isBooting && !violationActive && !legitimateExitInProgress) {
+          scheduleSplitScreenCheck();
+        }
       });
 
       window.addEventListener("focus", () => {
@@ -2246,10 +2281,10 @@
 
       document.addEventListener("visibilitychange", () => {
         if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
-        if (!document.hidden || violationActive || legitimateExitInProgress) return;
+        if (!document.hidden || isBooting || violationActive || legitimateExitInProgress) return;
         visibilityCheckTimer = setTimeout(() => {
           visibilityCheckTimer = null;
-          if (document.hidden && !violationActive && !legitimateExitInProgress) {
+          if (document.hidden && !isBooting && !violationActive && !legitimateExitInProgress) {
             if (isVirtualKeyboardLikelyOpen()) return;
             triggerViolation(
               examActive
@@ -2258,18 +2293,18 @@
               true
             );
           }
-        }, 800);
+        }, 900);
       });
 
       document.addEventListener("fullscreenchange", () => {
-        if (isAppleMobileDevice()) return;
+        if (isAppleMobileDevice() || isBooting) return;
         if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
           setTimeout(() => {
             if (!document.fullscreenElement && examActive && !violationActive && !legitimateExitInProgress) {
               if (isVirtualKeyboardLikelyOpen()) return;
               triggerViolation("Anda terdeteksi keluar dari mode layar penuh (Fullscreen) atau mengaktifkan Split-Screen.", true);
             }
-          }, 900);
+          }, 950);
         }
       });
 
@@ -2325,7 +2360,7 @@
         document.getElementById("btnFrameExit")?.addEventListener("click", () => openSupervisorScanner("EXIT"));
         document.getElementById("btnRetryFrame")?.addEventListener("click", () => {
           if (violationActive || checkSplitScreenAndTriggerViolation()) return;
-          if (currentExamUrl) loadExamFrame(currentExamUrl);
+          if (currentExamUrl) loadExamFrame(currentExamUrl, false);
         });
         document.getElementById("btnCancelReload")?.addEventListener("click", closeReloadModal);
         document.getElementById("btnConfirmReload")?.addEventListener("click", confirmReload);
@@ -2337,6 +2372,7 @@
 
       async function bootApp() {
         if (devtoolsTriggered) return;
+        isBooting = true;
         bindUIEvents();
         readExternalBatteryHint();
         enforceBrowserRequirement();
@@ -2350,12 +2386,13 @@
         updateStepInfoBox();
 
         if (hasAppsScriptEndpoint()) {
-          const checkRes = await checkLockFromAppsScript(studentNisId);
+          const checkRes = await checkLockFromAppsScript("");
           if (checkRes && checkRes.locked) {
             if (checkRes.nis) {
               studentNisId = sanitizeCode(checkRes.nis);
             }
             lockBrowserBackHistory();
+            isBooting = false;
             triggerViolation(
               checkRes.reason || "Perangkat atau NIS ini terkunci akibat pelanggaran sebelumnya.",
               false
@@ -2364,7 +2401,10 @@
           }
         }
 
-        checkSplitScreenAndTriggerViolation();
+        setTimeout(() => {
+          isBooting = false;
+          checkSplitScreenAndTriggerViolation();
+        }, 700);
       }
 
       if (document.readyState === "loading") {
@@ -2374,7 +2414,7 @@
       }
 
       setInterval(() => {
-        if (devtoolsTriggered || legitimateExitInProgress) return;
+        if (devtoolsTriggered || legitimateExitInProgress || isBooting) return;
         syncVisualViewportShrink();
 
         if (!violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen() && isSplitScreenActive()) {
