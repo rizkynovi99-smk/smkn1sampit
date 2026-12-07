@@ -1,9 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal Ujian SMKN 1 Sampit</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
@@ -13,9 +12,6 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      overscroll-behavior: none;
-      -webkit-user-select: none;
-      user-select: none;
     }
     #appFrame {
       position: fixed;
@@ -37,17 +33,6 @@
       z-index: 50;
       padding: 16px;
     }
-    #cheatNotice {
-      position: fixed;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      background: rgba(15, 23, 42, 0.95);
-      backdrop-filter: blur(6px);
-      z-index: 60;
-      padding: 16px;
-    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 flex items-center justify-center p-4">
@@ -57,7 +42,7 @@
     </div>
     <h1 class="text-xl font-bold text-slate-900">Portal Akses Ujian</h1>
     <p class="mt-2 text-sm text-slate-600">
-      Tekan tombol di bawah untuk memulai ujian dalam mode tampilan penuh. Tutup semua aplikasi melayang (floating app) sebelum memulai.
+      Tekan tombol di bawah untuk memulai ujian dalam mode tampilan penuh.
     </p>
 
     <button
@@ -78,7 +63,6 @@
     allowfullscreen
   ></iframe>
 
-  <!-- Peringatan Keluar Fullscreen -->
   <div id="fsNotice">
     <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6 text-center">
       <h2 class="text-lg font-bold text-slate-900">Mode Layar Penuh Keluar</h2>
@@ -95,65 +79,16 @@
     </div>
   </div>
 
-  <!-- Peringatan Deteksi Floating App / Pelanggaran -->
-  <div id="cheatNotice">
-    <div class="w-full max-w-sm bg-white border border-red-200 rounded-2xl shadow-lg p-6 text-center">
-      <div class="mx-auto mb-3 h-12 w-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-xl">
-        !
-      </div>
-      <h2 id="cheatTitle" class="text-lg font-bold text-red-700">Deteksi Floating App / Fokus Hilang</h2>
-      <p id="cheatReason" class="mt-2 text-sm text-slate-600">
-        Terdeteksi membuka aplikasi melayang atau meninggalkan halaman ujian.
-      </p>
-      <p class="mt-3 inline-block rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-700">
-        Pelanggaran: <span id="violationCount">0</span> / <span id="maxViolationText">2</span>
-      </p>
-      <p id="cheatHint" class="mt-3 text-xs text-slate-500">
-        Tutup seluruh floating app terlebih dahulu sebelum melanjutkan.
-      </p>
-      <button
-        id="btnLanjutUjian"
-        type="button"
-        class="mt-5 w-full rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 transition cursor-pointer"
-      >
-        Periksa Ulang &amp; Lanjutkan
-      </button>
-      <button
-        id="btnMuatUlang"
-        type="button"
-        class="mt-5 hidden w-full rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-medium py-2.5 px-4 transition cursor-pointer"
-      >
-        Muat Ulang Portal
-      </button>
-    </div>
-  </div>
-
   <script>
     (function () {
-      const MAX_VIOLATIONS = 2;
-
       const btn = document.getElementById("btnBuka");
       const btnKembaliFs = document.getElementById("btnKembaliFs");
-      const btnLanjutUjian = document.getElementById("btnLanjutUjian");
-      const btnMuatUlang = document.getElementById("btnMuatUlang");
       const statusEl = document.getElementById("statusAkses");
       const launcherCard = document.getElementById("launcherCard");
       const appFrame = document.getElementById("appFrame");
       const fsNotice = document.getElementById("fsNotice");
-      const cheatNotice = document.getElementById("cheatNotice");
-      const cheatTitleEl = document.getElementById("cheatTitle");
-      const cheatReasonEl = document.getElementById("cheatReason");
-      const cheatHintEl = document.getElementById("cheatHint");
-      const violationCountEl = document.getElementById("violationCount");
-      document.getElementById("maxViolationText").textContent = String(MAX_VIOLATIONS);
 
       let examStarted = false;
-      let isLocked = false;
-      let permanentlyLocked = false;
-      let isVerifying = false;
-      let violationCount = 0;
-      let baselineWidth = 0;
-      let resumeGraceUntil = 0;
 
       const charCodes = [
         104, 116, 116, 112, 115, 58, 47, 47, 114, 105, 122, 107, 121, 110, 111,
@@ -170,112 +105,32 @@
         return Promise.resolve();
       }
 
-      function catatUkuranDasar() {
-        baselineWidth = window.innerWidth;
-      }
-
-      function kunciUjian(alasan) {
-        if (!examStarted || isLocked || permanentlyLocked) return;
-        if (Date.now() < resumeGraceUntil) return;
-
-        isLocked = true;
-        isVerifying = false;
-        violationCount += 1;
-
-        appFrame.style.display = "none";
-        fsNotice.style.display = "none";
-        cheatReasonEl.textContent = alasan;
-        violationCountEl.textContent = String(violationCount);
-
-        if (violationCount >= MAX_VIOLATIONS) {
-          permanentlyLocked = true;
-          appFrame.src = "about:blank";
-          cheatTitleEl.textContent = "Akses Ujian Dikunci";
-          cheatReasonEl.textContent = "Batas pelanggaran tercapai (" + alasan + ")";
-          cheatHintEl.textContent = "Tutup semua floating app, lalu muat ulang portal atau lapor ke pengawas.";
-          btnLanjutUjian.classList.add("hidden");
-          btnMuatUlang.classList.remove("hidden");
-        } else {
-          btnLanjutUjian.disabled = false;
-          btnLanjutUjian.textContent = "Periksa Ulang & Lanjutkan";
-        }
-
-        cheatNotice.style.display = "flex";
-      }
-
       btn.addEventListener("click", function () {
         try {
           const targetUrl = String.fromCharCode.apply(null, charCodes);
-          statusEl.textContent = "Memeriksa layar & memuat halaman...";
-          btn.disabled = true;
+          statusEl.textContent = "Memuat halaman...";
 
-          resumeGraceUntil = Date.now() + 900;
-          masukFullscreen().then(function () {
-            setTimeout(function () {
-              if (document.hidden || !document.hasFocus()) {
-                btn.disabled = false;
-                statusEl.textContent = "Tutup floating app atau jendela lain terlebih dahulu.";
-                return;
-              }
+          examStarted = true;
+          appFrame.src = targetUrl;
+          appFrame.style.display = "block";
+          launcherCard.style.display = "none";
+          fsNotice.style.display = "none";
 
-              catatUkuranDasar();
-              examStarted = true;
-              appFrame.src = targetUrl;
-              appFrame.style.display = "block";
-              launcherCard.style.display = "none";
-              fsNotice.style.display = "none";
-              cheatNotice.style.display = "none";
-            }, 350);
-          });
+          masukFullscreen();
         } catch (err) {
-          btn.disabled = false;
           statusEl.textContent = "Gagal memuat halaman: " + err.message;
         }
       });
 
       btnKembaliFs.addEventListener("click", function () {
-        if (permanentlyLocked) return;
-        resumeGraceUntil = Date.now() + 700;
         masukFullscreen().then(function () {
-          setTimeout(catatUkuranDasar, 300);
           fsNotice.style.display = "none";
           appFrame.style.display = "block";
         });
       });
 
-      btnLanjutUjian.addEventListener("click", function () {
-        if (permanentlyLocked || isVerifying) return;
-        isVerifying = true;
-        btnLanjutUjian.disabled = true;
-        btnLanjutUjian.textContent = "Memverifikasi layar...";
-        resumeGraceUntil = Date.now() + 1400;
-
-        masukFullscreen().then(function () {
-          setTimeout(function () {
-            if (document.hidden || !document.hasFocus() || !document.fullscreenElement) {
-              isVerifying = false;
-              btnLanjutUjian.disabled = false;
-              btnLanjutUjian.textContent = "Periksa Ulang & Lanjutkan";
-              cheatReasonEl.textContent = "Layar belum penuh atau masih ada jendela/floating app yang aktif.";
-              return;
-            }
-
-            catatUkuranDasar();
-            isVerifying = false;
-            isLocked = false;
-            cheatNotice.style.display = "none";
-            appFrame.style.display = "block";
-            appFrame.focus();
-          }, 1000);
-        });
-      });
-
-      btnMuatUlang.addEventListener("click", function () {
-        window.location.reload();
-      });
-
       document.addEventListener("fullscreenchange", function () {
-        if (!examStarted || isLocked || permanentlyLocked) return;
+        if (!examStarted) return;
 
         if (!document.fullscreenElement) {
           appFrame.style.display = "none";
@@ -283,61 +138,6 @@
         } else {
           fsNotice.style.display = "none";
           appFrame.style.display = "block";
-          setTimeout(catatUkuranDasar, 300);
-        }
-      });
-
-      document.addEventListener("visibilitychange", function () {
-        if (!examStarted || isLocked || permanentlyLocked) return;
-        if (document.hidden) {
-          kunciUjian("Terdeteksi meninggalkan halaman ujian atau membuka aplikasi lain.");
-        }
-      });
-
-      window.addEventListener("pagehide", function () {
-        if (!examStarted || isLocked || permanentlyLocked) return;
-        kunciUjian("Halaman ujian ditutup atau berpindah aplikasi.");
-      });
-
-      // Deteksi instan saat fokus keluar dari browser (bukan masuk ke appFrame)
-      window.addEventListener("blur", function () {
-        if (!examStarted || isLocked || permanentlyLocked) return;
-        setTimeout(function () {
-          if (!document.hasFocus() && document.activeElement !== appFrame) {
-            kunciUjian("Terdeteksi floating app atau jendela lain merebut fokus.");
-          }
-        }, 60);
-      });
-
-      // Deteksi interupsi sentuhan saat overlay/floating app disentuh
-      window.addEventListener("pointercancel", function () {
-        if (!examStarted || isLocked || permanentlyLocked) return;
-        setTimeout(function () {
-          if (!document.hasFocus()) {
-            kunciUjian("Terdeteksi interaksi di luar portal (floating app/overlay).");
-          }
-        }, 80);
-      });
-
-      // Polling cepat 200ms
-      setInterval(function () {
-        if (!examStarted || isLocked || permanentlyLocked) return;
-        if (Date.now() < resumeGraceUntil) return;
-
-        if (document.hidden) {
-          kunciUjian("Halaman ujian tidak aktif.");
-        } else if (!document.hasFocus()) {
-          kunciUjian("Terdeteksi floating app atau aplikasi lain sedang aktif.");
-        }
-      }, 200);
-
-      // Deteksi split-screen / floating window
-      window.addEventListener("resize", function () {
-        if (!examStarted || isLocked || permanentlyLocked || !baselineWidth) return;
-        if (Date.now() < resumeGraceUntil) return;
-
-        if (window.innerWidth < baselineWidth * 0.88) {
-          kunciUjian("Terdeteksi mode layar terbelah (split-screen) atau floating window.");
         }
       });
     })();
