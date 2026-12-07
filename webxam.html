@@ -254,31 +254,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 10px;
-      gap: 8px;
+      padding: 0 8px;
+      gap: 6px;
       flex-shrink: 0;
       z-index: 20;
     }
 
-    .status-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      white-space: nowrap;
-      min-width: 0;
-    }
-
-    #elBattery { color: #38BDF8; }
-    #elNetwork { color: #4ADE80; }
-
-    .nav-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .nav-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .nav-btn {
       border: none;
       border-radius: 6px;
-      padding: 8px 11px;
-      font-size: 0.82rem;
+      padding: 7px 10px;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
       background: #334155;
@@ -289,8 +276,23 @@
       background: #dc2626;
       color: #ffffff;
       font-weight: 700;
-      padding: 8px 14px;
+      padding: 7px 12px;
     }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      min-width: 0;
+      margin-left: auto;
+    }
+
+    #elBattery { color: #38BDF8; }
+    #elNetwork { color: #4ADE80; }
 
     #iframeContainer {
       flex: 1;
@@ -595,15 +597,15 @@
 
   <div id="screenExam">
     <div class="top-bar">
+      <div class="nav-group">
+        <button id="btnFrameExit" class="nav-btn exit">Keluar</button>
+        <button id="btnFrameReload" class="nav-btn">Reload</button>
+        <button id="btnFrameBack" class="nav-btn">Back</button>
+      </div>
       <div class="status-group">
         <span id="elClock">00:00</span>
         <span id="elBattery">BAT: --%</span>
         <span id="elNetwork">ONLINE</span>
-      </div>
-      <div class="nav-group">
-        <button id="btnFrameBack" class="nav-btn">Back</button>
-        <button id="btnFrameReload" class="nav-btn">Reload</button>
-        <button id="btnFrameExit" class="nav-btn exit">Keluar</button>
       </div>
     </div>
 
