@@ -267,24 +267,30 @@
       font-size: 0.82rem;
       font-weight: 700;
       white-space: nowrap;
+      min-width: 0;
     }
 
     #elBattery { color: #38BDF8; }
     #elNetwork { color: #4ADE80; }
 
-    .nav-group { display: flex; align-items: center; gap: 6px; }
+    .nav-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .nav-btn {
       border: none;
       border-radius: 6px;
-      padding: 8px 10px;
-      font-size: 0.8rem;
+      padding: 8px 11px;
+      font-size: 0.82rem;
       font-weight: 600;
       cursor: pointer;
       background: #334155;
       color: #fff;
+      white-space: nowrap;
     }
-    .nav-btn.help { background: #0369a1; }
-    .nav-btn.exit { background: #dc2626; }
+    .nav-btn.exit {
+      background: #dc2626;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 8px 14px;
+    }
 
     #iframeContainer {
       flex: 1;
@@ -418,8 +424,6 @@
 
     .modal-card h3 { font-size: 1.12rem; margin-bottom: 8px; }
     .modal-card p, .modal-card li { font-size: 0.88rem; color: #334155; line-height: 1.5; }
-    .modal-card ol { padding-left: 18px; margin-bottom: 16px; }
-    .modal-card li { margin-bottom: 6px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
     .btn-secondary {
@@ -597,7 +601,6 @@
         <span id="elNetwork">ONLINE</span>
       </div>
       <div class="nav-group">
-        <button id="btnCookieHelp" class="nav-btn help">Bantuan Login</button>
         <button id="btnFrameBack" class="nav-btn">Back</button>
         <button id="btnFrameReload" class="nav-btn">Reload</button>
         <button id="btnFrameExit" class="nav-btn exit">Keluar</button>
@@ -608,24 +611,9 @@
       <div id="frameHelper">
         <h3 style="margin-bottom:8px;">Menghubungkan ke Server Ujian...</h3>
         <p style="max-width:420px;font-size:0.9rem;color:#475569;line-height:1.5;margin-bottom:18px;">
-          Pastikan koneksi internet aktif. Jika halaman login kembali muncul terus setelah menekan Masuk, tekan tombol <b>Bantuan Login</b> di kanan atas.
+          Pastikan koneksi internet aktif dan halaman ujian termuat dengan normal.
         </p>
         <button id="btnRetryFrame" class="btn-primary">Muat Ulang Koneksi Ujian</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="overlayCookieHelp" class="overlay">
-    <div class="modal-card">
-      <h3>Solusi Jika Login Kembali Terus (Loop)</h3>
-      <p style="margin-bottom:10px;">Hal ini terjadi karena browser memblokir cookie sesi ujian di dalam halaman:</p>
-      <ol>
-        <li><b>Android (Chrome):</b> Ketuk ikon mata/gembok di bilah alamat atas (atau titik tiga <b>⋮ → Setelan → Setelan situs → Cookie pihak ketiga</b>), lalu aktifkan <b>Izinkan cookie pihak ketiga</b>.</li>
-        <li><b>iPhone (Safari):</b> Buka <b>Pengaturan → Safari</b>, lalu matikan <b>Cegah Pelacakan Lintas Situs</b>.</li>
-        <li>Setelah diatur, kembali ke halaman ini dan tekan tombol <b>Reload</b>.</li>
-      </ol>
-      <div class="modal-actions">
-        <button id="btnCloseCookieHelp" class="btn-primary" style="padding:10px 18px;font-size:0.9rem;">Mengerti</button>
       </div>
     </div>
   </div>
@@ -670,7 +658,7 @@
   </div>
 
   <div id="overlaySupervisorScan" class="overlay" style="z-index: 2147483646;">
-    <h3 id="supScanTitle" style="margin-bottom: 6px; font-size: 1.2rem;">Scan Barcode Pengawas</h3>
+    <h3 id="supScanTitle" style="margin-bottom: 6px; font-size: 1.2rem;">Scan Barcode Keluar</h3>
     <p id="supScanHint" style="color: #cbd5e1; font-size: 0.9rem; margin-bottom: 12px;">[Kamera Belakang] Arahkan kamera ke barcode...</p>
     <div class="scanner-top-controls">
       <button id="btnSupRescan" class="btn-cam-tool">Scan Ulang</button>
@@ -697,6 +685,7 @@
       const QR_DECODE_INTERVAL_MS = 85;
       const QR_MAX_DECODE_SIZE = 280;
       const ROTATION_GRACE_MS = 4500;
+      const ACTIVE_EXAM_SESSION_KEY = "webxam_active_exam_session_v1";
 
       try {
         if (document.currentScript) document.currentScript.remove();
@@ -752,6 +741,32 @@
       let audioCtx = null;
       let sirenInterval = null;
       let keepAliveAudio = null;
+
+      function writeUncleanExamFlag() {
+        const payload = JSON.stringify({
+          nis: studentNisId || "",
+          device_id: deviceSignatureId || "",
+          at: Date.now()
+        });
+        try { localStorage.setItem(ACTIVE_EXAM_SESSION_KEY, payload); } catch (_) {}
+        try { sessionStorage.setItem(ACTIVE_EXAM_SESSION_KEY, payload); } catch (_) {}
+      }
+
+      function clearUncleanExamFlag() {
+        try { localStorage.removeItem(ACTIVE_EXAM_SESSION_KEY); } catch (_) {}
+        try { sessionStorage.removeItem(ACTIVE_EXAM_SESSION_KEY); } catch (_) {}
+      }
+
+      function readUncleanExamFlag() {
+        try {
+          const raw = localStorage.getItem(ACTIVE_EXAM_SESSION_KEY) || sessionStorage.getItem(ACTIVE_EXAM_SESSION_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_) {
+          return null;
+        }
+      }
 
       function isAppleMobileDevice() {
         const ua = navigator.userAgent || "";
@@ -1079,22 +1094,33 @@
         }
       }
 
-      async function sendLockActionToAppsScript(actionType, reasonText) {
+      function buildLockFormParams(actionType, reasonText) {
+        return new URLSearchParams({
+          action: actionType,
+          device_id: deviceSignatureId || "",
+          nis: studentNisId || "",
+          reason: reasonText || ""
+        });
+      }
+
+      async function sendLockActionToAppsScript(actionType, reasonText, useKeepalive) {
         if (!hasAppsScriptEndpoint()) return null;
+        const params = buildLockFormParams(actionType, reasonText);
+        if (useKeepalive && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+          try {
+            const blob = new Blob([params.toString()], { type: "application/x-www-form-urlencoded;charset=UTF-8" });
+            navigator.sendBeacon(APPS_SCRIPT_WEB_APP_URL, blob);
+          } catch (_) {}
+        }
         try {
-          const body = new URLSearchParams({
-            action: actionType,
-            device_id: deviceSignatureId || "",
-            nis: studentNisId || "",
-            reason: reasonText || ""
-          });
           const res = await fetchWithTimeout(
             APPS_SCRIPT_WEB_APP_URL,
             {
               method: "POST",
               headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-              body: body.toString(),
-              cache: "no-store"
+              body: params.toString(),
+              cache: "no-store",
+              keepalive: Boolean(useKeepalive)
             },
             FETCH_TIMEOUT_MS
           );
@@ -1246,10 +1272,11 @@
         if (devtoolsTriggered || legitimateExitInProgress) return;
         devtoolsTriggered = true;
         violationActive = true;
+        writeUncleanExamFlag();
         hideCardVerifiedPopup();
         clearGuardTimers();
 
-        sendLockActionToAppsScript("lock", reasonText);
+        sendLockActionToAppsScript("lock", reasonText, true);
         stopCameraScan();
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
 
@@ -1677,7 +1704,7 @@
         } else if (targetVideo === document.getElementById("videoSupervisor")) {
           setSupHint(
             supervisorMode === "EXIT"
-              ? "Gunakan Barcode Keluar hari ini dari pengawas"
+              ? "Wajib scan Barcode Keluar hari ini untuk keluar dari sesi ujian"
               : "Gunakan Barcode Reset Alarm hari ini dari pengawas",
             "#cbd5e1"
           );
@@ -2039,6 +2066,7 @@
         activeIframeSrc = "";
         examActive = true;
         violationActive = false;
+        writeUncleanExamFlag();
         clearGuardTimers();
 
         lockBrowserBackHistory();
@@ -2056,9 +2084,6 @@
         try { frame.contentWindow.history.back(); } catch (e) { loadExamFrame(currentExamUrl, false); }
       }
 
-      function openCookieHelpModal() { document.getElementById("overlayCookieHelp").style.display = "flex"; }
-      function closeCookieHelpModal() { document.getElementById("overlayCookieHelp").style.display = "none"; }
-
       function openReloadModal() { document.getElementById("overlayReload").style.display = "flex"; }
       function closeReloadModal() { document.getElementById("overlayReload").style.display = "none"; }
       function confirmReload() {
@@ -2068,6 +2093,9 @@
       }
 
       function openSupervisorScanner(mode) {
+        if (mode === "EXIT" && !examActive && !legitimateExitInProgress) {
+          return;
+        }
         unlockAudioContext();
         supervisorMode = mode;
         const overlay = document.getElementById("overlaySupervisorScan");
@@ -2075,8 +2103,8 @@
         overlay.style.display = "flex";
 
         if (mode === "EXIT") {
-          title.textContent = "Scan Barcode Keluar Normal";
-          setSupHint("Gunakan Barcode Keluar hari ini dari pengawas", "#cbd5e1");
+          title.textContent = "Wajib Scan Barcode Keluar";
+          setSupHint("Wajib scan Barcode Keluar hari ini untuk keluar dari sesi ujian", "#cbd5e1");
         } else {
           title.textContent = "Scan Barcode Reset untuk Melanjutkan";
           setSupHint("Gunakan Barcode Reset Alarm hari ini dari pengawas", "#cbd5e1");
@@ -2114,6 +2142,7 @@
 
       function exitApplication() {
         legitimateExitInProgress = true;
+        clearUncleanExamFlag();
         clearGuardTimers();
         stopSirenAlarm();
         stopCameraScan();
@@ -2143,6 +2172,7 @@
 
       async function executeLegitimateExit() {
         legitimateExitInProgress = true;
+        clearUncleanExamFlag();
         hideCardVerifiedPopup();
         clearGuardTimers();
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
@@ -2172,11 +2202,12 @@
 
       async function executeViolationReset() {
         legitimateExitInProgress = true;
+        clearUncleanExamFlag();
         stopSirenAlarm();
         clearGuardTimers();
         lastViewportShrinkAt = 0;
         lastOrientationChangeAt = 0;
-        await sendLockActionToAppsScript("unlock", "");
+        await sendLockActionToAppsScript("unlock", "", false);
         document.getElementById("overlayViolation").style.display = "none";
         closeSupervisorScanner();
         const oldFrame = document.getElementById("examFrame");
@@ -2201,6 +2232,7 @@
         const now = Date.now();
         if (violationActive && (now - lastViolationAt) < 1200) return;
 
+        writeUncleanExamFlag();
         hideCardVerifiedPopup();
         clearGuardTimers();
         stopCameraScan();
@@ -2210,14 +2242,13 @@
         if (handshakeTimer) { clearInterval(handshakeTimer); handshakeTimer = null; }
 
         if (shouldSendToServer !== false) {
-          sendLockActionToAppsScript("lock", reasonText);
+          sendLockActionToAppsScript("lock", reasonText, true);
         }
 
         const oldFrame = document.getElementById("examFrame");
         if (oldFrame) oldFrame.remove();
 
         closeReloadModal();
-        closeCookieHelpModal();
 
         const startEl = document.getElementById("screenStart");
         if (startEl) startEl.style.display = "none";
@@ -2237,7 +2268,10 @@
           history.pushState({ examsafe: true }, "", location.href);
         } catch (_) {}
         window.addEventListener("popstate", () => {
-          if (examActive || violationActive) {
+          if (examActive && !violationActive && !legitimateExitInProgress) {
+            openSupervisorScanner("EXIT");
+            try { history.pushState({ examsafe: true }, "", location.href); } catch (_) {}
+          } else if (examActive || violationActive) {
             try { history.pushState({ examsafe: true }, "", location.href); } catch (_) {}
           }
         });
@@ -2299,23 +2333,29 @@
       window.addEventListener("beforeunload", (e) => {
         if (legitimateExitInProgress) return;
         if (examActive || violationActive) {
-          const msg = "Percobaan menutup paksa tab atau aplikasi browser saat ujian.";
-          sendLockActionToAppsScript("lock", msg);
+          const msg = "Percobaan keluar tanpa scan Barcode Keluar saat sesi ujian aktif.";
+          writeUncleanExamFlag();
+          sendLockActionToAppsScript("lock", msg, true);
           e.preventDefault();
-          e.returnValue = "Ujian sedang terkunci!";
+          e.returnValue = "Wajib scan Barcode Keluar untuk mengakhiri sesi ujian!";
         }
       });
 
       window.addEventListener("pagehide", () => {
         if (legitimateExitInProgress) return;
         if (examActive || violationActive) {
-          const msg = "Aplikasi browser ditutup paksa saat sesi ujian aktif.";
-          sendLockActionToAppsScript("lock", msg);
+          const msg = "Keluar dari halaman/aplikasi tanpa scan Barcode Keluar saat sesi ujian aktif.";
+          writeUncleanExamFlag();
+          sendLockActionToAppsScript("lock", msg, true);
         }
       });
 
       window.addEventListener("pageshow", () => {
         nudgeIosViewportFullscreen();
+        if (violationActive && !legitimateExitInProgress) {
+          startSirenAlarm();
+          return;
+        }
         if (!isBooting && !violationActive && !legitimateExitInProgress) {
           scheduleSplitScreenCheck();
         }
@@ -2328,19 +2368,41 @@
 
       document.addEventListener("visibilitychange", () => {
         if (visibilityCheckTimer) { clearTimeout(visibilityCheckTimer); visibilityCheckTimer = null; }
-        if (!document.hidden || isBooting || violationActive || legitimateExitInProgress) return;
+        if (legitimateExitInProgress || violationActive) return;
+        if (!document.hidden) {
+          const uncleanFlag = readUncleanExamFlag();
+          if (uncleanFlag && !isBooting) {
+            if (uncleanFlag.nis && !studentNisId) {
+              studentNisId = sanitizeCode(uncleanFlag.nis);
+            }
+            triggerViolation(
+              "Terdeteksi keluar aplikasi atau berpindah layar tanpa scan Barcode Keluar saat ujian berlangsung.",
+              true
+            );
+          }
+          return;
+        }
+        if (isBooting) return;
+        if (examActive) {
+          writeUncleanExamFlag();
+          sendLockActionToAppsScript(
+            "lock",
+            "Terdeteksi keluar aplikasi atau berpindah tab tanpa scan Barcode Keluar saat ujian berlangsung.",
+            true
+          );
+        }
         visibilityCheckTimer = setTimeout(() => {
           visibilityCheckTimer = null;
           if (document.hidden && !isBooting && !violationActive && !legitimateExitInProgress) {
-            if (isVirtualKeyboardLikelyOpen() || isRecentRotationEvent()) return;
+            if (!examActive && (isVirtualKeyboardLikelyOpen() || isRecentRotationEvent())) return;
             triggerViolation(
               examActive
-                ? "Terdeteksi berpindah aplikasi atau tab saat ujian berlangsung."
+                ? "Terdeteksi berpindah aplikasi atau tab tanpa scan Barcode Keluar saat ujian berlangsung."
                 : "Terdeteksi berpindah aplikasi atau tab saat sesi webxam berlangsung.",
               true
             );
           }
-        }, 900);
+        }, 250);
       });
 
       document.addEventListener("fullscreenchange", () => {
@@ -2421,8 +2483,6 @@
         document.getElementById("btnSupFlipCamera")?.addEventListener("click", flipCamera);
         document.getElementById("btnResetCardStep")?.addEventListener("click", resetCardVerificationStep);
         document.getElementById("btnTorch")?.addEventListener("click", toggleTorch);
-        document.getElementById("btnCookieHelp")?.addEventListener("click", openCookieHelpModal);
-        document.getElementById("btnCloseCookieHelp")?.addEventListener("click", closeCookieHelpModal);
         document.getElementById("btnFrameBack")?.addEventListener("click", goIframeBack);
         document.getElementById("btnFrameReload")?.addEventListener("click", openReloadModal);
         document.getElementById("btnFrameExit")?.addEventListener("click", () => openSupervisorScanner("EXIT"));
@@ -2451,10 +2511,15 @@
         const tagEl = document.getElementById("elDeviceTag");
         if (tagEl) tagEl.textContent = `ID Perangkat: ${deviceSignatureId}`;
 
+        const uncleanFlag = readUncleanExamFlag();
+        if (uncleanFlag && uncleanFlag.nis && !studentNisId) {
+          studentNisId = sanitizeCode(uncleanFlag.nis);
+        }
+
         updateStepInfoBox();
 
         if (hasAppsScriptEndpoint()) {
-          const checkRes = await checkLockFromAppsScript("");
+          const checkRes = await checkLockFromAppsScript(studentNisId || "");
           if (checkRes && checkRes.locked) {
             if (checkRes.nis) {
               studentNisId = sanitizeCode(checkRes.nis);
@@ -2467,6 +2532,16 @@
             );
             return;
           }
+        }
+
+        if (uncleanFlag) {
+          lockBrowserBackHistory();
+          isBooting = false;
+          triggerViolation(
+            "Terdeteksi keluar paksa atau menutup aplikasi tanpa scan Barcode Keluar saat sesi ujian berlangsung sebelumnya.",
+            true
+          );
+          return;
         }
 
         setTimeout(() => {
