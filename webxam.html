@@ -696,7 +696,7 @@
       const FETCH_TIMEOUT_MS = 12000;
       const QR_DECODE_INTERVAL_MS = 85;
       const QR_MAX_DECODE_SIZE = 280;
-      const ROTATION_GRACE_MS = 1600;
+      const ROTATION_GRACE_MS = 4500;
 
       try {
         if (document.currentScript) document.currentScript.remove();
@@ -893,11 +893,11 @@
           if (vvH > 0) lastVisualHeight = vvH;
           return;
         }
-        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 80) {
+        if (lastVisualHeight > 0 && vvH > 0 && vvH < lastVisualHeight - 60) {
           lastViewportShrinkAt = Date.now();
           lastInputInteractionAt = Date.now();
         }
-        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 150) {
+        if (fullH > 0 && vvH > 0 && (fullH - vvH) > 100) {
           lastViewportShrinkAt = Date.now();
         }
         if (vvH > 0) {
@@ -919,18 +919,18 @@
         if (window.visualViewport) {
           const vvH = window.visualViewport.height || 0;
           const fullH = window.innerHeight || document.documentElement.clientHeight || 0;
-          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 150) {
+          if (fullH > 0 && vvH > 0 && (fullH - vvH) > 100) {
             viewportShrunkNow = true;
           }
-          if ((window.visualViewport.scale || 1) > 1.03) {
+          if ((window.visualViewport.scale || 1) > 1.02) {
             viewportShrunkNow = true;
           }
         }
 
-        if (hasTextInputFocus || viewportShrunkNow || (now - lastInputInteractionAt) < 1500) {
+        if (hasTextInputFocus || viewportShrunkNow || (now - lastInputInteractionAt) < 4500) {
           return true;
         }
-        if ((now - lastViewportShrinkAt) < 3000) {
+        if ((now - lastViewportShrinkAt) < 6000) {
           return true;
         }
         return false;
@@ -938,7 +938,7 @@
 
       function isSplitScreenActive() {
         try {
-          if (isBooting || isRecentRotationEvent()) return false;
+          if (isBooting || isRecentRotationEvent() || isAppleMobileDevice()) return false;
           const iw = window.innerWidth || document.documentElement.clientWidth || 0;
           const ih = window.innerHeight || document.documentElement.clientHeight || 0;
           const sw = window.screen ? (window.screen.width || 0) : 0;
@@ -967,7 +967,7 @@
       }
 
       function checkSplitScreenAndTriggerViolation() {
-        if (isBooting || isRecentRotationEvent() || violationActive || legitimateExitInProgress) return false;
+        if (isBooting || isRecentRotationEvent() || isAppleMobileDevice() || violationActive || legitimateExitInProgress) return false;
         if (isVirtualKeyboardLikelyOpen()) return false;
         if (isSplitScreenActive()) {
           triggerViolation(
@@ -2267,15 +2267,15 @@
       window.addEventListener("focusin", markInputActivity, true);
 
       function scheduleSplitScreenCheck(customDelayMs) {
-        if (isBooting || legitimateExitInProgress || violationActive) return;
+        if (isBooting || legitimateExitInProgress || violationActive || isAppleMobileDevice()) return;
         if (resizeGraceTimer) clearTimeout(resizeGraceTimer);
         const delay = typeof customDelayMs === "number"
           ? customDelayMs
-          : (isRecentRotationEvent() ? ROTATION_GRACE_MS + 250 : 900);
+          : (isRecentRotationEvent() ? ROTATION_GRACE_MS + 500 : 1200);
 
         resizeGraceTimer = setTimeout(() => {
           resizeGraceTimer = null;
-          if (isBooting || isRecentRotationEvent() || legitimateExitInProgress || violationActive) return;
+          if (isBooting || isRecentRotationEvent() || isAppleMobileDevice() || legitimateExitInProgress || violationActive) return;
           if (window.visualViewport && window.visualViewport.height) {
             lastVisualHeight = window.visualViewport.height;
           }
@@ -2356,18 +2356,24 @@
       });
 
       window.addEventListener("resize", () => {
+        if (isAppleMobileDevice()) {
+          lastOrientationChangeAt = Date.now();
+          markInputActivity();
+          return;
+        }
         scheduleSplitScreenCheck();
       });
 
       window.addEventListener("orientationchange", () => {
         lastOrientationChangeAt = Date.now();
+        markInputActivity();
         if (resizeGraceTimer) { clearTimeout(resizeGraceTimer); resizeGraceTimer = null; }
         setTimeout(() => {
           if (window.visualViewport && window.visualViewport.height) {
             lastVisualHeight = window.visualViewport.height;
           }
           nudgeIosViewportFullscreen();
-          scheduleSplitScreenCheck(450);
+          scheduleSplitScreenCheck(800);
         }, ROTATION_GRACE_MS);
       });
 
@@ -2476,7 +2482,7 @@
       }
 
       setInterval(() => {
-        if (devtoolsTriggered || legitimateExitInProgress || isBooting || isRecentRotationEvent()) return;
+        if (devtoolsTriggered || legitimateExitInProgress || isBooting || isRecentRotationEvent() || isAppleMobileDevice()) return;
         syncVisualViewportShrink();
 
         if (!violationActive && !resizeGraceTimer && !isVirtualKeyboardLikelyOpen() && isSplitScreenActive()) {
