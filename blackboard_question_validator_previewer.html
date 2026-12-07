@@ -1,0 +1,3454 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blackboard Question Validator & Previewer (ZIP & TXT Offline)</title>
+    
+    <!-- CSS Mandiri 100% Offline (Tanpa ketergantungan CDN / server eksternal) -->
+    <style>
+        :root {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-subtle: #f8fafc;
+            --border-color: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --text-main: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --success-bg: #ecfdf5;
+            --success-border: #a7f3d0;
+            --success-text: #065f46;
+            --success-solid: #059669;
+            --error-bg: #fef2f2;
+            --error-border: #fecaca;
+            --error-text: #991b1b;
+            --error-solid: #dc2626;
+            --warn-bg: #fffbeb;
+            --warn-border: #fde68a;
+            --warn-text: #92400e;
+            --warn-solid: #d97706;
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .font-mono {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        /* Header */
+        header {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .header-inner {
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 0.75rem 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+        }
+
+        .brand-title-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .brand h1 {
+            margin: 0;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .badge-offline {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: var(--success-bg);
+            color: var(--success-text);
+            border: 1px solid var(--success-border);
+        }
+
+        .brand p {
+            margin: 2px 0 0;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            padding: 0.45rem 0.8rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+            user-select: none;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+            box-shadow: var(--shadow-sm);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--text-secondary);
+            border-color: var(--border-strong);
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--bg-subtle);
+            border-color: #94a3b8;
+        }
+
+        .btn-amber {
+            background: var(--warn-bg);
+            color: var(--warn-text);
+            border-color: var(--warn-border);
+        }
+        .btn-amber:hover:not(:disabled) {
+            background: #fef3c7;
+        }
+
+        .btn-indigo {
+            background: #eef2ff;
+            color: #3730a3;
+            border-color: #c7d2fe;
+        }
+        .btn-indigo:hover:not(:disabled) {
+            background: #e0e7ff;
+        }
+
+        .btn-emerald {
+            background: var(--success-bg);
+            color: var(--success-text);
+            border-color: var(--success-border);
+        }
+        .btn-emerald:hover:not(:disabled) {
+            background: #d1fae5;
+        }
+
+        .btn-danger-ghost {
+            background: transparent;
+            color: var(--error-solid);
+        }
+        .btn-danger-ghost:hover:not(:disabled) {
+            background: var(--error-bg);
+        }
+
+        .btn-sm {
+            padding: 0.3rem 0.6rem;
+            font-size: 0.74rem;
+        }
+
+        /* Main Split Layout */
+        main {
+            flex: 1;
+            max-width: 1480px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 1rem 1.25rem;
+        }
+
+        .split-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (min-width: 1024px) {
+            .split-grid {
+                grid-template-columns: 1fr 1fr;
+                height: calc(100vh - 102px);
+                min-height: 600px;
+            }
+        }
+
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 480px;
+        }
+
+        /* Mode Switcher Tabs (Panel Kiri) */
+        .mode-switcher {
+            display: flex;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.4rem 0.6rem 0;
+            gap: 0.35rem;
+        }
+
+        .mode-tab {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.6rem 0.75rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            background: transparent;
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .mode-tab:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.6);
+        }
+
+        .mode-tab.active {
+            background: #ffffff;
+            color: var(--primary);
+            border-color: var(--border-color);
+            box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.03);
+            position: relative;
+        }
+
+        .mode-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #ffffff;
+        }
+
+        .mode-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ZIP Dropzone & Archive Inspector */
+        .zip-workspace {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .dropzone {
+            border: 2px dashed #93c5fd;
+            background: #f8fafc;
+            border-radius: var(--radius-lg);
+            padding: 1.5rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .dropzone:hover, .dropzone.drag-over {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        .dropzone-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: #dbeafe;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.25rem;
+        }
+
+        .dropzone h3 {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .dropzone p {
+            margin: 0;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            max-width: 420px;
+        }
+
+        .dropzone-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        /* Archive Structure Card */
+        .archive-box {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .archive-header {
+            background: var(--bg-subtle);
+            padding: 0.6rem 0.85rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .archive-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .file-tree-list {
+            max-height: 270px;
+            overflow-y: auto;
+        }
+
+        .file-tree-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.5rem 0.85rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.78rem;
+        }
+
+        .file-tree-item:last-child {
+            border-bottom: none;
+        }
+
+        .file-tree-left {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+        }
+
+        .file-name {
+            font-weight: 500;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-shrink: 0;
+        }
+
+        /* TXT Editor Toolbar & Textarea */
+        .editor-toolbar {
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0.5rem 0.85rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .toolbar-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .cursor-badge {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            background: #ffffff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+        }
+
+        textarea#bbEditor {
+            width: 100%;
+            flex: 1;
+            min-height: 220px;
+            resize: none;
+            border: none;
+            outline: none;
+            padding: 0.85rem 1rem;
+            font-size: 0.84rem;
+            line-height: 1.65;
+            tab-size: 4;
+            -moz-tab-size: 4;
+            white-space: pre;
+            overflow-x: auto;
+            color: #1e293b;
+            background: #ffffff;
+        }
+
+        .tab-visualizer-box {
+            background: var(--bg-subtle);
+            border-top: 1px solid var(--border-color);
+            padding: 0.65rem 0.85rem;
+            max-height: 165px;
+            overflow: auto;
+            font-size: 0.78rem;
+            line-height: 1.6;
+            white-space: pre;
+        }
+
+        .tab-glyph {
+            display: inline-block;
+            color: #2563eb;
+            background-color: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 3px;
+            padding: 0 4px;
+            margin: 0 2px;
+            font-weight: 700;
+            font-size: 0.7rem;
+            user-select: none;
+        }
+
+        .space-warn-glyph {
+            background-color: #fef2f2;
+            color: #dc2626;
+            border-bottom: 1px dashed #dc2626;
+        }
+
+        .editor-footer {
+            background: #f1f5f9;
+            border-top: 1px solid var(--border-color);
+            padding: 0.45rem 0.85rem;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .code-pill {
+            background: #ffffff;
+            padding: 1px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--border-strong);
+            font-weight: 600;
+        }
+
+        /* Panel Kanan: Statistik & Tab Laporan / Pratinjau */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.5rem;
+            text-align: center;
+        }
+
+        .stat-card.valid {
+            background: var(--success-bg);
+            border-color: var(--success-border);
+        }
+        .stat-card.error {
+            background: var(--error-bg);
+            border-color: var(--error-border);
+        }
+        .stat-card.warn {
+            background: var(--warn-bg);
+            border-color: var(--warn-border);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .stat-card.valid .stat-label { color: var(--success-text); }
+        .stat-card.error .stat-label { color: var(--error-text); }
+        .stat-card.warn .stat-label { color: var(--warn-text); }
+
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1.2;
+            margin-top: 2px;
+        }
+        .stat-card.valid .stat-value { color: var(--success-solid); }
+        .stat-card.error .stat-value { color: var(--error-solid); }
+        .stat-card.warn .stat-value { color: var(--warn-solid); }
+
+        .right-nav {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 1rem;
+            background: #ffffff;
+            gap: 0.5rem;
+        }
+
+        .right-tabs {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .right-tab-btn {
+            padding: 0.7rem 0.25rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.15s ease;
+        }
+
+        .right-tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .right-tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .pill-count {
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: var(--text-secondary);
+        }
+
+        .pill-count.danger {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .right-content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        /* Diagnostic & Question Cards */
+        .banner {
+            flex-shrink: 0;
+            padding: 0.85rem 1rem;
+            border-radius: var(--radius-md);
+            border: 1px solid;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .banner.success {
+            background: var(--success-bg);
+            border-color: var(--success-border);
+            color: var(--success-text);
+        }
+
+        .banner.error {
+            background: var(--error-bg);
+            border-color: var(--error-border);
+            color: var(--error-text);
+        }
+
+        .banner.warn {
+            background: var(--warn-bg);
+            border-color: var(--warn-border);
+            color: var(--warn-text);
+        }
+
+        .banner-title {
+            margin: 0;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+
+        .banner-desc {
+            margin: 2px 0 0;
+            font-size: 0.77rem;
+            opacity: 0.92;
+        }
+
+        .diag-card {
+            flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: #ffffff;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .diag-card.has-error { border-color: var(--error-border); }
+        .diag-card.has-warn { border-color: var(--warn-border); }
+
+        .diag-card-header {
+            padding: 0.5rem 0.85rem;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .diag-card.has-error .diag-card-header {
+            background: #fef2f2;
+            border-bottom-color: #fee2e2;
+        }
+
+        .diag-card.has-warn .diag-card-header {
+            background: #fffbeb;
+            border-bottom-color: #fef3c7;
+        }
+
+        .diag-card-body {
+            padding: 0.8rem 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            font-size: 0.78rem;
+        }
+
+        .suggestion-box {
+            margin-top: 4px;
+            margin-left: 1.1rem;
+            padding: 0.45rem 0.65rem;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            word-break: break-word;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+        .badge-blue { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+        .badge-indigo { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
+        .badge-purple { background: #f3e8ff; color: #6b21a8; border-color: #e9d5ff; }
+        .badge-teal { background: #ccfbf1; color: #115e59; border-color: #99f6e4; }
+        .badge-orange { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+        .badge-cyan { background: #cffafe; color: #155e75; border-color: #a5f3fc; }
+        .badge-green { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+        .badge-red { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .badge-amber { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+        .badge-slate { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+        /* Moodle Question Preview Card */
+        .moodle-card {
+            flex-shrink: 0;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .moodle-card.error-border {
+            border-color: #fca5a5;
+        }
+
+        .moodle-card-header {
+            background: #f8fafc;
+            padding: 0.55rem 0.9rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .moodle-card-body {
+            padding: 0.9rem;
+        }
+
+        .question-prompt {
+            font-size: 0.9rem;
+            color: var(--text-main);
+            line-height: 1.55;
+        }
+
+        .question-html-content img {
+            max-width: 100%;
+            max-height: 280px;
+            height: auto;
+            border-radius: 6px;
+            margin: 0.5rem 0;
+            border: 1px solid var(--border-color);
+            display: block;
+        }
+
+        .question-html-content code {
+            background: #f1f5f9;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.85em;
+            color: #be185d;
+        }
+
+        .option-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+            margin-top: 0.75rem;
+        }
+
+        .option-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.55rem;
+            padding: 0.55rem 0.75rem;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            font-size: 0.83rem;
+        }
+
+        .option-row.correct {
+            background: var(--success-bg);
+            border-color: #6ee7b7;
+            color: #064e3b;
+            font-weight: 500;
+        }
+
+        .match-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.4rem;
+            margin-top: 0.75rem;
+        }
+
+        @media (min-width: 640px) {
+            .match-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.5rem;
+                align-items: center;
+            }
+        }
+
+        .match-row {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 0.45rem 0.65rem;
+            font-size: 0.82rem;
+        }
+
+        /* Empty state */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 2.5rem 1.5rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state h4 {
+            margin: 0.5rem 0 0.25rem;
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state p {
+            margin: 0;
+            font-size: 0.78rem;
+            max-width: 380px;
+        }
+
+        /* Select filter */
+        select.filter-select {
+            padding: 0.28rem 0.5rem;
+            font-size: 0.76rem;
+            border: 1px solid var(--border-strong);
+            border-radius: 6px;
+            background: #ffffff;
+            color: var(--text-secondary);
+            outline: none;
+        }
+
+        /* Modal Raw XML Inspector */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .modal-box {
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-md);
+            width: 100%;
+            max-width: 820px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 0.75rem 1rem;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .modal-body {
+            padding: 0.85rem 1rem;
+            overflow: auto;
+            flex: 1;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-size: 0.78rem;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Toast Container */
+        #toastContainer {
+            position: fixed;
+            bottom: 1.25rem;
+            right: 1.25rem;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            pointer-events: none;
+        }
+
+        .toast-item {
+            padding: 0.65rem 1rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #ffffff;
+            box-shadow: var(--shadow-md);
+            transition: all 0.25s ease;
+            transform: translateY(10px);
+            opacity: 0;
+            max-width: 360px;
+        }
+
+        .toast-item.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Aplikasi -->
+    <header>
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title-row">
+                        <h1>Blackboard Question Validator & Previewer</h1>
+                        <span class="badge-offline">● 100% Offline • ZIP & TXT</span>
+                    </div>
+                    <p>Validasi struktur paket Blackboard (.zip / QTI XML) & teks tab-delimited (.txt) sebelum impor ke Moodle</p>
+                </div>
+            </div>
+
+            <!-- Aksi Ekspor & Konversi Global -->
+            <div class="header-actions">
+                <button id="btnRepairZip" type="button" class="btn btn-amber hidden" title="Perbaiki karakter ilegal XML & entitas HTML lalu unduh paket .zip yang sudah diperbaiki">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span>Auto-Repair & Unduh .ZIP</span>
+                </button>
+
+                <button id="btnExportReport" type="button" class="btn btn-secondary" title="Unduh laporan hasil validasi dalam format .txt">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1.724 1.724 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span>Unduh Laporan (.txt)</span>
+                </button>
+
+                <button id="btnExportTxt" type="button" class="btn btn-primary" title="Konversi atau simpan soal ke format Teks Blackboard (.txt UTF-8) untuk Moodle">
+                    <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span>Konversi & Unduh .TXT (UTF-8)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main>
+        <div class="split-grid">
+            
+            <!-- PANEL KIRI: DUAL-MODE INPUT (ZIP & TXT) -->
+            <section class="panel">
+                <!-- Mode Switcher Tabs -->
+                <div class="mode-switcher" role="tablist">
+                    <button id="modeBtnZip" type="button" class="mode-tab active" role="tab" aria-selected="true">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path>
+                        </svg>
+                        <span>Mode 1: Paket Blackboard (.zip)</span>
+                    </button>
+                    <button id="modeBtnTxt" type="button" class="mode-tab" role="tab" aria-selected="false">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1.724 1.724 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <span>Mode 2: Teks Tab-Delimited (.txt)</span>
+                    </button>
+                </div>
+
+                <!-- KONTEN MODE 1: PAKET BLACKBOARD (.ZIP) -->
+                <div id="modePaneZip" class="mode-body">
+                    <div class="zip-workspace">
+                        <!-- Area Drag & Drop File ZIP -->
+                        <div id="zipDropzone" class="dropzone" tabindex="0">
+                            <div class="dropzone-icon">
+                                <svg width="26" height="26" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                                </svg>
+                            </div>
+                            <h3>Seret & Lepas File Blackboard (.zip) di Sini</h3>
+                            <p>Mendukung arsip ekspor Pool/Test Blackboard & generator pihak ketiga berisi <code>imsmanifest.xml</code>, <code>res00000.dat</code> / <code>res00001.dat</code> (QTI & Native XML), serta aset gambar internal secara lokal di browser Anda.</p>
+                            
+                            <div class="dropzone-actions">
+                                <button id="btnSelectZip" type="button" class="btn btn-primary">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                                    </svg>
+                                    <span>Pilih File .ZIP</span>
+                                </button>
+                                <input type="file" id="zipFileInput" accept=".zip,application/zip,application/x-zip-compressed" style="display:none;">
+
+                                <button id="btnLoadSampleZip" type="button" class="btn btn-amber">
+                                    <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                                    </svg>
+                                    <span>Muat Contoh .ZIP Simulasi</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Hasil Inspeksi Struktur Arsip ZIP -->
+                        <div id="zipArchiveSection" class="archive-box hidden">
+                            <div class="archive-header">
+                                <div class="archive-title">
+                                    <svg width="16" height="16" fill="none" stroke="#2563eb" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                                    </svg>
+                                    <span id="zipArchiveName">paket_soal.zip</span>
+                                    <span id="zipArchiveSize" class="badge badge-slate font-mono">0 KB</span>
+                                </div>
+                                <div class="toolbar-group">
+                                    <button id="btnSendZipToTxtEditor" type="button" class="btn btn-indigo btn-sm" title="Buka hasil konversi teks di Editor Mode 2 untuk diedit manual">
+                                        Edit sebagai .TXT →
+                                    </button>
+                                    <button id="btnResetZip" type="button" class="btn btn-danger-ghost btn-sm">
+                                        Reset
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Ringkasan Status Manifest & Resource -->
+                            <div id="zipManifestSummary" style="padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--border-color); background: #ffffff; font-size: 0.78rem;">
+                                <!-- Diisi JS -->
+                            </div>
+
+                            <!-- Pohon / Daftar File dalam Arsip -->
+                            <div id="zipFileTree" class="file-tree-list">
+                                <!-- Diisi JS -->
+                            </div>
+                        </div>
+
+                        <!-- Panduan Singkat Struktur ZIP Blackboard -->
+                        <div style="background: #ffffff; border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.75rem 0.9rem; font-size: 0.76rem; color: var(--text-secondary);">
+                            <strong style="color: var(--text-main); display: block; margin-bottom: 4px;">Apa saja yang diperiksa dari paket Blackboard .zip?</strong>
+                            <ul style="margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 3px;">
+                                <li><strong>Manifest XML:</strong> Validasi keberadaan <code>imsmanifest.xml</code> dan kecocokan atribut <code>href</code> dengan file <code>.dat</code>.</li>
+                                <li><strong>Sintaks QTI & Native XML:</strong> Deteksi karakter ilegal XML (seperti <code>&amp;</code> atau <code>&lt;</code> yang tidak ter-escape) pada <code>res00000.dat</code> / <code>res00001.dat</code>.</li>
+                                <li><strong>Struktur & Kunci Jawaban:</strong> Memeriksa tipe soal (<code>Multiple Choice</code>, <code>Multiple Answer</code>, <code>True/False</code>, <code>Essay</code>, <code>Fill in the Blank</code>, <code>Matching</code>) beserta kunci jawabannya.</li>
+                                <li><strong>Verifikasi Media Gambar:</strong> Mengecek apakah file <code>&lt;img src="..."&gt;</code> benar-benar tersedia di dalam arsip <code>.zip</code> dan menampilkannya langsung di pratinjau.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KONTEN MODE 2: TEKS TAB-DELIMITED (.TXT) -->
+                <div id="modePaneTxt" class="mode-body hidden">
+                    <div class="editor-toolbar">
+                        <div class="toolbar-group">
+                            <button id="btnSelectTxt" type="button" class="btn btn-secondary btn-sm">
+                                <span>Unggah .TXT</span>
+                            </button>
+                            <input type="file" id="txtFileInput" accept=".txt,.tsv,text/plain" style="display:none;">
+                            <button id="btnLoadSampleTxt" type="button" class="btn btn-amber btn-sm">
+                                Contoh .TXT
+                            </button>
+                            <span id="cursorInfo" class="cursor-badge font-mono">Baris 1, Kolom 1</span>
+                        </div>
+
+                        <div class="toolbar-group">
+                            <button id="btnInsertTab" type="button" class="btn btn-secondary btn-sm" title="Sisipkan karakter TAB di posisi kursor">
+                                + TAB (→)
+                            </button>
+                            <button id="btnAutoFix" type="button" class="btn btn-indigo btn-sm" title="Konversi spasi ganda menjadi karakter TAB">
+                                Auto-Fix Spasi → TAB
+                            </button>
+                            <label style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); cursor: pointer; user-select: none;">
+                                <input type="checkbox" id="toggleTabVisual" checked>
+                                <span>Visual TAB (<span style="color: #2563eb;">→</span>)</span>
+                            </label>
+                            <button id="btnClearTxt" type="button" class="btn btn-danger-ghost btn-sm">
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
+
+                    <textarea id="bbEditor" spellcheck="false" class="font-mono" placeholder="Ketik atau tempel (paste) soal format Blackboard Tab-Delimited di sini...&#10;&#10;Contoh format Pilihan Ganda (gunakan tombol TAB sebagai pemisah):&#10;MC&#9;Apa ibu kota negara Indonesia?&#9;Jakarta&#9;correct&#9;Bandung&#9;incorrect&#9;Surabaya&#9;incorrect"></textarea>
+
+                    <!-- Inspektur Visual TAB -->
+                    <div id="tabVisualContainer" class="tab-visualizer-box font-mono">
+                        <div style="font-family: sans-serif; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase;">
+                            Inspektur Pemisah Karakter (<span style="color: #2563eb;">→</span> = TAB Valid, <span style="color: #dc2626; text-decoration: underline dashed;">spasi ganda</span> = Potensi Error)
+                        </div>
+                        <div id="tabVisualOutput"></div>
+                    </div>
+
+                    <div class="editor-footer">
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px;">
+                            <strong>Kode Tipe:</strong>
+                            <code class="code-pill font-mono">MC</code>
+                            <code class="code-pill font-mono">MA</code>
+                            <code class="code-pill font-mono">TF</code>
+                            <code class="code-pill font-mono">ESS</code>
+                            <code class="code-pill font-mono">FIB</code>
+                            <code class="code-pill font-mono">MAT</code>
+                        </div>
+                        <button id="btnValidateTxtNow" type="button" class="btn btn-primary btn-sm">
+                            Validasi Teks
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PANEL KANAN: HASIL VALIDASI & PRATINJAU MOODLE -->
+            <section class="panel">
+                <!-- Ringkasan Statistik -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-label">Total Soal</div>
+                        <div id="statTotal" class="stat-value">0</div>
+                    </div>
+                    <div class="stat-card valid">
+                        <div class="stat-label">Soal Valid</div>
+                        <div id="statValid" class="stat-value">0</div>
+                    </div>
+                    <div class="stat-card error">
+                        <div class="stat-label">Error</div>
+                        <div id="statErrors" class="stat-value">0</div>
+                    </div>
+                    <div class="stat-card warn">
+                        <div class="stat-label">Peringatan</div>
+                        <div id="statWarnings" class="stat-value">0</div>
+                    </div>
+                </div>
+
+                <!-- Navigasi Tab Laporan vs Pratinjau -->
+                <div class="right-nav">
+                    <div class="right-tabs">
+                        <button id="tabBtnValidation" type="button" class="right-tab-btn active">
+                            <span>Laporan Validasi</span>
+                            <span id="badgeErrorCount" class="pill-count danger">0</span>
+                        </button>
+                        <button id="tabBtnPreview" type="button" class="right-tab-btn">
+                            <span>Pratinjau Soal (Moodle)</span>
+                            <span id="badgePreviewCount" class="pill-count">0</span>
+                        </button>
+                    </div>
+
+                    <div id="previewFilterGroup" class="hidden" style="align-items: center; gap: 6px; padding: 0.35rem 0;">
+                        <input type="search" id="previewSearch" placeholder="Cari teks soal..." style="padding: 0.28rem 0.55rem; font-size: 0.76rem; border: 1px solid var(--border-strong); border-radius: 6px; width: 155px; outline: none;">
+                        <label for="previewFilter" style="font-size: 0.74rem; color: var(--text-muted);">Filter:</label>
+                        <select id="previewFilter" class="filter-select">
+                            <option value="all">Semua Soal</option>
+                            <option value="valid">Hanya yang Valid</option>
+                            <option value="error">Hanya yang Error</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Konten Tab 1: Laporan Validasi -->
+                <div id="viewValidation" class="right-content-area"></div>
+
+                <!-- Konten Tab 2: Pratinjau Soal ala Moodle -->
+                <div id="viewPreview" class="right-content-area hidden" style="background: #f8fafc;"></div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Modal Raw XML Inspector -->
+    <div id="xmlModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <div class="modal-header">
+                <strong id="xmlModalTitle" class="font-mono" style="font-size: 0.85rem;">res00000.dat</strong>
+                <div class="toolbar-group">
+                    <button id="btnCopyXmlModal" type="button" class="btn btn-secondary btn-sm">Salin XML</button>
+                    <button id="btnCloseXmlModal" type="button" class="btn btn-primary btn-sm">Tutup</button>
+                </div>
+            </div>
+            <pre id="xmlModalContent" class="modal-body font-mono"></pre>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+
+    <script>
+        /**
+         * ============================================================================
+         * BLACKBOARD QUESTION VALIDATOR & PREVIEWER (100% OFFLINE ZIP + TXT ENGINE)
+         * ============================================================================
+         */
+
+        // ============================================================================
+        // 1. NATIVE BINARY ZIP PARSER & GENERATOR (TANPA LIBRARY EKSTERNAL)
+        // ============================================================================
+
+        const CRC32_TABLE = (() => {
+            const table = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) {
+                    c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+                }
+                table[i] = c;
+            }
+            return table;
+        })();
+
+        function computeCRC32(uint8Arr) {
+            let crc = 0 ^ (-1);
+            for (let i = 0; i < uint8Arr.length; i++) {
+                crc = (crc >>> 8) ^ CRC32_TABLE[(crc ^ uint8Arr[i]) & 0xff];
+            }
+            return (crc ^ (-1)) >>> 0;
+        }
+
+        async function parseZipArchive(arrayBuffer) {
+            const view = new DataView(arrayBuffer);
+            const bytes = new Uint8Array(arrayBuffer);
+            const len = bytes.length;
+
+            if (len < 22) {
+                throw new Error('Ukuran file terlalu kecil untuk menjadi arsip ZIP yang valid.');
+            }
+
+            let eocdOffset = -1;
+            const maxSearch = Math.max(0, len - 65557);
+            for (let i = len - 22; i >= maxSearch; i--) {
+                if (view.getUint32(i, true) === 0x06054b50) {
+                    eocdOffset = i;
+                    break;
+                }
+            }
+
+            if (eocdOffset === -1) {
+                throw new Error('Signature ZIP (EOCD) tidak ditemukan. Pastikan file adalah arsip .zip yang valid dan tidak korup.');
+            }
+
+            const totalEntries = view.getUint16(eocdOffset + 10, true);
+            const cdSize = view.getUint32(eocdOffset + 12, true);
+            const cdOffset = view.getUint32(eocdOffset + 16, true);
+
+            if (cdOffset >= len || cdOffset + cdSize > len) {
+                throw new Error('Offset atau ukuran Central Directory ZIP berada di luar batas ukuran file.');
+            }
+
+            const entries = [];
+            let ptr = cdOffset;
+            const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
+
+            for (let idx = 0; idx < totalEntries; idx++) {
+                if (ptr + 46 > len) break;
+                const sig = view.getUint32(ptr, true);
+                if (sig !== 0x02014b50) {
+                    throw new Error(`Header Central Directory korup pada entri ke-${idx + 1}.`);
+                }
+
+                const generalFlag = view.getUint16(ptr + 8, true);
+                const compressionMethod = view.getUint16(ptr + 10, true);
+                const crc32 = view.getUint32(ptr + 16, true);
+                const compressedSize = view.getUint32(ptr + 20, true);
+                const uncompressedSize = view.getUint32(ptr + 24, true);
+                const fileNameLen = view.getUint16(ptr + 28, true);
+                const extraFieldLen = view.getUint16(ptr + 30, true);
+                const fileCommentLen = view.getUint16(ptr + 32, true);
+                const localHeaderOffset = view.getUint32(ptr + 42, true);
+
+                const nameBytes = bytes.slice(ptr + 46, ptr + 46 + fileNameLen);
+                const fileName = utf8Decoder.decode(nameBytes);
+
+                ptr += 46 + fileNameLen + extraFieldLen + fileCommentLen;
+
+                if (fileName.endsWith('/')) {
+                    continue;
+                }
+
+                if ((generalFlag & 0x0001) !== 0) {
+                    entries.push({
+                        name: fileName,
+                        normalizedName: fileName.replace(/\\/g, '/'),
+                        compressedSize,
+                        uncompressedSize,
+                        compressionMethod,
+                        data: null,
+                        error: 'File ZIP terenkripsi password (tidak didukung).'
+                    });
+                    continue;
+                }
+
+                if (localHeaderOffset + 30 > len || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
+                    entries.push({
+                        name: fileName,
+                        normalizedName: fileName.replace(/\\/g, '/'),
+                        compressedSize,
+                        uncompressedSize,
+                        compressionMethod,
+                        data: null,
+                        error: 'Local File Header tidak valid'
+                    });
+                    continue;
+                }
+
+                const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+                const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+                const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+                const dataEnd = dataStart + compressedSize;
+
+                if (dataEnd > len) {
+                    entries.push({
+                        name: fileName,
+                        normalizedName: fileName.replace(/\\/g, '/'),
+                        compressedSize,
+                        uncompressedSize,
+                        compressionMethod,
+                        data: null,
+                        error: 'Data terkompresi terpotong (EOF tak terduga)'
+                    });
+                    continue;
+                }
+
+                const compressedSlice = bytes.slice(dataStart, dataEnd);
+                let extractedBytes = null;
+                let extractError = null;
+
+                try {
+                    if (compressionMethod === 0) {
+                        extractedBytes = compressedSlice;
+                    } else if (compressionMethod === 8) {
+                        if (typeof DecompressionStream === 'undefined') {
+                            throw new Error('Browser Anda tidak mendukung DecompressionStream API untuk dekompresi Deflate.');
+                        }
+                        const ds = new DecompressionStream('deflate-raw');
+                        const writer = ds.writable.getWriter();
+                        const writePromise = writer.write(compressedSlice).then(() => writer.close());
+
+                        const response = new Response(ds.readable);
+                        const [decompressedBuf] = await Promise.all([response.arrayBuffer(), writePromise]);
+                        extractedBytes = new Uint8Array(decompressedBuf);
+                    } else {
+                        throw new Error(`Metode kompresi ZIP (${compressionMethod}) tidak didukung (hanya Stored & Deflate).`);
+                    }
+                } catch (err) {
+                    extractError = err.message || 'Gagal mendekompresi aliran Deflate';
+                }
+
+                entries.push({
+                    name: fileName,
+                    normalizedName: fileName.replace(/\\/g, '/'),
+                    compressedSize,
+                    uncompressedSize: extractedBytes ? extractedBytes.length : uncompressedSize,
+                    compressionMethod,
+                    crc32,
+                    data: extractedBytes,
+                    error: extractError
+                });
+            }
+
+            return entries;
+        }
+
+        function buildSimulatedZip(filesMap) {
+            const encoder = new TextEncoder();
+            const fileRecords = [];
+            let offset = 0;
+
+            for (const [fileName, content] of Object.entries(filesMap)) {
+                const nameBytes = encoder.encode(fileName);
+                const dataBytes = content instanceof Uint8Array ? content : encoder.encode(content);
+                const crc = computeCRC32(dataBytes);
+
+                const localHeader = new Uint8Array(30 + nameBytes.length);
+                const lv = new DataView(localHeader.buffer);
+                lv.setUint32(0, 0x04034b50, true);
+                lv.setUint16(4, 20, true);
+                lv.setUint16(6, 0x0800, true);
+                lv.setUint16(8, 0, true);
+                lv.setUint16(10, 0, true);
+                lv.setUint16(12, 0x0021, true);
+                lv.setUint32(14, crc, true);
+                lv.setUint32(18, dataBytes.length, true);
+                lv.setUint32(22, dataBytes.length, true);
+                lv.setUint16(26, nameBytes.length, true);
+                lv.setUint16(28, 0, true);
+                localHeader.set(nameBytes, 30);
+
+                fileRecords.push({
+                    nameBytes,
+                    dataBytes,
+                    crc,
+                    localHeader,
+                    localOffset: offset
+                });
+
+                offset += localHeader.length + dataBytes.length;
+            }
+
+            const cdStartOffset = offset;
+            const cdChunks = [];
+            let cdSize = 0;
+
+            for (const rec of fileRecords) {
+                const cdHeader = new Uint8Array(46 + rec.nameBytes.length);
+                const cv = new DataView(cdHeader.buffer);
+                cv.setUint32(0, 0x02014b50, true);
+                cv.setUint16(4, 20, true);
+                cv.setUint16(6, 20, true);
+                cv.setUint16(8, 0x0800, true);
+                cv.setUint16(10, 0, true);
+                cv.setUint16(12, 0, true);
+                cv.setUint16(14, 0x0021, true);
+                cv.setUint32(16, rec.crc, true);
+                cv.setUint32(20, rec.dataBytes.length, true);
+                cv.setUint32(24, rec.dataBytes.length, true);
+                cv.setUint16(28, rec.nameBytes.length, true);
+                cv.setUint16(30, 0, true);
+                cv.setUint16(32, 0, true);
+                cv.setUint16(34, 0, true);
+                cv.setUint16(36, 0, true);
+                cv.setUint32(38, 0, true);
+                cv.setUint32(42, rec.localOffset, true);
+                cdHeader.set(rec.nameBytes, 46);
+
+                cdChunks.push(cdHeader);
+                cdSize += cdHeader.length;
+            }
+
+            const eocd = new Uint8Array(22);
+            const ev = new DataView(eocd.buffer);
+            ev.setUint32(0, 0x06054b50, true);
+            ev.setUint16(4, 0, true);
+            ev.setUint16(6, 0, true);
+            ev.setUint16(8, fileRecords.length, true);
+            ev.setUint16(10, fileRecords.length, true);
+            ev.setUint32(12, cdSize, true);
+            ev.setUint32(16, cdStartOffset, true);
+            ev.setUint16(20, 0, true);
+
+            const totalBytes = cdStartOffset + cdSize + 22;
+            const result = new Uint8Array(totalBytes);
+            let pos = 0;
+
+            for (const rec of fileRecords) {
+                result.set(rec.localHeader, pos);
+                pos += rec.localHeader.length;
+                result.set(rec.dataBytes, pos);
+                pos += rec.dataBytes.length;
+            }
+            for (const chunk of cdChunks) {
+                result.set(chunk, pos);
+                pos += chunk.length;
+            }
+            result.set(eocd, pos);
+
+            return result.buffer;
+        }
+
+        // ============================================================================
+        // 2. STATE & KAMUS TIPE SOAL
+        // ============================================================================
+
+        const appState = {
+            inputMode: 'zip',
+            activeRightTab: 'validation',
+            previewFilter: 'all',
+            previewSearchQuery: '',
+            showTabVisual: true,
+            txtRaw: '',
+            txtItems: [],
+            zipMeta: null,
+            zipItems: []
+        };
+
+        const QUESTION_TYPES = {
+            MC:  { label: 'Pilihan Ganda (MC)', badgeClass: 'badge-blue' },
+            MA:  { label: 'Jawaban Ganda (MA)', badgeClass: 'badge-indigo' },
+            TF:  { label: 'Benar / Salah (TF)', badgeClass: 'badge-purple' },
+            ESS: { label: 'Esai / Uraian (ESS)', badgeClass: 'badge-teal' },
+            FIB: { label: 'Isian Singkat (FIB)', badgeClass: 'badge-orange' },
+            SR:  { label: 'Jawaban Pendek (SR)', badgeClass: 'badge-orange' },
+            MAT: { label: 'Menjodohkan (MAT)', badgeClass: 'badge-cyan' }
+        };
+
+        const els = {
+            modeBtnZip: document.getElementById('modeBtnZip'),
+            modeBtnTxt: document.getElementById('modeBtnTxt'),
+            modePaneZip: document.getElementById('modePaneZip'),
+            modePaneTxt: document.getElementById('modePaneTxt'),
+
+            zipDropzone: document.getElementById('zipDropzone'),
+            btnSelectZip: document.getElementById('btnSelectZip'),
+            zipFileInput: document.getElementById('zipFileInput'),
+            btnLoadSampleZip: document.getElementById('btnLoadSampleZip'),
+            zipArchiveSection: document.getElementById('zipArchiveSection'),
+            zipArchiveName: document.getElementById('zipArchiveName'),
+            zipArchiveSize: document.getElementById('zipArchiveSize'),
+            zipManifestSummary: document.getElementById('zipManifestSummary'),
+            zipFileTree: document.getElementById('zipFileTree'),
+            btnSendZipToTxtEditor: document.getElementById('btnSendZipToTxtEditor'),
+            btnResetZip: document.getElementById('btnResetZip'),
+
+            btnSelectTxt: document.getElementById('btnSelectTxt'),
+            txtFileInput: document.getElementById('txtFileInput'),
+            btnLoadSampleTxt: document.getElementById('btnLoadSampleTxt'),
+            cursorInfo: document.getElementById('cursorInfo'),
+            btnInsertTab: document.getElementById('btnInsertTab'),
+            btnAutoFix: document.getElementById('btnAutoFix'),
+            toggleTabVisual: document.getElementById('toggleTabVisual'),
+            btnClearTxt: document.getElementById('btnClearTxt'),
+            bbEditor: document.getElementById('bbEditor'),
+            tabVisualContainer: document.getElementById('tabVisualContainer'),
+            tabVisualOutput: document.getElementById('tabVisualOutput'),
+            btnValidateTxtNow: document.getElementById('btnValidateTxtNow'),
+
+            btnRepairZip: document.getElementById('btnRepairZip'),
+            btnExportReport: document.getElementById('btnExportReport'),
+            btnExportTxt: document.getElementById('btnExportTxt'),
+
+            statTotal: document.getElementById('statTotal'),
+            statValid: document.getElementById('statValid'),
+            statErrors: document.getElementById('statErrors'),
+            statWarnings: document.getElementById('statWarnings'),
+
+            tabBtnValidation: document.getElementById('tabBtnValidation'),
+            tabBtnPreview: document.getElementById('tabBtnPreview'),
+            badgeErrorCount: document.getElementById('badgeErrorCount'),
+            badgePreviewCount: document.getElementById('badgePreviewCount'),
+            previewFilterGroup: document.getElementById('previewFilterGroup'),
+            previewSearch: document.getElementById('previewSearch'),
+            previewFilter: document.getElementById('previewFilter'),
+
+            viewValidation: document.getElementById('viewValidation'),
+            viewPreview: document.getElementById('viewPreview'),
+
+            xmlModal: document.getElementById('xmlModal'),
+            xmlModalTitle: document.getElementById('xmlModalTitle'),
+            xmlModalContent: document.getElementById('xmlModalContent'),
+            btnCopyXmlModal: document.getElementById('btnCopyXmlModal'),
+            btnCloseXmlModal: document.getElementById('btnCloseXmlModal')
+        };
+
+        // ============================================================================
+        // 3. UTILITAS UMUM & SANITASI HTML
+        // ============================================================================
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgColors = {
+                success: '#059669',
+                error: '#dc2626',
+                warning: '#d97706',
+                info: '#1e293b'
+            };
+            toast.className = 'toast-item';
+            toast.style.backgroundColor = bgColors[type] || bgColors.info;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.add('show'));
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 260);
+            }, 3400);
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes || bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function escapeHTML(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function sanitizeQuestionHTML(htmlStr, zipBlobMap = null) {
+            if (!htmlStr) return '';
+            const temp = document.createElement('div');
+            temp.innerHTML = htmlStr;
+
+            temp.querySelectorAll('script, iframe, object, embed, link, style, form').forEach(n => n.remove());
+
+            temp.querySelectorAll('*').forEach(el => {
+                Array.from(el.attributes).forEach(attr => {
+                    const name = attr.name.toLowerCase();
+                    if (name.startsWith('on')) el.removeAttribute(attr.name);
+                    if ((name === 'href' || name === 'src') && attr.value.trim().toLowerCase().startsWith('javascript:')) {
+                        el.removeAttribute(attr.name);
+                    }
+                });
+
+                if (el.tagName === 'IMG') {
+                    const rawSrc = (el.getAttribute('src') || '').trim();
+                    el.setAttribute('alt', el.getAttribute('alt') || 'Gambar Soal');
+
+                    if (zipBlobMap && rawSrc && !/^https?:\/\//i.test(rawSrc) && !rawSrc.startsWith('data:')) {
+                        const resolvedBlob = resolveZipAssetBlobUrl(rawSrc, zipBlobMap);
+                        if (resolvedBlob) {
+                            el.setAttribute('src', resolvedBlob);
+                        } else {
+                            const missingBadge = document.createElement('div');
+                            missingBadge.style.cssText = 'padding:8px 12px;margin:6px 0;border-radius:6px;background:#fef2f2;border:1px dashed #f87171;color:#991b1b;font-size:12px;font-weight:600;';
+                            missingBadge.textContent = `⚠ Gambar tidak ditemukan di dalam arsip ZIP: "${rawSrc}"`;
+                            el.replaceWith(missingBadge);
+                        }
+                    } else if (rawSrc && /^https?:\/\//i.test(rawSrc)) {
+                        el.setAttribute('onerror', "this.onerror=null;this.style.border='1px dashed #cbd5e1';this.alt='Gambar eksternal tidak dapat dimuat saat offline';");
+                    }
+                }
+            });
+
+            return temp.innerHTML;
+        }
+
+        function resolveZipAssetBlobUrl(rawPath, zipBlobMap) {
+            if (!rawPath || !zipBlobMap) return null;
+            let clean = rawPath
+                .replace(/@X@[^@]+@X@/gi, '')
+                .replace(/\\/g, '/')
+                .replace(/^\.?\//, '')
+                .split('?')[0]
+                .trim();
+
+            if (!clean) return null;
+            const lowerClean = clean.toLowerCase();
+
+            for (const [key, url] of Object.entries(zipBlobMap)) {
+                if (key.toLowerCase() === lowerClean) return url;
+            }
+
+            for (const [key, url] of Object.entries(zipBlobMap)) {
+                if (key.toLowerCase().endsWith('/' + lowerClean)) return url;
+            }
+
+            const baseName = lowerClean.split('/').pop();
+            if (baseName) {
+                for (const [key, url] of Object.entries(zipBlobMap)) {
+                    if (key.toLowerCase().split('/').pop() === baseName) return url;
+                }
+            }
+
+            return null;
+        }
+
+        // ============================================================================
+        // 4. MESIN VALIDASI BLACKBOARD .ZIP (IMSMANIFEST.XML & QTI / NATIVE .DAT)
+        // ============================================================================
+
+        const HTML_NAMED_ENTITIES_TO_NUMERIC = {
+            nbsp: '&#160;', ndash: '&#8211;', mdash: '&#8212;',
+            ldquo: '&#8220;', rdquo: '&#8221;', lsquo: '&#8216;', rsquo: '&#8217;',
+            hellip: '&#8230;', bull: '&#8226;', middot: '&#183;',
+            copy: '&#169;', reg: '&#174;', trade: '&#8482;',
+            deg: '&#176;', plusmn: '&#177;', times: '&#215;', divide: '&#247;',
+            le: '&#8804;', ge: '&#8805;', ne: '&#8800;', asymp: '&#8776;',
+            alpha: '&#945;', beta: '&#946;', gamma: '&#947;', delta: '&#948;',
+            theta: '&#952;', pi: '&#960;', sigma: '&#963;', omega: '&#969;',
+            laquo: '&#171;', raquo: '&#187;', sbquo: '&#8218;', bdquo: '&#8222;'
+        };
+
+        function sanitizeBlackboardXmlText(rawXml, aggressiveRepair = false) {
+            if (!rawXml) return { xml: '', wasSanitized: false };
+            let cleaned = rawXml.replace(/^\uFEFF/, '');
+            const original = cleaned;
+
+            cleaned = cleaned.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+
+            cleaned = cleaned.replace(/&([a-zA-Z]+);/g, (full, entName) => {
+                const lower = entName.toLowerCase();
+                if (lower === 'amp' || lower === 'lt' || lower === 'gt' || lower === 'quot' || lower === 'apos') {
+                    return full;
+                }
+                return HTML_NAMED_ENTITIES_TO_NUMERIC[lower] || full;
+            });
+
+            if (aggressiveRepair) {
+                cleaned = cleaned.replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;');
+            }
+
+            return {
+                xml: cleaned,
+                wasSanitized: cleaned !== original
+            };
+        }
+
+        function decodeNestedHtmlEntities(str) {
+            if (!str) return '';
+            let current = str;
+            const decoder = document.createElement('textarea');
+            for (let pass = 0; pass < 2; pass++) {
+                if (!/&(?:lt|gt|amp|quot|#\d+|#x[0-9a-fA-F]+);/i.test(current)) break;
+                decoder.innerHTML = current;
+                const decoded = decoder.value;
+                if (decoded === current) break;
+                current = decoded;
+            }
+            return current;
+        }
+
+        function mapBbQuestionTypeToCode(bbTypeRaw) {
+            const t = (bbTypeRaw || '').trim().toLowerCase();
+            if (t.includes('multiple choice') || t === 'mc') return 'MC';
+            if (t.includes('multiple answer') || t === 'ma') return 'MA';
+            if (t.includes('true/false') || t.includes('true false') || t === 'tf') return 'TF';
+            if (t.includes('essay') || t === 'ess') return 'ESS';
+            if (t.includes('short response') || t.includes('short answer') || t === 'sr') return 'SR';
+            if (t.includes('fill in the blank') || t === 'fib') return 'FIB';
+            if (t.includes('matching') || t === 'mat') return 'MAT';
+            return t ? t.toUpperCase() : '';
+        }
+
+        function detectQuestionTypeHeuristically(itemNode, rawMetaType, itemTitle) {
+            const fromMeta = mapBbQuestionTypeToCode(rawMetaType);
+            if (QUESTION_TYPES[fromMeta]) return fromMeta;
+
+            const fromTitle = mapBbQuestionTypeToCode(itemTitle);
+            if (QUESTION_TYPES[fromTitle]) return fromTitle;
+
+            const presentation = itemNode.getElementsByTagName('presentation')[0];
+            if (!presentation) return 'MC';
+
+            const respLids = Array.from(presentation.getElementsByTagName('response_lid'));
+            const respStrs = Array.from(presentation.getElementsByTagName('response_str'));
+            const respGrps = Array.from(presentation.getElementsByTagName('response_grp'));
+
+            if (respGrps.length > 0 || respLids.length > 1) {
+                return 'MAT';
+            }
+
+            if (respLids.length === 1) {
+                const rcard = (respLids[0].getAttribute('rcardinality') || '').toLowerCase();
+                const labels = Array.from(respLids[0].getElementsByTagName('response_label'));
+                if (rcard === 'multiple') return 'MA';
+                if (labels.length === 2) {
+                    const labelTexts = labels.map(l => (l.textContent || l.getAttribute('ident') || '').trim().toLowerCase());
+                    const isTf = labelTexts.every(txt => ['true', 'false', 'benar', 'salah', 't', 'f'].includes(txt));
+                    if (isTf) return 'TF';
+                }
+                return 'MC';
+            }
+
+            if (respStrs.length > 0) {
+                const renderFib = respStrs[0].getElementsByTagName('render_fib')[0];
+                const rows = renderFib ? parseInt(renderFib.getAttribute('rows') || '1', 10) : 1;
+                const resprocessing = itemNode.getElementsByTagName('resprocessing')[0];
+                const hasVarequal = resprocessing && resprocessing.getElementsByTagName('varequal').length > 0;
+                if (rows > 2 || !hasVarequal) return 'ESS';
+                return 'FIB';
+            }
+
+            return 'MC';
+        }
+
+        function getMimeTypeByExt(fileName) {
+            const ext = fileName.split('.').pop().toLowerCase();
+            const map = {
+                png: 'image/png',
+                jpg: 'image/jpeg',
+                jpeg: 'image/jpeg',
+                gif: 'image/gif',
+                svg: 'image/svg+xml',
+                webp: 'image/webp',
+                bmp: 'image/bmp'
+            };
+            return map[ext] || 'application/octet-stream';
+        }
+
+        async function validateBlackboardZip(fileName, arrayBuffer) {
+            if (appState.zipMeta && appState.zipMeta.blobUrls) {
+                Object.values(appState.zipMeta.blobUrls).forEach(url => URL.revokeObjectURL(url));
+            }
+
+            const entries = await parseZipArchive(arrayBuffer);
+            const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
+            const domParser = new DOMParser();
+
+            const entryMap = {};
+            const blobUrls = {};
+            const repairedFiles = {};
+            const imageExtensions = /\.(png|jpe?g|gif|svg|webp|bmp)$/i;
+
+            entries.forEach(entry => {
+                entry.status = entry.error ? 'error' : 'ok';
+                entry.statusNote = entry.error || '';
+                entryMap[entry.normalizedName.toLowerCase()] = entry;
+
+                if (entry.data) {
+                    repairedFiles[entry.normalizedName] = entry.data;
+                }
+
+                if (entry.data && imageExtensions.test(entry.normalizedName)) {
+                    const blob = new Blob([entry.data], { type: getMimeTypeByExt(entry.normalizedName) });
+                    blobUrls[entry.normalizedName] = URL.createObjectURL(blob);
+                }
+            });
+
+            const manifestIssues = [];
+            const parsedQuestions = [];
+            let questionCounter = 0;
+
+            const manifestEntry = entries.find(e => e.normalizedName.toLowerCase() === 'imsmanifest.xml');
+            let datTargets = [];
+
+            if (!manifestEntry) {
+                manifestIssues.push({
+                    level: 'error',
+                    message: 'File wajib "imsmanifest.xml" tidak ditemukan di root arsip ZIP.',
+                    suggestion: 'Pastikan Anda mengunggah file ekspor asli dari Blackboard (Export Package / Pool / Test), bukan folder yang di-zip manual tanpa imsmanifest.xml.'
+                });
+            } else if (!manifestEntry.data) {
+                manifestIssues.push({
+                    level: 'error',
+                    message: `Gagal mengekstrak imsmanifest.xml: ${manifestEntry.error}`,
+                    suggestion: 'File arsip ZIP kemungkinan rusak atau terenkripsi.'
+                });
+            } else {
+                const rawManifest = utf8Decoder.decode(manifestEntry.data);
+                manifestEntry.rawTextPreview = rawManifest;
+                const sanitizedManifest = sanitizeBlackboardXmlText(rawManifest, false);
+                let manifestDoc = domParser.parseFromString(sanitizedManifest.xml, 'text/xml');
+                let parserErr = manifestDoc.querySelector('parsererror');
+
+                if (parserErr) {
+                    const repairedManifest = sanitizeBlackboardXmlText(rawManifest, true);
+                    const retryDoc = domParser.parseFromString(repairedManifest.xml, 'text/xml');
+                    if (!retryDoc.querySelector('parsererror')) {
+                        manifestDoc = retryDoc;
+                        parserErr = null;
+                        repairedFiles[manifestEntry.normalizedName] = repairedManifest.xml;
+                        manifestIssues.push({
+                            level: 'warning',
+                            message: 'imsmanifest.xml mengandung karakter "&" yang tidak ter-escape (otomatis disanitasi saat pembacaan).',
+                            suggestion: 'Gunakan tombol "Auto-Repair & Unduh .ZIP" untuk menyimpan paket ZIP dengan XML yang bersih.'
+                        });
+                    }
+                }
+
+                if (parserErr) {
+                    manifestEntry.status = 'error';
+                    manifestEntry.statusNote = 'XML Syntax Error';
+                    manifestIssues.push({
+                        level: 'error',
+                        message: 'Sintaks XML pada "imsmanifest.xml" rusak / tidak valid.',
+                        suggestion: `Detail parser: ${parserErr.textContent.replace(/\s+/g, ' ').trim().slice(0, 200)}`
+                    });
+                } else {
+                    manifestEntry.status = 'valid';
+                    manifestEntry.statusNote = 'Manifest Valid';
+
+                    const resources = Array.from(manifestDoc.getElementsByTagName('resource'));
+                    if (resources.length === 0) {
+                        manifestIssues.push({
+                            level: 'warning',
+                            message: 'Tidak ditemukan tag <resource> di dalam imsmanifest.xml.',
+                            suggestion: 'Moodle membutuhkan tag <resource> untuk menemukan file soal (.dat).'
+                        });
+                    }
+
+                    resources.forEach(res => {
+                        const href = (res.getAttribute('href') || '').trim();
+                        const resType = (res.getAttribute('type') || '').trim();
+
+                        if (href) {
+                            const normalizedHref = href.replace(/\\/g, '/');
+                            const foundEntry = entryMap[normalizedHref.toLowerCase()];
+                            if (!foundEntry) {
+                                manifestIssues.push({
+                                    level: 'error',
+                                    message: `Referensi resource "${href}" di imsmanifest.xml tidak ditemukan di dalam arsip ZIP.`,
+                                    suggestion: `Pastikan file "${href}" ada di dalam arsip ZIP dan namanya sama persis (case-sensitive di server Linux Moodle).`
+                                });
+                            } else if (normalizedHref.toLowerCase().endsWith('.dat') || resType.includes('assessment') || resType.includes('question') || resType.includes('bb-pool') || resType.includes('bb-test')) {
+                                if (!datTargets.includes(foundEntry)) {
+                                    datTargets.push(foundEntry);
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+            if (datTargets.length === 0) {
+                datTargets = entries.filter(e => e.normalizedName.toLowerCase().endsWith('.dat'));
+                if (datTargets.length === 0) {
+                    manifestIssues.push({
+                        level: 'error',
+                        message: 'Tidak ditemukan file data soal (*.dat) di dalam arsip ZIP.',
+                        suggestion: 'Arsip Blackboard harus memuat minimal satu file .dat (misalnya res00000.dat atau res00001.dat) yang berisi struktur XML soal.'
+                    });
+                }
+            }
+
+            datTargets.forEach(datEntry => {
+                if (!datEntry.data) {
+                    datEntry.status = 'error';
+                    datEntry.statusNote = 'Gagal Ekstrak';
+                    manifestIssues.push({
+                        level: 'error',
+                        message: `File "${datEntry.normalizedName}" tidak dapat didekompresi: ${datEntry.error}`,
+                        suggestion: 'Periksa integritas file arsip ZIP.'
+                    });
+                    return;
+                }
+
+                const rawXmlText = utf8Decoder.decode(datEntry.data);
+                datEntry.rawTextPreview = rawXmlText;
+                const preSanitized = sanitizeBlackboardXmlText(rawXmlText, false);
+                let xmlDoc = domParser.parseFromString(preSanitized.xml, 'text/xml');
+                let xmlError = xmlDoc.querySelector('parsererror');
+
+                if (xmlError) {
+                    const aggressiveSanitized = sanitizeBlackboardXmlText(rawXmlText, true);
+                    const retryDoc = domParser.parseFromString(aggressiveSanitized.xml, 'text/xml');
+                    if (!retryDoc.querySelector('parsererror')) {
+                        xmlDoc = retryDoc;
+                        xmlError = null;
+                        repairedFiles[datEntry.normalizedName] = aggressiveSanitized.xml;
+                        manifestIssues.push({
+                            level: 'warning',
+                            message: `File "${datEntry.normalizedName}" memiliki karakter "&" berdiri sendiri yang otomatis diperbaiki saat pembacaan.`,
+                            suggestion: 'Klik "Auto-Repair & Unduh .ZIP" di kanan atas untuk mengunduh versi .zip yang sudah aman diimpor ke Moodle.'
+                        });
+                    } else if (preSanitized.wasSanitized) {
+                        repairedFiles[datEntry.normalizedName] = preSanitized.xml;
+                    }
+                } else if (preSanitized.wasSanitized) {
+                    repairedFiles[datEntry.normalizedName] = preSanitized.xml;
+                }
+
+                if (xmlError) {
+                    datEntry.status = 'error';
+                    datEntry.statusNote = 'XML Corrupt';
+                    const rawErrMsg = xmlError.textContent.replace(/\s+/g, ' ').trim();
+                    const lineColMatch = rawErrMsg.match(/line\s+(\d+)\s+at\s+column\s+(\d+)/i) || rawErrMsg.match(/baris\s+(\d+)/i);
+                    const locHint = lineColMatch ? ` (Posisi: Baris ${lineColMatch[1]}${lineColMatch[2] ? ', Kolom ' + lineColMatch[2] : ''})` : '';
+
+                    manifestIssues.push({
+                        level: 'error',
+                        message: `Error Sintaks XML pada "${datEntry.normalizedName}"${locHint}: ${rawErrMsg.slice(0, 220)}`,
+                        suggestion: 'Penyebab tersering adalah tag HTML yang tidak tertutup di dalam teks soal atau karakter "&" / "<" ilegal. Coba klik tombol "Auto-Repair & Unduh .ZIP" atau periksa baris XML tersebut.'
+                    });
+                    return;
+                }
+
+                const allElements = Array.from(xmlDoc.getElementsByTagName('*'));
+                const qtiItems = allElements.filter(el => el.localName && el.localName.toLowerCase() === 'item');
+                const bbNativeQuestions = allElements.filter(el => el.localName && /^question_/i.test(el.localName));
+                const bbGenericQuestions = (qtiItems.length === 0 && bbNativeQuestions.length === 0)
+                    ? allElements.filter(el => {
+                        if (!el.localName || el.localName.toLowerCase() !== 'question') return false;
+                        const parentTag = el.parentElement && el.parentElement.localName ? el.parentElement.localName.toLowerCase() : '';
+                        return parentTag !== 'question_matching';
+                    })
+                    : [];
+
+                if (qtiItems.length === 0 && bbNativeQuestions.length === 0 && bbGenericQuestions.length === 0) {
+                    const rootTag = xmlDoc.documentElement ? xmlDoc.documentElement.tagName : 'unknown';
+                    const childTags = xmlDoc.documentElement
+                        ? Array.from(new Set(Array.from(xmlDoc.documentElement.children).map(c => `<${c.tagName}>`))).slice(0, 8).join(', ')
+                        : '-';
+                    const xmlPreviewSnippet = rawXmlText.replace(/\s+/g, ' ').trim().slice(0, 420);
+                    datEntry.status = 'warning';
+                    datEntry.statusNote = `0 Soal (Root: <${rootTag}>)`;
+                    manifestIssues.push({
+                        level: 'warning',
+                        message: `File "${datEntry.normalizedName}" valid secara XML (root <${rootTag}>, elemen anak: ${childTags || 'kosong'}) namun tag soal tidak dikenali.`,
+                        suggestion: `Cuplikan awal XML: ${xmlPreviewSnippet} — Klik "Lihat XML" di daftar file kiri untuk menyalin struktur lengkapnya.`
+                    });
+                    return;
+                }
+
+                // PARSER A: BLACKBOARD NATIVE POOL/ASSESSMENT (<QUESTION_*> atau <QUESTION>)
+                const nativeNodesToParse = bbNativeQuestions.length > 0 ? bbNativeQuestions : bbGenericQuestions;
+                if (nativeNodesToParse.length > 0) {
+                    datEntry.status = 'valid';
+                    datEntry.statusNote = `${nativeNodesToParse.length} Soal (BB Native)`;
+
+                    const getDescendantText = (parent, tagNameLower) => {
+                        const found = Array.from(parent.getElementsByTagName('*')).find(el => el.localName && el.localName.toLowerCase() === tagNameLower);
+                        return found ? decodeNestedHtmlEntities(found.textContent || '') : '';
+                    };
+
+                    nativeNodesToParse.forEach((qNode, idxInFile) => {
+                        questionCounter++;
+                        const tagUpper = qNode.localName.toUpperCase();
+                        const attrType = (qNode.getAttribute('type') || qNode.getAttribute('questiontype') || '').toUpperCase();
+                        const combinedTypeHint = `${tagUpper} ${attrType}`;
+                        const itemIdent = qNode.getAttribute('id') || qNode.getAttribute('ident') || `bb_q_${idxInFile + 1}`;
+
+                        let mappedCode = 'MC';
+                        if (combinedTypeHint.includes('MULTIPLECHOICE') || combinedTypeHint.includes('MULTIPLE_CHOICE') || attrType === 'MC') mappedCode = 'MC';
+                        else if (combinedTypeHint.includes('MULTIPLEANSWER') || combinedTypeHint.includes('MULTIPLE_ANSWER') || attrType === 'MA') mappedCode = 'MA';
+                        else if (combinedTypeHint.includes('TRUEFALSE') || combinedTypeHint.includes('TRUE_FALSE') || attrType === 'TF') mappedCode = 'TF';
+                        else if (combinedTypeHint.includes('ESSAY') || combinedTypeHint.includes('SHORTANSWER') || attrType === 'ESS') mappedCode = 'ESS';
+                        else if (combinedTypeHint.includes('FILLINBLANK') || combinedTypeHint.includes('FILL_IN_BLANK') || attrType === 'FIB') mappedCode = 'FIB';
+                        else if (combinedTypeHint.includes('MATCHING') || attrType === 'MAT') mappedCode = 'MAT';
+
+                        const qObj = {
+                            number: questionCounter,
+                            sourceFile: datEntry.normalizedName,
+                            itemIdent,
+                            type: mappedCode,
+                            prompt: '',
+                            options: [],
+                            tfAnswer: null,
+                            fibAnswers: [],
+                            matchPairs: [],
+                            errors: [],
+                            warnings: []
+                        };
+
+                        const bodyNode = Array.from(qNode.getElementsByTagName('*')).find(el => el.localName && el.localName.toLowerCase() === 'body');
+                        if (bodyNode) {
+                            qObj.prompt = getDescendantText(bodyNode, 'text').trim() || decodeNestedHtmlEntities(bodyNode.textContent || '').trim();
+                        } else {
+                            qObj.prompt = getDescendantText(qNode, 'text').trim();
+                        }
+
+                        if (!qObj.prompt) {
+                            qObj.errors.push('Teks pertanyaan (<BODY>/<TEXT>) kosong.');
+                        }
+
+                        const answerNodes = Array.from(qNode.getElementsByTagName('*')).filter(el => el.localName && el.localName.toLowerCase() === 'answer');
+                        const gradableNode = Array.from(qNode.getElementsByTagName('*')).find(el => el.localName && el.localName.toLowerCase() === 'gradable');
+
+                        if (mappedCode === 'MC' || mappedCode === 'MA') {
+                            answerNodes.forEach(ansEl => {
+                                const ansText = getDescendantText(ansEl, 'text').trim() || decodeNestedHtmlEntities(ansEl.textContent || '').trim();
+                                const posAttr = (ansEl.getAttribute('position') || ansEl.getAttribute('id') || '').toLowerCase();
+                                const scoreAttr = parseFloat(ansEl.getAttribute('score') || ansEl.getAttribute('points') || '0');
+                                let isCorrect = scoreAttr > 0 || (ansEl.getAttribute('correct') || '').toLowerCase() === 'true';
+
+                                if (!isCorrect && gradableNode) {
+                                    const correctAnsEls = Array.from(gradableNode.getElementsByTagName('*')).filter(el => el.localName && el.localName.toLowerCase() === 'correctanswer');
+                                    isCorrect = correctAnsEls.some(ca => {
+                                        const caVal = (ca.getAttribute('answer_id') || ca.textContent || '').trim().toLowerCase();
+                                        return caVal && (caVal === posAttr || caVal === (ansEl.getAttribute('id') || '').toLowerCase());
+                                    });
+                                }
+                                qObj.options.push({ text: ansText, isCorrect });
+                            });
+
+                            const correctCount = qObj.options.filter(o => o.isCorrect).length;
+                            if (qObj.options.length < 2) {
+                                qObj.errors.push(`Jumlah opsi jawaban (${qObj.options.length}) kurang dari 2 pilihan.`);
+                            }
+                            if (correctCount === 0) {
+                                qObj.errors.push('Kunci jawaban tidak ditemukan pada soal ini.');
+                            } else if (mappedCode === 'MC' && correctCount > 1) {
+                                qObj.errors.push(`Soal Pilihan Ganda (MC) memiliki ${correctCount} kunci benar (harus tepat 1).`);
+                            }
+                        } else if (mappedCode === 'TF') {
+                            let tfVal = null;
+                            if (gradableNode) {
+                                const caText = getDescendantText(gradableNode, 'correctanswer').trim().toLowerCase();
+                                if (caText === 'true' || caText === 't' || caText === 'benar') tfVal = 'true';
+                                if (caText === 'false' || caText === 'f' || caText === 'salah') tfVal = 'false';
+                            }
+                            if (!tfVal && answerNodes.length > 0) {
+                                const correctAns = answerNodes.find(a => parseFloat(a.getAttribute('score') || '0') > 0 || (a.getAttribute('correct') || '').toLowerCase() === 'true');
+                                if (correctAns) {
+                                    const txt = (getDescendantText(correctAns, 'text') || correctAns.textContent || '').trim().toLowerCase();
+                                    tfVal = (txt.includes('false') || txt.includes('salah')) ? 'false' : 'true';
+                                }
+                            }
+                            qObj.tfAnswer = tfVal;
+                            if (!tfVal) {
+                                qObj.errors.push('Kunci jawaban Benar/Salah (True/False) tidak ditemukan.');
+                            }
+                        } else if (mappedCode === 'FIB') {
+                            answerNodes.forEach(ansEl => {
+                                const txt = getDescendantText(ansEl, 'text').trim();
+                                if (txt) qObj.fibAnswers.push(txt);
+                            });
+                            if (qObj.fibAnswers.length === 0) {
+                                qObj.errors.push('Soal Isian Singkat (FIB) tidak memiliki daftar jawaban benar.');
+                            }
+                        } else if (mappedCode === 'MAT') {
+                            const subQuestions = Array.from(qNode.getElementsByTagName('*')).filter(el => el.localName && el.localName.toLowerCase() === 'question' && el !== qNode);
+                            subQuestions.forEach((sq, idx) => {
+                                const left = getDescendantText(sq, 'text').trim();
+                                const rightAns = answerNodes[idx] ? getDescendantText(answerNodes[idx], 'text').trim() : '';
+                                qObj.matchPairs.push({ left, right: rightAns });
+                            });
+                            if (qObj.matchPairs.length === 0) {
+                                qObj.errors.push('Pasangan menjodohkan kosong.');
+                            }
+                        }
+
+                        parsedQuestions.push(qObj);
+                    });
+                    return;
+                }
+
+                // PARSER B: IMS QTI (<item>)
+                datEntry.status = 'valid';
+                datEntry.statusNote = `${qtiItems.length} Soal (QTI)`;
+
+                qtiItems.forEach((itemNode, idxInFile) => {
+                    questionCounter++;
+                    const itemIdent = itemNode.getAttribute('ident') || `item_${idxInFile + 1}`;
+                    const itemTitle = itemNode.getAttribute('title') || '';
+
+                    let rawBbType = '';
+                    const metaFields = Array.from(itemNode.getElementsByTagName('qtimetadatafield'));
+                    for (const field of metaFields) {
+                        const labelEl = field.getElementsByTagName('fieldlabel')[0];
+                        const entryEl = field.getElementsByTagName('fieldentry')[0];
+                        const labelTxt = labelEl ? labelEl.textContent.trim().toLowerCase() : '';
+                        if (labelTxt === 'bbmd_questiontype' || labelTxt === 'qmd_questiontype' || labelTxt === 'question_type') {
+                            rawBbType = entryEl ? entryEl.textContent.trim() : '';
+                            break;
+                        }
+                    }
+
+                    const mappedCode = detectQuestionTypeHeuristically(itemNode, rawBbType, itemTitle);
+
+                    const qObj = {
+                        number: questionCounter,
+                        sourceFile: datEntry.normalizedName,
+                        itemIdent,
+                        type: mappedCode,
+                        prompt: '',
+                        options: [],
+                        tfAnswer: null,
+                        fibAnswers: [],
+                        matchPairs: [],
+                        errors: [],
+                        warnings: []
+                    };
+
+                    if (!rawBbType) {
+                        qObj.warnings.push(`Metadata <bbmd_questiontype> tidak ditemukan; tipe soal dideteksi otomatis sebagai ${mappedCode}.`);
+                    }
+
+                    const presentation = itemNode.getElementsByTagName('presentation')[0];
+                    if (!presentation) {
+                        qObj.errors.push('Elemen <presentation> tidak ditemukan di dalam <item>.');
+                        parsedQuestions.push(qObj);
+                        return;
+                    }
+
+                    let promptHtml = '';
+                    const flowNode = presentation.getElementsByTagName('flow')[0] || presentation;
+                    for (const child of Array.from(flowNode.children)) {
+                        const tagLower = child.tagName.toLowerCase();
+                        if (tagLower === 'material') {
+                            const matTexts = Array.from(child.getElementsByTagName('mattext'));
+                            matTexts.forEach(mt => {
+                                promptHtml += decodeNestedHtmlEntities(mt.textContent || '');
+                            });
+                        } else if (tagLower === 'flow') {
+                            const innerMat = child.getElementsByTagName('material')[0];
+                            if (innerMat && !child.querySelector('response_lid, response_str, response_grp')) {
+                                Array.from(innerMat.getElementsByTagName('mattext')).forEach(mt => {
+                                    promptHtml += decodeNestedHtmlEntities(mt.textContent || '');
+                                });
+                            }
+                        }
+                    }
+
+                    if (!promptHtml.trim()) {
+                        const allMats = Array.from(presentation.getElementsByTagName('material'));
+                        for (const mat of allMats) {
+                            if (!mat.closest('response_label')) {
+                                Array.from(mat.getElementsByTagName('mattext')).forEach(mt => {
+                                    promptHtml += decodeNestedHtmlEntities(mt.textContent || '');
+                                });
+                            }
+                        }
+                    }
+
+                    qObj.prompt = promptHtml.trim();
+                    if (!qObj.prompt) {
+                        qObj.errors.push('Teks pertanyaan (<material>/<mattext>) kosong.');
+                    }
+
+                    const tempCheck = document.createElement('div');
+                    tempCheck.innerHTML = qObj.prompt;
+                    tempCheck.querySelectorAll('img').forEach(img => {
+                        const src = (img.getAttribute('src') || '').trim();
+                        if (src && !/^https?:\/\//i.test(src) && !src.startsWith('data:')) {
+                            if (!resolveZipAssetBlobUrl(src, blobUrls)) {
+                                qObj.errors.push(`Aset gambar "${src}" dirujuk dalam soal tetapi file fisiknya tidak ada di dalam arsip ZIP.`);
+                            }
+                        }
+                    });
+
+                    const resprocessing = itemNode.getElementsByTagName('resprocessing')[0];
+                    const correctIdents = new Set();
+                    const correctValues = [];
+                    const matchAnswerMap = {};
+
+                    if (resprocessing) {
+                        const respConditions = Array.from(resprocessing.getElementsByTagName('respcondition'));
+                        respConditions.forEach(cond => {
+                            const titleAttr = (cond.getAttribute('title') || '').toLowerCase();
+                            const setVars = Array.from(cond.getElementsByTagName('setvar'));
+                            const hasPositiveScore = setVars.some(sv => {
+                                const val = parseFloat(sv.textContent.trim());
+                                const action = (sv.getAttribute('action') || 'Set').toLowerCase();
+                                return (!isNaN(val) && val > 0 && action !== 'subtract') || titleAttr === 'correct';
+                            });
+
+                            const conditionVar = cond.getElementsByTagName('conditionvar')[0];
+                            if (!conditionVar) return;
+
+                            const varEquals = Array.from(conditionVar.getElementsByTagName('varequal'));
+                            const notNode = conditionVar.getElementsByTagName('not')[0];
+
+                            if (hasPositiveScore || respConditions.length === 1) {
+                                varEquals.forEach(ve => {
+                                    if (notNode && notNode.contains(ve)) return;
+                                    const val = (ve.textContent || '').trim();
+                                    const respId = (ve.getAttribute('respident') || '').trim();
+                                    if (val) {
+                                        correctIdents.add(val);
+                                        correctValues.push(val);
+                                        if (respId) {
+                                            matchAnswerMap[respId] = val;
+                                        }
+                                    }
+                                });
+                            }
+                        });
+                    }
+
+                    if (mappedCode === 'MC' || mappedCode === 'MA' || mappedCode === 'TF') {
+                        const respLid = presentation.getElementsByTagName('response_lid')[0];
+                        if (!respLid) {
+                            qObj.errors.push(`Tag <response_lid> tidak ditemukan untuk soal bertipe ${mappedCode}.`);
+                        } else {
+                            const labels = Array.from(respLid.getElementsByTagName('response_label'));
+                            labels.forEach(lbl => {
+                                const ident = (lbl.getAttribute('ident') || '').trim();
+                                let optHtml = '';
+                                Array.from(lbl.getElementsByTagName('mattext')).forEach(mt => {
+                                    optHtml += decodeNestedHtmlEntities(mt.textContent || '');
+                                });
+                                optHtml = optHtml.trim();
+
+                                const isCorrect = correctIdents.has(ident) ||
+                                    (mappedCode === 'TF' && correctValues.some(cv => cv.toLowerCase() === optHtml.toLowerCase() || cv.toLowerCase() === ident.toLowerCase()));
+
+                                qObj.options.push({
+                                    ident,
+                                    text: optHtml,
+                                    isCorrect
+                                });
+                            });
+
+                            if (mappedCode === 'TF') {
+                                const trueOpt = qObj.options.find(o => o.isCorrect);
+                                if (trueOpt) {
+                                    const lower = (trueOpt.text || trueOpt.ident).toLowerCase();
+                                    qObj.tfAnswer = (lower.includes('false') || lower.includes('salah')) ? 'false' : 'true';
+                                } else if (correctValues.length > 0) {
+                                    const lower = correctValues[0].toLowerCase();
+                                    qObj.tfAnswer = (lower.includes('false') || lower.includes('salah')) ? 'false' : 'true';
+                                }
+
+                                if (!qObj.tfAnswer) {
+                                    qObj.errors.push('Kunci jawaban Benar/Salah tidak ditemukan pada blok <resprocessing>.');
+                                }
+                            } else {
+                                if (qObj.options.length < 2) {
+                                    qObj.errors.push(`Jumlah opsi jawaban (${qObj.options.length}) kurang dari 2 pilihan.`);
+                                }
+                                const correctCount = qObj.options.filter(o => o.isCorrect).length;
+                                if (correctCount === 0) {
+                                    qObj.errors.push('Tidak ada opsi jawaban yang ditandai sebagai kunci jawaban benar pada <resprocessing>.');
+                                } else if (mappedCode === 'MC' && correctCount > 1) {
+                                    qObj.errors.push(`Soal Pilihan Ganda (MC) memiliki ${correctCount} kunci jawaban benar (seharusnya hanya 1).`);
+                                }
+                            }
+                        }
+                    } else if (mappedCode === 'FIB' || mappedCode === 'SR') {
+                        qObj.fibAnswers = Array.from(new Set(correctValues.filter(Boolean)));
+                        if (qObj.fibAnswers.length === 0) {
+                            qObj.errors.push('Soal Isian Singkat (FIB) tidak memiliki daftar jawaban benar pada <resprocessing>/<varequal>.');
+                        }
+                    } else if (mappedCode === 'MAT') {
+                        const respLids = Array.from(presentation.getElementsByTagName('response_lid'));
+                        if (respLids.length === 0) {
+                            qObj.errors.push('Struktur <response_lid> untuk pasangan soal menjodohkan (MAT) tidak ditemukan.');
+                        } else {
+                            respLids.forEach((rl, pairIdx) => {
+                                const respId = rl.getAttribute('ident') || '';
+                                let leftHtml = '';
+                                const parentFlow = rl.parentElement;
+                                if (parentFlow) {
+                                    const mat = parentFlow.getElementsByTagName('material')[0];
+                                    if (mat && !mat.closest('response_label')) {
+                                        Array.from(mat.getElementsByTagName('mattext')).forEach(mt => {
+                                            leftHtml += decodeNestedHtmlEntities(mt.textContent || '');
+                                        });
+                                    }
+                                }
+                                if (!leftHtml) leftHtml = `Premis #${pairIdx + 1}`;
+
+                                const choiceMap = {};
+                                Array.from(rl.getElementsByTagName('response_label')).forEach(lbl => {
+                                    const cIdent = lbl.getAttribute('ident') || '';
+                                    let cText = '';
+                                    Array.from(lbl.getElementsByTagName('mattext')).forEach(mt => {
+                                        cText += decodeNestedHtmlEntities(mt.textContent || '');
+                                    });
+                                    choiceMap[cIdent] = cText.trim();
+                                });
+
+                                const matchedChoiceIdent = matchAnswerMap[respId] || '';
+                                const rightHtml = choiceMap[matchedChoiceIdent] || matchedChoiceIdent || '(Pasangan tidak terdefinisi)';
+
+                                qObj.matchPairs.push({
+                                    left: leftHtml.trim(),
+                                    right: rightHtml
+                                });
+                            });
+
+                            if (qObj.matchPairs.length === 0) {
+                                qObj.errors.push('Pasangan menjodohkan kosong.');
+                            }
+                        }
+                    }
+
+                    parsedQuestions.push(qObj);
+                });
+            });
+
+            return {
+                meta: {
+                    fileName,
+                    fileSize: arrayBuffer.byteLength,
+                    entries,
+                    manifestIssues,
+                    blobUrls,
+                    repairedFiles
+                },
+                items: parsedQuestions
+            };
+        }
+
+        // ============================================================================
+        // 5. MESIN VALIDASI FORMAT TEKS BLACKBOARD (.TXT TAB-DELIMITED)
+        // ============================================================================
+
+        function validateBlackboardTxt(rawText) {
+            const lines = rawText.split(/\r\n|\r|\n/);
+            const items = [];
+            let questionCounter = 0;
+
+            lines.forEach((rawLine, index) => {
+                const lineNumber = index + 1;
+                if (rawLine.trim() === '') return;
+
+                questionCounter++;
+                const cols = rawLine.split('\t');
+                const qTypeRaw = (cols[0] || '').trim();
+                const qTypeUpper = qTypeRaw.toUpperCase();
+
+                const qObj = {
+                    lineNumber,
+                    number: questionCounter,
+                    rawLine,
+                    type: qTypeUpper,
+                    prompt: cols[1] !== undefined ? cols[1].trim() : '',
+                    options: [],
+                    tfAnswer: null,
+                    fibAnswers: [],
+                    matchPairs: [],
+                    errors: [],
+                    warnings: []
+                };
+
+                if (cols.length === 1) {
+                    const spaceParts = rawLine.trim().split(/\s{2,}|\s+/);
+                    const suspectedCode = (spaceParts[0] || '').toUpperCase();
+                    if (QUESTION_TYPES[suspectedCode]) {
+                        qObj.type = suspectedCode;
+                        qObj.errors.push(`Pemisah kolom menggunakan SPASI, bukan karakter TAB. Moodle akan menolak baris ini.`);
+                    } else {
+                        qObj.errors.push(`Tidak ditemukan pemisah TAB sama sekali pada baris ini.`);
+                    }
+                    items.push(qObj);
+                    return;
+                }
+
+                if (!QUESTION_TYPES[qTypeUpper]) {
+                    qObj.errors.push(`Kode tipe soal "${escapeHTML(qTypeRaw)}" tidak dikenali. Gunakan: MC, MA, TF, ESS, FIB, atau MAT.`);
+                    items.push(qObj);
+                    return;
+                }
+
+                if (qTypeRaw !== qTypeUpper) {
+                    qObj.warnings.push(`Kode tipe "${qTypeRaw}" sebaiknya huruf kapital "${qTypeUpper}".`);
+                }
+
+                if (!qObj.prompt) {
+                    qObj.errors.push(`Kolom ke-2 (Teks Pertanyaan) kosong.`);
+                }
+
+                if (qTypeUpper === 'MC' || qTypeUpper === 'MA') {
+                    const optionCols = cols.slice(2);
+                    if (optionCols.length < 4) {
+                        qObj.errors.push(`Minimal harus ada 2 pilihan jawaban beserta statusnya (4 kolom setelah pertanyaan).`);
+                    }
+                    if (optionCols.length % 2 !== 0) {
+                        qObj.errors.push(`Jumlah kolom opsi tidak berpasangan (ganjil). Setiap teks jawaban harus diikuti "correct" atau "incorrect".`);
+                    }
+
+                    let correctCount = 0;
+                    for (let i = 0; i < optionCols.length; i += 2) {
+                        const ansText = (optionCols[i] || '').trim();
+                        const statusRaw = optionCols[i + 1] !== undefined ? optionCols[i + 1].trim() : '';
+                        const statusLower = statusRaw.toLowerCase();
+
+                        if (!ansText) {
+                            qObj.errors.push(`Teks pilihan jawaban ke-${(i / 2) + 1} kosong.`);
+                        }
+
+                        if (statusLower === 'correct') {
+                            correctCount++;
+                        } else if (statusLower !== 'incorrect') {
+                            qObj.errors.push(`Penanda kunci pada opsi ke-${(i / 2) + 1} bernilai "${statusRaw || '(kosong)'}". Harus "correct" atau "incorrect".`);
+                        } else if (statusRaw !== statusLower) {
+                            qObj.warnings.push(`Penanda "${statusRaw}" sebaiknya huruf kecil semua ("${statusLower}").`);
+                        }
+
+                        qObj.options.push({
+                            text: ansText,
+                            isCorrect: statusLower === 'correct'
+                        });
+                    }
+
+                    if (correctCount === 0 && optionCols.length >= 2) {
+                        qObj.errors.push(`Tidak ada pilihan jawaban yang ditandai "correct".`);
+                    } else if (qTypeUpper === 'MC' && correctCount > 1) {
+                        qObj.errors.push(`Soal MC hanya boleh memiliki 1 jawaban "correct" (ditemukan ${correctCount}). Gunakan kode "MA" jika jawaban benar lebih dari satu.`);
+                    }
+                } else if (qTypeUpper === 'TF') {
+                    const tfRaw = cols[2] !== undefined ? cols[2].trim() : '';
+                    const tfLower = tfRaw.toLowerCase();
+                    if (tfLower !== 'true' && tfLower !== 'false') {
+                        qObj.errors.push(`Kunci jawaban TF harus bernilai "true" atau "false" (ditemukan: "${tfRaw || '(kosong)'}").`);
+                    } else {
+                        qObj.tfAnswer = tfLower;
+                        if (tfRaw !== tfLower) {
+                            qObj.warnings.push(`Kunci "${tfRaw}" sebaiknya huruf kecil semua ("${tfLower}").`);
+                        }
+                    }
+                    if (cols.length > 3 && cols.slice(3).some(c => c.trim() !== '')) {
+                        qObj.warnings.push(`Terdapat kolom ekstra setelah kunci jawaban TF yang akan diabaikan Moodle.`);
+                    }
+                } else if (qTypeUpper === 'ESS') {
+                    if (cols.length > 2 && cols[2].trim() !== '') {
+                        qObj.warnings.push(`Soal Esai (ESS) tidak memerlukan kunci jawaban di kolom ke-3.`);
+                    }
+                } else if (qTypeUpper === 'FIB') {
+                    const answers = cols.slice(2).map(a => a.trim()).filter(a => a !== '');
+                    if (answers.length === 0) {
+                        qObj.errors.push(`Soal Isian Singkat (FIB) wajib memiliki minimal 1 kunci jawaban di kolom ke-3.`);
+                    }
+                    qObj.fibAnswers = answers;
+                } else if (qTypeUpper === 'MAT') {
+                    const pairCols = cols.slice(2);
+                    if (pairCols.length < 4) {
+                        qObj.errors.push(`Soal Menjodohkan (MAT) minimal membutuhkan 2 pasangan (4 kolom setelah pertanyaan).`);
+                    }
+                    if (pairCols.length % 2 !== 0) {
+                        qObj.errors.push(`Jumlah kolom pasangan MAT ganjil. Setiap premis kiri harus berpasangan dengan jawaban kanan.`);
+                    }
+                    for (let i = 0; i < pairCols.length; i += 2) {
+                        const left = (pairCols[i] || '').trim();
+                        const right = pairCols[i + 1] !== undefined ? pairCols[i + 1].trim() : '';
+                        if (!left || !right) {
+                            qObj.errors.push(`Pasangan menjodohkan ke-${(i / 2) + 1} tidak lengkap.`);
+                        }
+                        qObj.matchPairs.push({ left, right });
+                    }
+                }
+
+                items.push(qObj);
+            });
+
+            return items;
+        }
+
+        // ============================================================================
+        // 6. KONVERSI KE FORMAT BLACKBOARD TAB-DELIMITED (.TXT)
+        // ============================================================================
+
+        function stripHtmlToSingleLineBbText(htmlStr) {
+            if (!htmlStr) return '';
+            return htmlStr
+                .replace(/\r\n|\r|\n/g, ' ')
+                .replace(/\t/g, ' ')
+                .replace(/<\/p>\s*<p[^>]*>/gi, '<br>')
+                .replace(/^<p[^>]*>|<\/p>$/gi, '')
+                .trim();
+        }
+
+        function convertQuestionsToBlackboardTxt(items) {
+            const lines = [];
+
+            items.forEach(q => {
+                const prompt = stripHtmlToSingleLineBbText(q.prompt);
+                if (q.type === 'MC' || q.type === 'MA') {
+                    const parts = [q.type, prompt];
+                    q.options.forEach(opt => {
+                        parts.push(stripHtmlToSingleLineBbText(opt.text));
+                        parts.push(opt.isCorrect ? 'correct' : 'incorrect');
+                    });
+                    lines.push(parts.join('\t'));
+                } else if (q.type === 'TF') {
+                    lines.push(['TF', prompt, q.tfAnswer || 'true'].join('\t'));
+                } else if (q.type === 'ESS') {
+                    lines.push(['ESS', prompt].join('\t'));
+                } else if (q.type === 'FIB' || q.type === 'SR') {
+                    const ans = q.fibAnswers.length > 0 ? q.fibAnswers.map(a => stripHtmlToSingleLineBbText(a)) : ['jawaban'];
+                    lines.push(['FIB', prompt, ...ans].join('\t'));
+                } else if (q.type === 'MAT') {
+                    const parts = ['MAT', prompt];
+                    q.matchPairs.forEach(p => {
+                        parts.push(stripHtmlToSingleLineBbText(p.left));
+                        parts.push(stripHtmlToSingleLineBbText(p.right));
+                    });
+                    lines.push(parts.join('\t'));
+                }
+            });
+
+            return lines.join('\n');
+        }
+
+        // ============================================================================
+        // 7. RENDERING UI (ARCHIVE INSPECTOR, LAPORAN VALIDASI, PRATINJAU MOODLE)
+        // ============================================================================
+
+        function getActiveItems() {
+            return appState.inputMode === 'zip' ? appState.zipItems : appState.txtItems;
+        }
+
+        function renderZipArchiveInspector() {
+            const meta = appState.zipMeta;
+            if (!meta) {
+                els.zipArchiveSection.classList.add('hidden');
+                els.btnRepairZip.classList.add('hidden');
+                return;
+            }
+
+            els.zipArchiveSection.classList.remove('hidden');
+            els.zipArchiveName.textContent = meta.fileName;
+            els.zipArchiveSize.textContent = formatBytes(meta.fileSize);
+
+            const hasRepairable = meta.repairedFiles && Object.keys(meta.repairedFiles).length > 0;
+            if (hasRepairable) {
+                els.btnRepairZip.classList.remove('hidden');
+            } else {
+                els.btnRepairZip.classList.add('hidden');
+            }
+
+            const datCount = meta.entries.filter(e => e.normalizedName.toLowerCase().endsWith('.dat')).length;
+            const imgCount = meta.entries.filter(e => /\.(png|jpe?g|gif|svg|webp|bmp)$/i.test(e.normalizedName)).length;
+            const hasManifest = meta.entries.some(e => e.normalizedName.toLowerCase() === 'imsmanifest.xml');
+
+            els.zipManifestSummary.innerHTML = `
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    <span class="badge ${hasManifest ? 'badge-green' : 'badge-red'}">${hasManifest ? '✓ imsmanifest.xml' : '✕ Tanpa imsmanifest.xml'}</span>
+                    <span class="badge ${datCount > 0 ? 'badge-blue' : 'badge-red'}">${datCount} File .DAT</span>
+                    <span class="badge badge-slate">${imgCount} Aset Gambar</span>
+                    <span class="badge badge-slate">${meta.entries.length} Total Entri</span>
+                </div>
+            `;
+
+            if (meta.entries.length === 0) {
+                els.zipFileTree.innerHTML = `<div style="padding:0.85rem;color:var(--text-muted);font-size:0.78rem;">Tidak ada entri file yang terbaca dari arsip ini.</div>`;
+                return;
+            }
+
+            els.zipFileTree.innerHTML = meta.entries.map((entry, idx) => {
+                let badgeClass = 'badge-slate';
+                let statusText = entry.statusNote || 'OK';
+                if (entry.status === 'valid') badgeClass = 'badge-green';
+                else if (entry.status === 'warning') badgeClass = 'badge-amber';
+                else if (entry.status === 'error') badgeClass = 'badge-red';
+
+                const canInspectXml = Boolean(entry.rawTextPreview);
+                return `
+                    <div class="file-tree-item">
+                        <div class="file-tree-left">
+                            <span class="font-mono file-name" title="${escapeHTML(entry.normalizedName)}">${escapeHTML(entry.normalizedName)}</span>
+                        </div>
+                        <div class="file-meta">
+                            <span class="font-mono" style="font-size:0.7rem;color:var(--text-muted);">${formatBytes(entry.uncompressedSize)}</span>
+                            <span class="badge ${badgeClass}">${escapeHTML(statusText)}</span>
+                            ${canInspectXml ? `<button type="button" class="btn btn-secondary btn-sm btn-inspect-xml" data-entry-idx="${idx}">Lihat XML</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            els.zipFileTree.querySelectorAll('.btn-inspect-xml').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.getAttribute('data-entry-idx'), 10);
+                    const targetEntry = meta.entries[idx];
+                    if (targetEntry && targetEntry.rawTextPreview) {
+                        els.xmlModalTitle.textContent = targetEntry.normalizedName;
+                        els.xmlModalContent.textContent = targetEntry.rawTextPreview;
+                        els.xmlModal.classList.remove('hidden');
+                    }
+                });
+            });
+        }
+
+        function updateStatsAndBadges() {
+            const items = getActiveItems();
+            const manifestIssues = (appState.inputMode === 'zip' && appState.zipMeta) ? appState.zipMeta.manifestIssues : [];
+
+            const total = items.length;
+            const valid = items.filter(i => i.errors.length === 0).length;
+            const itemErrors = items.reduce((acc, i) => acc + i.errors.length, 0);
+            const itemWarnings = items.reduce((acc, i) => acc + i.warnings.length, 0);
+
+            const pkgErrors = manifestIssues.filter(m => m.level === 'error').length;
+            const pkgWarnings = manifestIssues.filter(m => m.level === 'warning').length;
+
+            const totalErrors = itemErrors + pkgErrors;
+            const totalWarnings = itemWarnings + pkgWarnings;
+
+            els.statTotal.textContent = total;
+            els.statValid.textContent = valid;
+            els.statErrors.textContent = totalErrors;
+            els.statWarnings.textContent = totalWarnings;
+
+            els.badgeErrorCount.textContent = totalErrors;
+            els.badgePreviewCount.textContent = total;
+        }
+
+        function renderValidationReport() {
+            const items = getActiveItems();
+            const manifestIssues = (appState.inputMode === 'zip' && appState.zipMeta) ? appState.zipMeta.manifestIssues : [];
+
+            if (appState.inputMode === 'zip' && !appState.zipMeta) {
+                els.viewValidation.innerHTML = `
+                    <div class="empty-state">
+                        <svg width="42" height="42" fill="none" stroke="#94a3b8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path>
+                        </svg>
+                        <h4>Belum Ada Paket Blackboard (.zip) yang Dimuat</h4>
+                        <p>Unggah file ekspor Blackboard (.zip) atau klik tombol <strong>"Muat Contoh .ZIP Simulasi"</strong> di panel kiri untuk memulai pemeriksaan.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (appState.inputMode === 'txt' && items.length === 0) {
+                els.viewValidation.innerHTML = `
+                    <div class="empty-state">
+                        <svg width="42" height="42" fill="none" stroke="#94a3b8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1.724 1.724 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <h4>Editor Teks Masih Kosong</h4>
+                        <p>Ketik, tempel (paste) soal format Tab-Delimited, atau klik tombol <strong>"Contoh .TXT"</strong> di panel kiri untuk melihat hasil validasi.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const htmlParts = [];
+            const totalItemErrors = items.reduce((sum, q) => sum + q.errors.length, 0);
+            const totalPkgErrors = manifestIssues.filter(m => m.level === 'error').length;
+
+            if (totalItemErrors === 0 && totalPkgErrors === 0 && items.length > 0) {
+                htmlParts.push(`
+                    <div class="banner success">
+                        <div style="font-size:1.15rem;line-height:1;">✓</div>
+                        <div>
+                            <h4 class="banner-title">Struktur Soal Valid & Siap Diimpor ke Moodle</h4>
+                            <p class="banner-desc">Seluruh ${items.length} butir soal telah diperiksa dan tidak ditemukan error kritis.</p>
+                        </div>
+                    </div>
+                `);
+            } else if (totalItemErrors > 0 || totalPkgErrors > 0) {
+                htmlParts.push(`
+                    <div class="banner error">
+                        <div style="font-size:1.15rem;line-height:1;">✕</div>
+                        <div>
+                            <h4 class="banner-title">Ditemukan ${totalItemErrors + totalPkgErrors} Error yang Harus Diperbaiki</h4>
+                            <p class="banner-desc">Perbaiki poin error di bawah ini agar proses impor ke Question Bank Moodle tidak gagal.</p>
+                        </div>
+                    </div>
+                `);
+            }
+
+            // Diagnostik tingkat paket (Manifest / File .dat)
+            manifestIssues.forEach(issue => {
+                const isErr = issue.level === 'error';
+                htmlParts.push(`
+                    <div class="diag-card ${isErr ? 'has-error' : 'has-warn'}">
+                        <div class="diag-card-header">
+                            <div style="display:flex;align-items:center;gap:6px;">
+                                <span class="badge ${isErr ? 'badge-red' : 'badge-amber'}">${isErr ? 'Error Paket' : 'Peringatan Paket'}</span>
+                                <strong style="font-size:0.78rem;color:var(--text-secondary);">Arsip ZIP / Manifest</strong>
+                            </div>
+                        </div>
+                        <div class="diag-card-body">
+                            <div style="color:${isErr ? 'var(--error-text)' : 'var(--warn-text)'};font-weight:600;">
+                                ${isErr ? '✕' : '⚠'} ${escapeHTML(issue.message)}
+                            </div>
+                            ${issue.suggestion ? `<div class="suggestion-box"><strong>Saran Perbaikan:</strong> ${escapeHTML(issue.suggestion)}</div>` : ''}
+                        </div>
+                    </div>
+                `);
+            });
+
+            // Diagnostik per butir soal
+            items.forEach(q => {
+                const hasErr = q.errors.length > 0;
+                const hasWarn = q.warnings.length > 0;
+                const typeMeta = QUESTION_TYPES[q.type] || { label: q.type || 'Unknown', badgeClass: 'badge-slate' };
+                const locLabel = q.lineNumber ? `Baris ${q.lineNumber}` : escapeHTML(q.sourceFile || '');
+
+                htmlParts.push(`
+                    <div class="diag-card ${hasErr ? 'has-error' : (hasWarn ? 'has-warn' : '')}">
+                        <div class="diag-card-header">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <strong style="font-size:0.8rem;">Soal #${q.number}</strong>
+                                <span class="badge ${typeMeta.badgeClass}">${escapeHTML(typeMeta.label)}</span>
+                                ${locLabel ? `<span class="font-mono" style="font-size:0.7rem;color:var(--text-muted);">(${locLabel})</span>` : ''}
+                            </div>
+                            <span class="badge ${hasErr ? 'badge-red' : (hasWarn ? 'badge-amber' : 'badge-green')}">
+                                ${hasErr ? `${q.errors.length} Error` : (hasWarn ? `${q.warnings.length} Peringatan` : '✓ Valid')}
+                            </span>
+                        </div>
+                        <div class="diag-card-body">
+                            <div style="color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                                ${escapeHTML((q.prompt || '(Pertanyaan kosong)').replace(/<[^>]*>/g, ' ').trim())}
+                            </div>
+                            ${q.errors.map(err => `<div style="color:var(--error-text);font-weight:600;">✕ ${escapeHTML(err)}</div>`).join('')}
+                            ${q.warnings.map(w => `<div style="color:var(--warn-text);">⚠ ${escapeHTML(w)}</div>`).join('')}
+                        </div>
+                    </div>
+                `);
+            });
+
+            els.viewValidation.innerHTML = htmlParts.join('');
+        }
+
+        function renderMoodlePreview() {
+            const items = getActiveItems();
+            const zipBlobMap = (appState.inputMode === 'zip' && appState.zipMeta) ? appState.zipMeta.blobUrls : null;
+            const query = appState.previewSearchQuery.trim().toLowerCase();
+
+            const filtered = items.filter(q => {
+                if (appState.previewFilter === 'valid' && q.errors.length > 0) return false;
+                if (appState.previewFilter === 'error' && q.errors.length === 0) return false;
+                if (query) {
+                    const plainPrompt = (q.prompt || '').replace(/<[^>]*>/g, ' ').toLowerCase();
+                    const plainOpts = (q.options || []).map(o => (o.text || '').replace(/<[^>]*>/g, ' ').toLowerCase()).join(' ');
+                    if (!plainPrompt.includes(query) && !plainOpts.includes(query)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                els.viewPreview.innerHTML = `
+                    <div class="empty-state">
+                        <h4>Tidak Ada Soal yang Ditampilkan</h4>
+                        <p>Belum ada soal yang dimuat atau tidak ada soal yang cocok dengan filter pencarian saat ini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            els.viewPreview.innerHTML = filtered.map(q => {
+                const hasErr = q.errors.length > 0;
+                const typeMeta = QUESTION_TYPES[q.type] || { label: q.type || 'Unknown', badgeClass: 'badge-slate' };
+                const promptSafe = sanitizeQuestionHTML(q.prompt || '<em>(Pertanyaan kosong)</em>', zipBlobMap);
+
+                let answerBlock = '';
+                if (q.type === 'MC' || q.type === 'MA') {
+                    const inputType = q.type === 'MC' ? 'radio' : 'checkbox';
+                    answerBlock = `
+                        <div class="option-list">
+                            ${q.options.map((opt, idx) => {
+                                const letter = String.fromCharCode(97 + idx);
+                                const optSafe = sanitizeQuestionHTML(opt.text || '<em>(Opsi kosong)</em>', zipBlobMap);
+                                return `
+                                    <div class="option-row ${opt.isCorrect ? 'correct' : ''}">
+                                        <input type="${inputType}" disabled ${opt.isCorrect ? 'checked' : ''} style="margin-top:3px;">
+                                        <span style="font-weight:700;min-width:18px;">${letter}.</span>
+                                        <div class="question-html-content" style="flex:1;">${optSafe}</div>
+                                        ${opt.isCorrect ? '<span class="badge badge-green">✓ Kunci</span>' : ''}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `;
+                } else if (q.type === 'TF') {
+                    answerBlock = `
+                        <div class="option-list">
+                            <div class="option-row ${q.tfAnswer === 'true' ? 'correct' : ''}">
+                                <input type="radio" disabled ${q.tfAnswer === 'true' ? 'checked' : ''}>
+                                <span>True (Benar)</span>
+                                ${q.tfAnswer === 'true' ? '<span class="badge badge-green">✓ Kunci</span>' : ''}
+                            </div>
+                            <div class="option-row ${q.tfAnswer === 'false' ? 'correct' : ''}">
+                                <input type="radio" disabled ${q.tfAnswer === 'false' ? 'checked' : ''}>
+                                <span>False (Salah)</span>
+                                ${q.tfAnswer === 'false' ? '<span class="badge badge-green">✓ Kunci</span>' : ''}
+                            </div>
+                        </div>
+                    `;
+                } else if (q.type === 'ESS') {
+                    answerBlock = `
+                        <div style="margin-top:0.75rem;padding:0.65rem;border:1px dashed var(--border-strong);border-radius:6px;background:var(--bg-subtle);font-size:0.78rem;color:var(--text-muted);">
+                            [Area Jawaban Esai / Uraian Mahasiswa — Dinilai Manual oleh Dosen/Guru]
+                        </div>
+                    `;
+                } else if (q.type === 'FIB' || q.type === 'SR') {
+                    answerBlock = `
+                        <div style="margin-top:0.75rem;padding:0.6rem 0.75rem;background:var(--success-bg);border:1px solid var(--success-border);border-radius:6px;font-size:0.8rem;">
+                            <strong style="color:var(--success-text);">Kunci Jawaban Diterima:</strong>
+                            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;">
+                                ${q.fibAnswers.map(a => `<span class="badge badge-green">${escapeHTML(a)}</span>`).join('') || '<span style="color:var(--error-text);">Belum ada kunci</span>'}
+                            </div>
+                        </div>
+                    `;
+                } else if (q.type === 'MAT') {
+                    answerBlock = `
+                        <div class="match-grid">
+                            ${q.matchPairs.map(pair => `
+                                <div class="match-row">
+                                    <div class="question-html-content">${sanitizeQuestionHTML(pair.left, zipBlobMap)}</div>
+                                    <div style="color:var(--success-text);font-weight:600;">→ ${sanitizeQuestionHTML(pair.right, zipBlobMap)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+
+                return `
+                    <article class="moodle-card ${hasErr ? 'error-border' : ''}">
+                        <div class="moodle-card-header">
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <strong style="font-size:0.82rem;">Pertanyaan ${q.number}</strong>
+                                <span class="badge ${typeMeta.badgeClass}">${escapeHTML(typeMeta.label)}</span>
+                            </div>
+                            <span class="badge ${hasErr ? 'badge-red' : 'badge-green'}">${hasErr ? 'Perlu Perbaikan' : 'Siap Impor'}</span>
+                        </div>
+                        <div class="moodle-card-body">
+                            <div class="question-prompt question-html-content">${promptSafe}</div>
+                            ${answerBlock}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function renderTabVisualizer() {
+            if (!appState.showTabVisual) {
+                els.tabVisualContainer.classList.add('hidden');
+                return;
+            }
+            els.tabVisualContainer.classList.remove('hidden');
+            const raw = els.bbEditor.value || '';
+            if (!raw.trim()) {
+                els.tabVisualOutput.innerHTML = '<span style="color:var(--text-muted);">Belum ada teks untuk diperiksa...</span>';
+                return;
+            }
+
+            const lines = raw.split(/\r\n|\r|\n/);
+            els.tabVisualOutput.innerHTML = lines.map((line, i) => {
+                let escaped = escapeHTML(line);
+                escaped = escaped.replace(/\t/g, '<span class="tab-glyph">→</span>');
+                escaped = escaped.replace(/( {2,})/g, '<span class="space-warn-glyph">$1</span>');
+                return `<div><span style="color:#94a3b8;user-select:none;display:inline-block;width:28px;">${i + 1}</span>${escaped}</div>`;
+            }).join('');
+        }
+
+        function refreshAllViews() {
+            updateStatsAndBadges();
+            renderValidationReport();
+            renderMoodlePreview();
+            if (appState.inputMode === 'txt') {
+                renderTabVisualizer();
+            }
+        }
+
+        function processTxtEditorInput() {
+            appState.txtRaw = els.bbEditor.value;
+            appState.txtItems = validateBlackboardTxt(appState.txtRaw);
+            refreshAllViews();
+        }
+
+        function updateCursorInfo() {
+            const pos = els.bbEditor.selectionStart || 0;
+            const before = els.bbEditor.value.slice(0, pos);
+            const lines = before.split('\n');
+            const row = lines.length;
+            const col = lines[lines.length - 1].length + 1;
+            els.cursorInfo.textContent = `Baris ${row}, Kolom ${col}`;
+        }
+
+        function triggerFileDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        // ============================================================================
+        // 8. EVENT LISTENERS & INISIALISASI
+        // ============================================================================
+
+        async function handleZipFileUpload(file) {
+            if (!file) return;
+            try {
+                showToast(`Membaca paket "${file.name}"...`, 'info');
+                const arrayBuffer = await file.arrayBuffer();
+                const result = await validateBlackboardZip(file.name, arrayBuffer);
+                appState.zipMeta = result.meta;
+                appState.zipItems = result.items;
+                renderZipArchiveInspector();
+                refreshAllViews();
+                if (result.items.length > 0) {
+                    showToast(`Berhasil memuat ${result.items.length} soal dari ${file.name}`, 'success');
+                } else {
+                    showToast(`Arsip "${file.name}" terbuka, periksa Laporan Validasi di kanan.`, 'warning');
+                }
+            } catch (err) {
+                console.error('ZIP Upload Error:', err);
+                appState.zipMeta = {
+                    fileName: file.name,
+                    fileSize: file.size,
+                    entries: [],
+                    manifestIssues: [{
+                        level: 'error',
+                        message: `Gagal membaca arsip ZIP "${file.name}": ${err.message}`,
+                        suggestion: 'Pastikan file berformat .zip standar dan tidak rusak/terenkripsi.'
+                    }],
+                    blobUrls: {},
+                    repairedFiles: {}
+                };
+                appState.zipItems = [];
+                renderZipArchiveInspector();
+                refreshAllViews();
+                showToast(`Gagal memproses ZIP: ${err.message}`, 'error');
+            }
+        }
+
+        // Event listener tombol & dropzone ZIP
+        if (els.btnSelectZip && els.zipFileInput) {
+            els.btnSelectZip.addEventListener('click', (e) => {
+                e.stopPropagation();
+                els.zipFileInput.value = '';
+                els.zipFileInput.click();
+            });
+        }
+
+        if (els.zipDropzone && els.zipFileInput) {
+            els.zipDropzone.addEventListener('click', (e) => {
+                if (e.target.closest('button') || e.target === els.zipFileInput) return;
+                els.zipFileInput.value = '';
+                els.zipFileInput.click();
+            });
+
+            ['dragenter', 'dragover'].forEach(evtName => {
+                els.zipDropzone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    els.zipDropzone.classList.add('drag-over');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(evtName => {
+                els.zipDropzone.addEventListener(evtName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    els.zipDropzone.classList.remove('drag-over');
+                });
+            });
+
+            els.zipDropzone.addEventListener('drop', (e) => {
+                const files = e.dataTransfer && e.dataTransfer.files;
+                if (files && files.length > 0) {
+                    handleZipFileUpload(files[0]);
+                }
+            });
+
+            els.zipFileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (file) {
+                    handleZipFileUpload(file);
+                }
+                e.target.value = '';
+            });
+        }
+
+        window.addEventListener('dragover', (e) => e.preventDefault());
+        window.addEventListener('drop', (e) => e.preventDefault());
+
+        // Simulasi contoh .ZIP
+        if (els.btnLoadSampleZip) {
+            els.btnLoadSampleZip.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const sampleManifest = `<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="man00001">
+  <resources>
+    <resource identifier="res00001" type="assessment/x-bb-qti-pool" href="res00001.dat"/>
+  </resources>
+</manifest>`;
+                const sampleDat = `<?xml version="1.0" encoding="UTF-8"?>
+<questestinterop>
+  <assessment title="Contoh Pool Blackboard">
+    <section>
+      <item ident="q1" title="Soal Pilihan Ganda">
+        <itemmetadata>
+          <qtimetadata>
+            <qtimetadatafield>
+              <fieldlabel>bbmd_questiontype</fieldlabel>
+              <fieldentry>Multiple Choice</fieldentry>
+            </qtimetadatafield>
+          </qtimetadata>
+        </itemmetadata>
+        <presentation>
+          <flow>
+            <material><mattext texttype="text/html">&lt;p&gt;Manakah protokol standar untuk mengamankan lalu lintas web (HTTPS)?&lt;/p&gt;</mattext></material>
+            <response_lid ident="response" rcardinality="Single">
+              <render_choice>
+                <response_label ident="opt_a"><material><mattext>TLS / SSL</mattext></material></response_label>
+                <response_label ident="opt_b"><material><mattext>FTP</mattext></material></response_label>
+                <response_label ident="opt_c"><material><mattext>Telnet</mattext></material></response_label>
+              </render_choice>
+            </response_lid>
+          </flow>
+        </presentation>
+        <resprocessing>
+          <respcondition title="correct">
+            <conditionvar><varequal respident="response">opt_a</varequal></conditionvar>
+            <setvar action="Set">100</setvar>
+          </respcondition>
+        </resprocessing>
+      </item>
+      <item ident="q2" title="Soal Benar Salah">
+        <itemmetadata>
+          <qtimetadata>
+            <qtimetadatafield>
+              <fieldlabel>bbmd_questiontype</fieldlabel>
+              <fieldentry>True/False</fieldentry>
+            </qtimetadatafield>
+          </qtimetadata>
+        </itemmetadata>
+        <presentation>
+          <flow>
+            <material><mattext>Moodle mendukung impor bank soal dalam format Blackboard.</mattext></material>
+            <response_lid ident="response" rcardinality="Single">
+              <render_choice>
+                <response_label ident="true"><material><mattext>true</mattext></material></response_label>
+                <response_label ident="false"><material><mattext>false</mattext></material></response_label>
+              </render_choice>
+            </response_lid>
+          </flow>
+        </presentation>
+        <resprocessing>
+          <respcondition title="correct">
+            <conditionvar><varequal respident="response">true</varequal></conditionvar>
+            <setvar action="Set">100</setvar>
+          </respcondition>
+        </resprocessing>
+      </item>
+    </section>
+  </assessment>
+</questestinterop>`;
+                const zipBuf = buildSimulatedZip({
+                    'imsmanifest.xml': sampleManifest,
+                    'res00001.dat': sampleDat
+                });
+                const result = await validateBlackboardZip('contoh_blackboard_pool.zip', zipBuf);
+                appState.zipMeta = result.meta;
+                appState.zipItems = result.items;
+                renderZipArchiveInspector();
+                refreshAllViews();
+                showToast('Contoh paket .ZIP simulasi berhasil dimuat!', 'success');
+            });
+        }
+
+        if (els.btnResetZip) {
+            els.btnResetZip.addEventListener('click', () => {
+                if (appState.zipMeta && appState.zipMeta.blobUrls) {
+                    Object.values(appState.zipMeta.blobUrls).forEach(u => URL.revokeObjectURL(u));
+                }
+                appState.zipMeta = null;
+                appState.zipItems = [];
+                renderZipArchiveInspector();
+                refreshAllViews();
+                showToast('Data arsip ZIP direset.', 'info');
+            });
+        }
+
+        if (els.btnSendZipToTxtEditor) {
+            els.btnSendZipToTxtEditor.addEventListener('click', () => {
+                if (appState.zipItems.length === 0) {
+                    showToast('Tidak ada soal yang dapat dikonversi ke editor teks.', 'warning');
+                    return;
+                }
+                const converted = convertQuestionsToBlackboardTxt(appState.zipItems);
+                els.bbEditor.value = converted;
+                els.modeBtnTxt.click();
+                processTxtEditorInput();
+                showToast('Soal dari .ZIP berhasil dikonversi ke Editor .TXT!', 'success');
+            });
+        }
+
+        // Switch Mode ZIP vs TXT
+        if (els.modeBtnZip) {
+            els.modeBtnZip.addEventListener('click', () => {
+                appState.inputMode = 'zip';
+                els.modeBtnZip.classList.add('active');
+                els.modeBtnTxt.classList.remove('active');
+                els.modePaneZip.classList.remove('hidden');
+                els.modePaneTxt.classList.add('hidden');
+                refreshAllViews();
+            });
+        }
+
+        if (els.modeBtnTxt) {
+            els.modeBtnTxt.addEventListener('click', () => {
+                appState.inputMode = 'txt';
+                els.modeBtnTxt.classList.add('active');
+                els.modeBtnZip.classList.remove('active');
+                els.modePaneTxt.classList.remove('hidden');
+                els.modePaneZip.classList.add('hidden');
+                refreshAllViews();
+            });
+        }
+
+        // TXT Editor Controls
+        if (els.btnSelectTxt && els.txtFileInput) {
+            els.btnSelectTxt.addEventListener('click', () => {
+                els.txtFileInput.value = '';
+                els.txtFileInput.click();
+            });
+            els.txtFileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    els.bbEditor.value = ev.target.result || '';
+                    processTxtEditorInput();
+                    showToast(`File "${file.name}" berhasil dimuat.`, 'success');
+                };
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        if (els.btnLoadSampleTxt) {
+            els.btnLoadSampleTxt.addEventListener('click', () => {
+                els.bbEditor.value = [
+                    'MC\tApa ibu kota negara Indonesia?\tJakarta\tcorrect\tBandung\tincorrect\tSurabaya\tincorrect',
+                    'MA\tManakah yang termasuk bahasa pemrograman web?\tJavaScript\tcorrect\tPHP\tcorrect\tPhotoshop\tincorrect',
+                    'TF\tHTML adalah singkatan dari HyperText Markup Language.\ttrue',
+                    'FIB\tProtokol standar untuk mengirim email adalah ___\tSMTP\tsmtp',
+                    'ESS\tJelaskan perbedaan antara HTTP dan HTTPS secara singkat!'
+                ].join('\n');
+                processTxtEditorInput();
+                showToast('Contoh soal format .TXT dimuat.', 'success');
+            });
+        }
+
+        if (els.bbEditor) {
+            els.bbEditor.addEventListener('keydown', (e) => {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = els.bbEditor.selectionStart;
+                    const end = els.bbEditor.selectionEnd;
+                    els.bbEditor.value = els.bbEditor.value.substring(0, start) + '\t' + els.bbEditor.value.substring(end);
+                    els.bbEditor.selectionStart = els.bbEditor.selectionEnd = start + 1;
+                    updateCursorInfo();
+                    processTxtEditorInput();
+                }
+            });
+            els.bbEditor.addEventListener('input', () => {
+                updateCursorInfo();
+                processTxtEditorInput();
+            });
+            els.bbEditor.addEventListener('click', updateCursorInfo);
+            els.bbEditor.addEventListener('keyup', updateCursorInfo);
+        }
+
+        if (els.btnInsertTab) {
+            els.btnInsertTab.addEventListener('click', () => {
+                const start = els.bbEditor.selectionStart || 0;
+                const end = els.bbEditor.selectionEnd || 0;
+                els.bbEditor.value = els.bbEditor.value.substring(0, start) + '\t' + els.bbEditor.value.substring(end);
+                els.bbEditor.focus();
+                els.bbEditor.selectionStart = els.bbEditor.selectionEnd = start + 1;
+                processTxtEditorInput();
+            });
+        }
+
+        if (els.btnAutoFix) {
+            els.btnAutoFix.addEventListener('click', () => {
+                if (!els.bbEditor.value.trim()) return;
+                els.bbEditor.value = els.bbEditor.value
+                    .split(/\r\n|\r|\n/)
+                    .map(line => line.replace(/ {2,}/g, '\t'))
+                    .join('\n');
+                processTxtEditorInput();
+                showToast('Spasi ganda berhasil dikonversi menjadi TAB.', 'success');
+            });
+        }
+
+        if (els.toggleTabVisual) {
+            els.toggleTabVisual.addEventListener('change', (e) => {
+                appState.showTabVisual = e.target.checked;
+                renderTabVisualizer();
+            });
+        }
+
+        if (els.btnClearTxt) {
+            els.btnClearTxt.addEventListener('click', () => {
+                els.bbEditor.value = '';
+                processTxtEditorInput();
+            });
+        }
+
+        if (els.btnValidateTxtNow) {
+            els.btnValidateTxtNow.addEventListener('click', () => {
+                processTxtEditorInput();
+                showToast('Validasi teks selesai diperbarui.', 'info');
+            });
+        }
+
+        // Right Panel Tabs & Filters
+        if (els.tabBtnValidation && els.tabBtnPreview) {
+            els.tabBtnValidation.addEventListener('click', () => {
+                appState.activeRightTab = 'validation';
+                els.tabBtnValidation.classList.add('active');
+                els.tabBtnPreview.classList.remove('active');
+                els.viewValidation.classList.remove('hidden');
+                els.viewPreview.classList.add('hidden');
+                els.previewFilterGroup.classList.add('hidden');
+            });
+
+            els.tabBtnPreview.addEventListener('click', () => {
+                appState.activeRightTab = 'preview';
+                els.tabBtnPreview.classList.add('active');
+                els.tabBtnValidation.classList.remove('active');
+                els.viewPreview.classList.remove('hidden');
+                els.viewValidation.classList.add('hidden');
+                els.previewFilterGroup.classList.remove('hidden');
+                els.previewFilterGroup.style.display = 'flex';
+                renderMoodlePreview();
+            });
+        }
+
+        if (els.previewFilter) {
+            els.previewFilter.addEventListener('change', (e) => {
+                appState.previewFilter = e.target.value;
+                renderMoodlePreview();
+            });
+        }
+
+        if (els.previewSearch) {
+            els.previewSearch.addEventListener('input', (e) => {
+                appState.previewSearchQuery = e.target.value;
+                renderMoodlePreview();
+            });
+        }
+
+        // Global Export Buttons
+        if (els.btnRepairZip) {
+            els.btnRepairZip.addEventListener('click', () => {
+                if (!appState.zipMeta || !appState.zipMeta.repairedFiles) return;
+                const repairedBuf = buildSimulatedZip(appState.zipMeta.repairedFiles);
+                const blob = new Blob([repairedBuf], { type: 'application/zip' });
+                const baseName = appState.zipMeta.fileName.replace(/\.zip$/i, '');
+                triggerFileDownload(blob, `${baseName}_repaired.zip`);
+                showToast('Paket .ZIP yang telah disanitasi berhasil diunduh!', 'success');
+            });
+        }
+
+        if (els.btnExportReport) {
+            els.btnExportReport.addEventListener('click', () => {
+                const items = getActiveItems();
+                const reportLines = [
+                    'LAPORAN VALIDASI SOAL BLACKBOARD',
+                    `Waktu: ${new Date().toLocaleString('id-ID')}`,
+                    `Mode: ${appState.inputMode.toUpperCase()}`,
+                    `Total Soal: ${items.length}`,
+                    `Valid: ${items.filter(i => i.errors.length === 0).length}`,
+                    `Error: ${items.reduce((a, i) => a + i.errors.length, 0)}`,
+                    '------------------------------------------------------------'
+                ];
+                items.forEach(q => {
+                    reportLines.push(`Soal #${q.number} [${q.type}]: ${q.errors.length === 0 ? 'VALID' : 'ERROR'}`);
+                    q.errors.forEach(err => reportLines.push(`  - [ERROR] ${err}`));
+                    q.warnings.forEach(w => reportLines.push(`  - [WARN] ${w}`));
+                });
+                const blob = new Blob(['\uFEFF' + reportLines.join('\n')], { type: 'text/plain;charset=utf-8' });
+                triggerFileDownload(blob, 'laporan_validasi_blackboard.txt');
+                showToast('Laporan validasi diunduh.', 'success');
+            });
+        }
+
+        if (els.btnExportTxt) {
+            els.btnExportTxt.addEventListener('click', () => {
+                const items = getActiveItems();
+                if (items.length === 0) {
+                    showToast('Belum ada soal yang bisa diekspor ke .TXT.', 'warning');
+                    return;
+                }
+                const txtContent = appState.inputMode === 'txt'
+                    ? els.bbEditor.value
+                    : convertQuestionsToBlackboardTxt(items);
+                const blob = new Blob(['\uFEFF' + txtContent], { type: 'text/plain;charset=utf-8' });
+                triggerFileDownload(blob, 'blackboard_moodle_utf8.txt');
+                showToast('File .TXT (UTF-8) siap impor Moodle berhasil diunduh!', 'success');
+            });
+        }
+
+        // Modal XML Inspector Controls
+        if (els.btnCloseXmlModal) {
+            els.btnCloseXmlModal.addEventListener('click', () => {
+                els.xmlModal.classList.add('hidden');
+            });
+        }
+
+        if (els.btnCopyXmlModal) {
+            els.btnCopyXmlModal.addEventListener('click', () => {
+                const text = els.xmlModalContent.textContent || '';
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('Isi XML berhasil disalin ke clipboard!', 'success');
+            });
+        }
+
+        // Inisialisasi tampilan awal
+        refreshAllViews();
+    </script>
+</body>
+</html>
