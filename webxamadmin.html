@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebExam Admin Portal - SMKN 1 Sampit</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Pengaturan dasar untuk memastikan tinggi layar penuh tanpa scrollbar ganda */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        /* Transisi halus untuk iframe saat zoom atau hide toolbar */
+        #exam-iframe {
+            transform-origin: top left;
+            transition: transform 0.2s ease, width 0.2s ease, height 0.2s ease;
+        }
+        /* Animasi pulse halus untuk indikator status */
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.15); }
+        }
+        .status-dot {
+            animation: pulse-dot 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col h-screen select-none transition-colors duration-200">
+
+    <!-- ==================== HEADER / TOOLBAR ADMIN ==================== -->
+    <header id="admin-toolbar" class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 py-2 shadow-sm z-30 transition-all duration-300">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            
+            <!-- Bagian Kiri: Identitas & Badge Admin Full Access -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2 bg-indigo-600 text-white px-2.5 py-1.5 rounded-lg shadow-sm">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    <span class="font-bold text-sm tracking-tight hidden sm:inline">WebExam Admin</span>
+                </div>
+
+                <!-- Indikator Status Full Access -->
+                <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 status-dot"></span>
+                    <span>Admin Mode / Full Access</span>
+                </div>
+
+                <!-- Indikator Status Lock Navigasi -->
+                <div id="lock-badge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-medium">
+                    <i data-lucide="unlock" id="lock-badge-icon" class="w-3.5 h-3.5"></i>
+                    <span id="lock-badge-text">Navigasi Bebas</span>
+                </div>
+            </div>
+
+            <!-- Bagian Tengah: Address Bar / URL Aktif -->
+            <div class="flex-1 max-w-xl mx-2 order-3 lg:order-2 w-full lg:w-auto">
+                <div class="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500 transition">
+                    <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-500 mr-2 shrink-0"></i>
+                    <input 
+                        type="text" 
+                        id="url-input" 
+                        value="https://psassmkn1spt.edukati.com/" 
+                        class="bg-transparent text-xs sm:text-sm font-mono text-slate-700 dark:text-slate-200 w-full focus:outline-none"
+                        title="URL Target Ujian"
+                    />
+                    <button 
+                        onclick="navigateToInputUrl()" 
+                        id="btn-go"
+                        class="ml-1.5 px-2 py-0.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded transition shrink-0"
+                        title="Muat URL"
+                    >
+                        Buka
+                    </button>
+                    <button 
+                        onclick="copyUrl()" 
+                        class="ml-1 p-1 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white rounded transition shrink-0"
+                        title="Salin URL"
+                    >
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bagian Kanan: Tombol Kontrol Admin -->
+            <div class="flex items-center gap-1 sm:gap-1.5 order-2 lg:order-3">
+                
+                <!-- Refresh Iframe -->
+                <button 
+                    onclick="reloadIframe()" 
+                    class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-medium"
+                    title="Muat Ulang Halaman (Refresh)"
+                >
+                    <i data-lucide="rotate-cw" id="refresh-icon" class="w-4 h-4"></i>
+                    <span class="hidden xl:inline">Refresh</span>
+                </button>
+
+                <!-- Kontrol Zoom In / Out -->
+                <div class="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 border border-slate-200 dark:border-slate-700">
+                    <button 
+                        onclick="changeZoom(-10)" 
+                        class="p-1.5 hover:bg-white dark:hover:bg-slate-700 rounded-md text-slate-700 dark:text-slate-200 transition"
+                        title="Perkecil Tampilan (Zoom Out)"
+                    >
+                        <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <span id="zoom-level" onclick="resetZoom()" class="px-2 text-xs font-mono font-semibold cursor-pointer hover:text-indigo-500" title="Klik untuk reset 100%">100%</span>
+                    <button 
+                        onclick="changeZoom(10)" 
+                        class="p-1.5 hover:bg-white dark:hover:bg-slate-700 rounded-md text-slate-700 dark:text-slate-200 transition"
+                        title="Perbesar Tampilan (Zoom In)"
+                    >
+                        <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <!-- Lock / Unlock Navigasi -->
+                <button 
+                    onclick="toggleNavigationLock()" 
+                    id="btn-lock"
+                    class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-medium"
+                    title="Kunci / Buka Kunci Input URL"
+                >
+                    <i data-lucide="unlock" id="lock-btn-icon" class="w-4 h-4 text-amber-500"></i>
+                    <span class="hidden xl:inline" id="lock-btn-text">Kunci URL</span>
+                </button>
+
+                <!-- Toggle Fullscreen -->
+                <button 
+                    onclick="toggleFullscreen()" 
+                    class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5 text-xs font-medium"
+                    title="Mode Layar Penuh (Fullscreen)"
+                >
+                    <i data-lucide="maximize" id="fullscreen-icon" class="w-4 h-4"></i>
+                    <span class="hidden xl:inline">Fullscreen</span>
+                </button>
+
+                <!-- Buka di Tab Baru -->
+                <a 
+                    href="https://psassmkn1spt.edukati.com/" 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    id="external-link-btn"
+                    class="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition flex items-center gap-1.5 text-xs font-medium shadow-sm"
+                    title="Buka Langsung di Tab Baru"
+                >
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Tab Baru</span>
+                </a>
+
+                <!-- Toggle Tema Gelap / Terang -->
+                <button 
+                    onclick="toggleTheme()" 
+                    class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+                    title="Ganti Tema Gelap / Terang"
+                >
+                    <i data-lucide="sun" id="theme-icon" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Sembunyikan Toolbar -->
+                <button 
+                    onclick="toggleToolbar(false)" 
+                    class="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 transition"
+                    title="Sembunyikan Toolbar Admin"
+                >
+                    <i data-lucide="chevron-up" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== TOMBOL FLOATING SAAT TOOLBAR DISEMBUNYIKAN ==================== -->
+    <button 
+        id="floating-show-toolbar" 
+        onclick="toggleToolbar(true)"
+        class="hidden fixed top-2 right-3 z-50 bg-slate-900/90 hover:bg-indigo-600 text-white px-3 py-1.5 rounded-full shadow-lg border border-slate-700 backdrop-blur-md flex items-center gap-2 text-xs font-semibold transition-all duration-200"
+        title="Tampilkan Kembali Toolbar Admin"
+    >
+        <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+        <span>Tampilkan Toolbar</span>
+        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+    </button>
+
+    <!-- ==================== BANNER INFORMASI & FALLBACK X-FRAME-OPTIONS ==================== -->
+    <div id="fallback-banner" class="bg-amber-50 dark:bg-amber-950/60 border-b border-amber-200 dark:border-amber-800/70 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 z-20">
+        <div class="flex items-center gap-2 text-amber-800 dark:text-amber-200">
+            <i data-lucide="info" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></i>
+            <span>
+                <strong>Info Akses Server:</strong> Jika halaman ujian tampak kosong/diblokir karena kebijakan keamanan server (<code class="bg-amber-200/50 dark:bg-amber-900 px-1 rounded">X-Frame-Options / CSP</code>), gunakan tombol di samping untuk membuka langsung.
+            </span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <button 
+                onclick="openPopupWindow()" 
+                class="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-semibold transition flex items-center gap-1.5 shadow-sm"
+            >
+                <i data-lucide="app-window" class="w-3.5 h-3.5"></i>
+                <span>Buka Jendela Admin (Popup)</span>
+            </button>
+            <a 
+                href="https://psassmkn1spt.edukati.com/" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                class="px-2.5 py-1 rounded bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 text-white font-semibold transition flex items-center gap-1.5"
+            >
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>Tab Penuh</span>
+            </a>
+            <button 
+                onclick="dismissBanner()" 
+                class="p-1 text-amber-700 dark:text-amber-300 hover:bg-amber-200/50 dark:hover:bg-amber-800/50 rounded transition"
+                title="Tutup Pemberitahuan"
+            >
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== AREA UTAMA IFRAME (100% WIDTH & HEIGHT SISA LAYAR) ==================== -->
+    <main id="iframe-container" class="relative flex-1 w-full h-full bg-white dark:bg-slate-950 overflow-hidden">
+        
+        <!-- Indikator Loading Overlay -->
+        <div id="loading-overlay" class="absolute inset-0 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center z-10 transition-opacity duration-300">
+            <div class="w-12 h-12 border-4 border-indigo-500/30 border-t-indigo-600 rounded-full animate-spin mb-3"></div>
+            <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Menghubungkan ke Server Ujian...</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono">https://psassmkn1spt.edukati.com/</p>
+        </div>
+
+        <!-- Iframe Full Akses Tanpa Pembatasan Sandbox -->
+        <iframe 
+            id="exam-iframe"
+            src="https://psassmkn1spt.edukati.com/"
+            class="w-full h-full border-0 block"
+            allow="fullscreen; camera; microphone; clipboard-read; clipboard-write; geolocation; autoplay"
+            allowfullscreen
+            referrerpolicy="no-referrer-when-downgrade"
+            title="WebExam SMKN 1 Sampit"
+        ></iframe>
+
+    </main>
+
+    <!-- ==================== NOTIFIKASI TOAST ==================== -->
+    <div id="toast-notification" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-slate-800 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-xs font-medium">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">Pesan notifikasi</span>
+    </div>
+
+    <!-- ==================== SCRIPT LOGIKA KONTROL ADMIN ==================== -->
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // Variabel State Aplikasi
+        const DEFAULT_URL = "https://psassmkn1spt.edukati.com/";
+        let currentZoom = 100;
+        let isNavigationLocked = false;
+        let isDarkMode = true;
+
+        // Referensi Elemen DOM
+        const iframe = document.getElementById('exam-iframe');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const urlInput = document.getElementById('url-input');
+        const btnGo = document.getElementById('btn-go');
+        const zoomLabel = document.getElementById('zoom-level');
+        const adminToolbar = document.getElementById('admin-toolbar');
+        const floatingBtn = document.getElementById('floating-show-toolbar');
+        const fallbackBanner = document.getElementById('fallback-banner');
+
+        // Hilangkan loading overlay saat iframe selesai dimuat
+        iframe.addEventListener('load', () => {
+            loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+        });
+
+        // Pengaman timeout jika iframe terlalu lama merespons (misal diblokir X-Frame-Options)
+        setTimeout(() => {
+            loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+        }, 4500);
+
+        // Fungsi menampilkan notifikasi Toast (Pengganti alert)
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast-notification');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+            
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // 1. Fungsi Refresh Iframe
+        function reloadIframe() {
+            const refreshIcon = document.getElementById('refresh-icon');
+            refreshIcon.classList.add('animate-spin');
+            loadingOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            
+            // Reload dengan menetapkan ulang atribut src
+            const currentSrc = iframe.src;
+            iframe.src = '';
+            setTimeout(() => {
+                iframe.src = currentSrc || DEFAULT_URL;
+                refreshIcon.classList.remove('animate-spin');
+                showToast("Halaman ujian dimuat ulang");
+            }, 150);
+        }
+
+        // 2. Fungsi Navigasi ke URL dari Input Bar
+        function navigateToInputUrl() {
+            if (isNavigationLocked) {
+                showToast("Navigasi terkunci! Buka kunci terlebih dahulu.");
+                return;
+            }
+            let targetUrl = urlInput.value.trim();
+            if (!targetUrl) return;
+            if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
+                targetUrl = 'https://' + targetUrl;
+                urlInput.value = targetUrl;
+            }
+            loadingOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            iframe.src = targetUrl;
+            document.getElementById('external-link-btn').href = targetUrl;
+            showToast("Memuat URL: " + targetUrl);
+        }
+
+        // Jalankan navigasi saat menekan Enter di input URL
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                navigateToInputUrl();
+            }
+        });
+
+        // 3. Fungsi Salin URL ke Clipboard
+        function copyUrl() {
+            urlInput.select();
+            urlInput.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast("URL berhasil disalin ke clipboard");
+            } catch (err) {
+                showToast("Gagal menyalin URL");
+            }
+            window.getSelection().removeAllRanges();
+        }
+
+        // 4. Fungsi Kontrol Zoom In / Out / Reset
+        function applyZoom() {
+            zoomLabel.textContent = currentZoom + "%";
+            const scale = currentZoom / 100;
+            // Sesuaikan lebar dan tinggi iframe agar proporsional saat di-zoom
+            iframe.style.transform = `scale(${scale})`;
+            iframe.style.width = `${100 / scale}%`;
+            iframe.style.height = `${100 / scale}%`;
+        }
+
+        function changeZoom(delta) {
+            const newZoom = currentZoom + delta;
+            if (newZoom >= 50 && newZoom <= 150) {
+                currentZoom = newZoom;
+                applyZoom();
+                showToast(`Zoom tampilan: ${currentZoom}%`);
+            }
+        }
+
+        function resetZoom() {
+            currentZoom = 100;
+            applyZoom();
+            showToast("Zoom dikembalikan ke 100%");
+        }
+
+        // 5. Fungsi Lock / Unlock Navigasi URL
+        function toggleNavigationLock() {
+            isNavigationLocked = !isNavigationLocked;
+            const lockBtnIcon = document.getElementById('lock-btn-icon');
+            const lockBtnText = document.getElementById('lock-btn-text');
+            const lockBadgeIcon = document.getElementById('lock-badge-icon');
+            const lockBadgeText = document.getElementById('lock-badge-text');
+            const lockBadge = document.getElementById('lock-badge');
+
+            if (isNavigationLocked) {
+                urlInput.setAttribute('readonly', true);
+                urlInput.classList.add('opacity-60', 'cursor-not-allowed');
+                btnGo.disabled = true;
+                btnGo.classList.add('opacity-50', 'cursor-not-allowed');
+                
+                lockBtnIcon.setAttribute('data-lucide', 'lock');
+                lockBtnIcon.classList.replace('text-amber-500', 'text-rose-500');
+                lockBtnText.textContent = "Buka Kunci";
+
+                lockBadge.className = "hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-medium";
+                lockBadgeIcon.setAttribute('data-lucide', 'lock');
+                lockBadgeText.textContent = "URL Terkunci";
+                showToast("Navigasi URL dikunci");
+            } else {
+                urlInput.removeAttribute('readonly');
+                urlInput.classList.remove('opacity-60', 'cursor-not-allowed');
+                btnGo.disabled = false;
+                btnGo.classList.remove('opacity-50', 'cursor-not-allowed');
+
+                lockBtnIcon.setAttribute('data-lucide', 'unlock');
+                lockBtnIcon.classList.replace('text-rose-500', 'text-amber-500');
+                lockBtnText.textContent = "Kunci URL";
+
+                lockBadge.className = "hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs font-medium";
+                lockBadgeIcon.setAttribute('data-lucide', 'unlock');
+                lockBadgeText.textContent = "Navigasi Bebas";
+                showToast("Navigasi URL dibuka");
+            }
+            lucide.createIcons();
+        }
+
+        // 6. Fungsi Toggle Fullscreen Browser
+        function toggleFullscreen() {
+            const fsIcon = document.getElementById('fullscreen-icon');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().then(() => {
+                    fsIcon.setAttribute('data-lucide', 'minimize');
+                    lucide.createIcons();
+                    showToast("Mode Layar Penuh Aktif");
+                }).catch(() => {
+                    showToast("Browser menolak permintaan layar penuh");
+                });
+            } else {
+                document.exitFullscreen().then(() => {
+                    fsIcon.setAttribute('data-lucide', 'maximize');
+                    lucide.createIcons();
+                    showToast("Keluar dari Layar Penuh");
+                });
+            }
+        }
+
+        // 7. Fungsi Sembunyikan / Tampilkan Toolbar
+        function toggleToolbar(show) {
+            if (show) {
+                adminToolbar.classList.remove('hidden');
+                floatingBtn.classList.add('hidden');
+            } else {
+                adminToolbar.classList.add('hidden');
+                floatingBtn.classList.remove('hidden');
+                showToast("Toolbar disembunyikan. Klik tombol kanan atas untuk memunculkan.");
+            }
+        }
+
+        // 8. Fungsi Toggle Tema Gelap / Terang
+        function toggleTheme() {
+            const htmlEl = document.documentElement;
+            const themeIcon = document.getElementById('theme-icon');
+            isDarkMode = !isDarkMode;
+
+            if (isDarkMode) {
+                htmlEl.classList.add('dark');
+                themeIcon.setAttribute('data-lucide', 'sun');
+                showToast("Tema Gelap diaktifkan");
+            } else {
+                htmlEl.classList.remove('dark');
+                themeIcon.setAttribute('data-lucide', 'moon');
+                showToast("Tema Terang diaktifkan");
+            }
+            lucide.createIcons();
+        }
+
+        // 9. Fungsi Fallback Popup Window & Tutup Banner
+        function openPopupWindow() {
+            const targetUrl = urlInput.value.trim() || DEFAULT_URL;
+            const width = Math.min(1280, window.screen.availWidth - 40);
+            const height = Math.min(800, window.screen.availHeight - 60);
+            const left = (window.screen.availWidth - width) / 2;
+            const top = (window.screen.availHeight - height) / 2;
+
+            window.open(
+                targetUrl,
+                'WebExamAdminWindow',
+                `width=${width},height=${height},left=${left},top=${top},menubar=no,toolbar=no,location=yes,status=yes,resizable=yes,scrollbars=yes`
+            );
+            showToast("Membuka jendela admin terpisah...");
+        }
+
+        function dismissBanner() {
+            fallbackBanner.classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
