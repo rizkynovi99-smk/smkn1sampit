@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebExam Client Terkunci - SMKN 1 Sampit</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.55; }
+        }
+        .pulse-dot {
+            animation: pulse-soft 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 flex flex-col h-screen">
+
+    <!-- ==================== TOP BAR KLIEN UJIAN MINIMAL ==================== -->
+    <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+        <!-- Kiri: Status Mode Klien Terkunci -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div class="flex items-center gap-2 px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold tracking-wide">
+                <span class="w-2 h-2 rounded-full bg-rose-500 pulse-dot"></span>
+                <span>MODE KLIEN TERKUNCI</span>
+            </div>
+
+            <div class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80 text-xs text-slate-300" title="Koneksi server ujian terkunci">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                <span>Sesi Ujian Terproteksi</span>
+            </div>
+        </div>
+
+        <!-- Kanan: Timer Sesi, Penghitung Pindah Fokus, Fullscreen & Tombol Pengawas -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Timer Sesi -->
+            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-mono text-slate-200" title="Durasi sesi klien aktif">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-indigo-400"></i>
+                <span id="session-timer">00:00:00</span>
+            </div>
+
+            <!-- Penghitung Pindah Tab / Kehilangan Fokus -->
+            <button
+                type="button"
+                onclick="toggleFocusBanner(true)"
+                id="focus-counter-btn"
+                class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold transition"
+                title="Jumlah terdeteksi pindah tab atau keluar fokus jendela"
+            >
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span>Pindah Fokus: <strong id="focus-count">0</strong></span>
+            </button>
+
+            <!-- Tombol Layar Penuh (Fullscreen) -->
+            <button
+                type="button"
+                onclick="toggleFullscreen()"
+                class="p-2 sm:px-2.5 sm:py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition"
+                title="Masuk / Keluar Mode Layar Penuh"
+            >
+                <i data-lucide="maximize" id="fullscreen-icon" class="w-4 h-4"></i>
+                <span class="hidden lg:inline">Layar Penuh</span>
+            </button>
+
+            <!-- Tombol Buka Kunci / Pengawas (Memerlukan PIN) -->
+            <button
+                type="button"
+                onclick="openPinModal()"
+                class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition"
+                title="Akses kontrol pengawas / admin menggunakan PIN"
+            >
+                <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                <span>Buka Kunci / Pengawas</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== BANNER PERINGATAN PINDAH FOKUS / TAB ==================== -->
+    <div id="focus-warning-banner" class="hidden bg-amber-950/90 border-b border-amber-700/70 px-4 py-2 text-xs text-amber-100 flex items-center justify-between gap-3 z-20">
+        <div class="flex items-start sm:items-center gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5 sm:mt-0"></i>
+            <div>
+                <strong>Peringatan Fokus Terdeteksi:</strong> Browser mencatat perpindahan tab/jendela (<span id="banner-focus-count" class="font-bold underline">0</span>x).
+                <span class="text-amber-300/90">Catatan batas browser: skrip web hanya dapat mendeteksi perpindahan fokus di luar iframe/tab, bukan memblokir paksa pintasan OS atau tab baru secara mutlak.</span>
+            </div>
+        </div>
+        <button
+            type="button"
+            onclick="toggleFocusBanner(false)"
+            class="p-1 rounded hover:bg-amber-800/60 text-amber-200 shrink-0"
+            title="Tutup peringatan"
+        >
+            <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+    </div>
+
+    <!-- ==================== KONTAINER UTAMA IFRAME & FALLBACK ==================== -->
+    <main class="relative flex-1 w-full h-full bg-slate-950 overflow-hidden">
+
+        <!-- Indikator Memuat Halaman -->
+        <div id="loading-overlay" class="absolute inset-0 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center z-10 transition-opacity duration-300">
+            <div class="w-11 h-11 border-4 border-indigo-500/30 border-t-indigo-500 rounded-full animate-spin mb-3"></div>
+            <p class="text-sm font-semibold text-slate-200">Memuat Halaman Ujian Terkunci...</p>
+            <p class="text-xs text-slate-400 mt-1">Menghubungkan ke server ujian...</p>
+        </div>
+
+        <!-- Iframe Utama Ujian -->
+        <iframe
+            id="client-exam-iframe"
+            src="https://psassmkn1spt.edukati.com/"
+            class="w-full h-full border-0 block bg-white"
+            allow="fullscreen; camera; microphone; clipboard-read; clipboard-write; geolocation; autoplay"
+            allowfullscreen
+            referrerpolicy="no-referrer-when-downgrade"
+            title="Portal Ujian Klien SMKN 1 Sampit"
+        ></iframe>
+
+        <!-- Kartu Fallback Jika Server Memblokir Iframe (X-Frame-Options / CSP) -->
+        <div id="iframe-fallback-card" class="hidden absolute inset-0 bg-slate-950/95 backdrop-blur-md z-20 flex items-center justify-center p-4 overflow-y-auto">
+            <div class="max-w-lg w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+                <div class="flex items-start gap-3">
+                    <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 shrink-0">
+                        <i data-lucide="shield-off" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-bold text-white">Halaman Tidak Dapat Ditampilkan dalam Iframe</h2>
+                        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                            Server ujian tujuan memblokir penyematan frame melalui kebijakan keamanan browser (<code class="text-slate-200">X-Frame-Options</code> atau <code class="text-slate-200">Content-Security-Policy</code>).
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800/70 border border-slate-700/70 rounded-xl p-3.5 text-xs text-slate-300 space-y-1.5">
+                    <p class="font-semibold text-slate-100">Informasi Batas Keamanan Browser:</p>
+                    <p class="leading-relaxed text-slate-400">
+                        Aplikasi web di dalam sandbox browser tidak dapat menembus blokir <code class="text-slate-300">X-Frame-Options</code>/CSP milik server eksternal maupun mengunci OS secara penuh. Gunakan jendela mandiri atau koordinasikan dengan pengawas/admin server.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                        type="button"
+                        onclick="launchStandaloneExamWindow()"
+                        class="flex-1 min-w-[180px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition shadow-sm"
+                    >
+                        <i data-lucide="app-window" class="w-4 h-4"></i>
+                        <span>Buka Jendela Ujian Mandiri</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="proctorReloadIframe(true)"
+                        class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium flex items-center gap-1.5 transition"
+                    >
+                        <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                        <span>Muat Ulang</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+                    <button type="button" onclick="hideFallbackCard()" class="hover:text-slate-200 underline">
+                        Sembunyikan kartu ini
+                    </button>
+                    <button type="button" onclick="openPinModal()" class="text-indigo-400 hover:text-indigo-300 font-medium">
+                        Menu Pengawas (PIN)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODAL PIN PENGAWAS / ADMIN ==================== -->
+    <div id="pin-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-indigo-400"></i>
+                    <h3 class="text-sm sm:text-base font-bold text-white" id="pin-modal-title">Verifikasi PIN Pengawas / Admin</h3>
+                </div>
+                <button type="button" onclick="closePinModal()" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Form Input PIN Saat Belum Terbuka -->
+            <div id="pin-auth-section" class="space-y-3">
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Masukkan PIN pengawas untuk membuka kontrol muat ulang server ujian atau keluar dari mode terkunci.
+                </p>
+                <div class="bg-slate-800/80 border border-slate-700/80 rounded-lg px-3 py-2 text-[11px] text-slate-400">
+                    <strong class="text-slate-200">Catatan Pengaturan Admin:</strong> PIN bawaan (default) adalah <code class="text-emerald-400 font-mono font-semibold">1234</code>. Ubah konstanta <code class="text-slate-300 font-mono">PROCTOR_PIN</code> pada kode sebelum distribusi ke perangkat ujian.
+                </div>
+
+                <div>
+                    <label for="proctor-pin-input" class="block text-xs font-medium text-slate-300 mb-1">PIN Pengawas</label>
+                    <input
+                        type="password"
+                        id="proctor-pin-input"
+                        inputmode="numeric"
+                        maxlength="12"
+                        placeholder="Masukkan PIN (default: 1234)"
+                        class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:outline-none text-sm font-mono text-white"
+                    />
+                    <p id="pin-error-msg" class="hidden text-xs text-rose-400 mt-1.5">PIN salah. Silakan periksa kembali PIN pengawas.</p>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closePinModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition">
+                        Batal
+                    </button>
+                    <button type="button" onclick="verifyPin()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition">
+                        Verifikasi PIN
+                    </button>
+                </div>
+            </div>
+
+            <!-- Panel Kontrol Pengawas Setelah PIN Terverifikasi -->
+            <div id="proctor-controls-section" class="hidden space-y-4">
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
+                    <span class="font-semibold flex items-center gap-1.5">
+                        <i data-lucide="unlock" class="w-4 h-4"></i>
+                        Akses Pengawas Terbuka
+                    </span>
+                    <button type="button" onclick="lockProctorSession()" class="underline hover:text-white text-[11px]">
+                        Kunci Kembali
+                    </button>
+                </div>
+
+                <!-- Tombol Aksi Pengawas -->
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="proctorReloadIframe()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                        <span>Muat Ulang Frame</span>
+                    </button>
+                    <button type="button" onclick="toggleFallbackCard()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="layout-panel-top" class="w-3.5 h-3.5"></i>
+                        <span>Toggle Kartu Fallback</span>
+                    </button>
+                    <button type="button" onclick="resetFocusCounter()" class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-medium text-amber-300 flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                        <span>Reset Hitungan Fokus</span>
+                    </button>
+                    <button type="button" onclick="launchStandaloneExamWindow()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        <span>Jendela Mandiri</span>
+                    </button>
+                </div>
+
+                <div class="pt-2 border-t border-slate-800 flex items-center justify-between">
+                    <button type="button" onclick="exitLockedClientMode()" class="px-3 py-2 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-xs font-semibold text-white flex items-center gap-1.5 transition">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>Keluar Mode Terkunci</span>
+                    </button>
+                    <button type="button" onclick="closePinModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition">
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFIKASI ==================== -->
+    <div id="client-toast" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2 text-xs font-medium">
+        <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+        <span id="client-toast-msg">Notifikasi</span>
+    </div>
+
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // Konfigurasi utama aplikasi klien terkunci
+        // Ubah nilai PROCTOR_PIN di bawah ini sesuai kebutuhan sekolah/admin sebelum dibagikan.
+        const PROCTOR_PIN = "1234";
+        const LOCKED_DEFAULT_URL = "https://psassmkn1spt.edukati.com/";
+
+        let activeExamUrl = LOCKED_DEFAULT_URL;
+        let isProctorUnlocked = false;
+        let isLockedClientActive = true;
+        let focusSwitchCount = 0;
+        let elapsedSeconds = 0;
+        let lastFocusAlertTime = 0;
+
+        // Referensi elemen DOM
+        const iframeEl = document.getElementById("client-exam-iframe");
+        const loadingOverlayEl = document.getElementById("loading-overlay");
+        const fallbackCardEl = document.getElementById("iframe-fallback-card");
+        const focusCountEl = document.getElementById("focus-count");
+        const bannerFocusCountEl = document.getElementById("banner-focus-count");
+        const focusBannerEl = document.getElementById("focus-warning-banner");
+        const sessionTimerEl = document.getElementById("session-timer");
+        const pinModalEl = document.getElementById("pin-modal");
+        const pinInputEl = document.getElementById("proctor-pin-input");
+        const pinErrorEl = document.getElementById("pin-error-msg");
+        const pinAuthSectionEl = document.getElementById("pin-auth-section");
+        const proctorControlsSectionEl = document.getElementById("proctor-controls-section");
+
+        // Toast notifikasi (tanpa alert)
+        let toastTimer;
+        function showClientToast(message) {
+            const toast = document.getElementById("client-toast");
+            const msg = document.getElementById("client-toast-msg");
+            msg.textContent = message;
+            toast.classList.remove("translate-y-20", "opacity-0");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add("translate-y-20", "opacity-0");
+            }, 3000);
+        }
+
+        // Timer durasi sesi berjalan
+        setInterval(() => {
+            elapsedSeconds++;
+            const hrs = String(Math.floor(elapsedSeconds / 3600)).padStart(2, "0");
+            const mins = String(Math.floor((elapsedSeconds % 3600) / 60)).padStart(2, "0");
+            const secs = String(elapsedSeconds % 60).padStart(2, "0");
+            sessionTimerEl.textContent = `${hrs}:${mins}:${secs}`;
+        }, 1000);
+
+        // Penanganan status muat iframe & deteksi blokir embedding
+        let loadFallbackTimeout;
+        function startIframeLoadMonitor() {
+            loadingOverlayEl.classList.remove("opacity-0", "pointer-events-none");
+            clearTimeout(loadFallbackTimeout);
+
+            // Jika dalam 5 detik iframe tidak selesai atau terblokir X-Frame-Options/CSP,
+            // tampilkan kartu fallback agar peserta/pengawas tetap memiliki opsi tindakan.
+            loadFallbackTimeout = setTimeout(() => {
+                loadingOverlayEl.classList.add("opacity-0", "pointer-events-none");
+                try {
+                    // Akses ke contentDocument pada cross-origin melempar SecurityError jika berhasil dimuat,
+                    // namun jika diblokir browser sering kali tetap tidak bisa dibaca.
+                    const doc = iframeEl.contentDocument || iframeEl.contentWindow.document;
+                    if (!doc || doc.body === null || doc.body.innerHTML.trim() === "") {
+                        fallbackCardEl.classList.remove("hidden");
+                    }
+                } catch (e) {
+                    // Cross-origin normal saat situs eksternal dimuat; tetap sembunyikan fallback
+                    // kecuali pengguna menekan tombol atau membuka jendela mandiri.
+                }
+            }, 5000);
+        }
+
+        iframeEl.addEventListener("load", () => {
+            clearTimeout(loadFallbackTimeout);
+            loadingOverlayEl.classList.add("opacity-0", "pointer-events-none");
+        });
+
+        startIframeLoadMonitor();
+
+        // Pelacakan kehilangan fokus / perpindahan tab (batas keamanan browser)
+        function recordFocusLoss() {
+            if (!isLockedClientActive) return;
+            // Hindari penghitungan ganda beruntun dalam jarak < 600ms
+            const now = Date.now();
+            if (now - lastFocusAlertTime < 600) return;
+            lastFocusAlertTime = now;
+
+            focusSwitchCount++;
+            focusCountEl.textContent = focusSwitchCount;
+            bannerFocusCountEl.textContent = focusSwitchCount;
+            focusBannerEl.classList.remove("hidden");
+            showClientToast(`Peringatan: Perpindahan fokus terdeteksi (${focusSwitchCount}x)`);
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) {
+                recordFocusLoss();
+            }
+        });
+
+        window.addEventListener("blur", () => {
+            // Abaikan blur saat modal PIN sedang dibuka oleh pengawas
+            if (!pinModalEl.classList.contains("hidden")) return;
+            recordFocusLoss();
+        });
+
+        function toggleFocusBanner(show) {
+            if (show) {
+                bannerFocusCountEl.textContent = focusSwitchCount;
+                focusBannerEl.classList.remove("hidden");
+            } else {
+                focusBannerEl.classList.add("hidden");
+            }
+        }
+
+        function resetFocusCounter() {
+            focusSwitchCount = 0;
+            focusCountEl.textContent = "0";
+            bannerFocusCountEl.textContent = "0";
+            focusBannerEl.classList.add("hidden");
+            showClientToast("Penghitung pindah fokus direset ke 0");
+        }
+
+        // Kontrol layar penuh (Fullscreen)
+        function toggleFullscreen() {
+            const fsIcon = document.getElementById("fullscreen-icon");
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().then(() => {
+                    fsIcon.setAttribute("data-lucide", "minimize");
+                    lucide.createIcons();
+                    showClientToast("Mode layar penuh aktif");
+                }).catch(() => {
+                    showClientToast("Browser menolak mode layar penuh");
+                });
+            } else {
+                document.exitFullscreen().then(() => {
+                    fsIcon.setAttribute("data-lucide", "maximize");
+                    lucide.createIcons();
+                    showClientToast("Keluar dari mode layar penuh");
+                }).catch(() => {});
+            }
+        }
+
+        // Bantuan pencegahan dasar pada wrapper (dengan batas sandbox browser)
+        document.addEventListener("contextmenu", (e) => {
+            if (isLockedClientActive) {
+                e.preventDefault();
+                showClientToast("Klik kanan dinonaktifkan pada mode klien terkunci");
+            }
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (!isLockedClientActive) return;
+
+            // Izinkan tombol Enter di dalam modal PIN
+            if (!pinModalEl.classList.contains("hidden") && e.key === "Enter") {
+                e.preventDefault();
+                verifyPin();
+                return;
+            }
+
+            const key = e.key.toLowerCase();
+            const isDevToolsShortcut =
+                e.key === "F12" ||
+                (e.ctrlKey && e.shiftKey && ["i", "j", "c"].includes(key)) ||
+                (e.metaKey && e.altKey && ["i", "j", "c"].includes(key)) ||
+                (e.ctrlKey && ["u", "s", "p"].includes(key)) ||
+                (e.metaKey && ["u", "s", "p"].includes(key));
+
+            if (isDevToolsShortcut) {
+                e.preventDefault();
+                showClientToast("Pintasan dibatasi pada wrapper klien ujian");
+            }
+        });
+
+        // Peringatan saat menutup atau meninggalkan halaman
+        window.addEventListener("beforeunload", (e) => {
+            if (!isLockedClientActive) return;
+            e.preventDefault();
+            e.returnValue = "Sesi ujian sedang berlangsung. Yakin ingin meninggalkan halaman?";
+            return e.returnValue;
+        });
+
+        // Modal PIN Pengawas / Admin
+        function openPinModal() {
+            pinErrorEl.classList.add("hidden");
+            pinInputEl.value = "";
+
+            if (isProctorUnlocked) {
+                pinAuthSectionEl.classList.add("hidden");
+                proctorControlsSectionEl.classList.remove("hidden");
+            } else {
+                pinAuthSectionEl.classList.remove("hidden");
+                proctorControlsSectionEl.classList.add("hidden");
+            }
+
+            pinModalEl.classList.remove("hidden");
+            lucide.createIcons();
+
+            if (!isProctorUnlocked) {
+                setTimeout(() => pinInputEl.focus(), 50);
+            }
+        }
+
+        function closePinModal() {
+            pinModalEl.classList.add("hidden");
+        }
+
+        function verifyPin() {
+            const enteredPin = pinInputEl.value.trim();
+            if (enteredPin === PROCTOR_PIN) {
+                isProctorUnlocked = true;
+                pinErrorEl.classList.add("hidden");
+                pinAuthSectionEl.classList.add("hidden");
+                proctorControlsSectionEl.classList.remove("hidden");
+                lucide.createIcons();
+                showClientToast("PIN valid. Kontrol pengawas dibuka.");
+            } else {
+                pinErrorEl.classList.remove("hidden");
+                pinInputEl.focus();
+            }
+        }
+
+        function lockProctorSession() {
+            isProctorUnlocked = false;
+            pinAuthSectionEl.classList.remove("hidden");
+            proctorControlsSectionEl.classList.add("hidden");
+            pinInputEl.value = "";
+            showClientToast("Kontrol pengawas dikunci kembali");
+        }
+
+        // Kontrol tindakan pengawas
+        function proctorReloadIframe(allowFromFallback = false) {
+            if (!isProctorUnlocked && !allowFromFallback) return;
+            iframeEl.src = activeExamUrl;
+            startIframeLoadMonitor();
+            showClientToast("Frame ujian dimuat ulang");
+        }
+
+        function hideFallbackCard() {
+            fallbackCardEl.classList.add("hidden");
+        }
+
+        function toggleFallbackCard() {
+            if (!isProctorUnlocked) return;
+            fallbackCardEl.classList.toggle("hidden");
+        }
+
+        function launchStandaloneExamWindow() {
+            const w = Math.min(1280, window.screen.availWidth - 32);
+            const h = Math.min(820, window.screen.availHeight - 48);
+            const left = Math.max(0, (window.screen.availWidth - w) / 2);
+            const top = Math.max(0, (window.screen.availHeight - h) / 2);
+
+            window.open(
+                activeExamUrl,
+                "WebExamClientStandalone",
+                `width=${w},height=${h},left=${left},top=${top},menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes`
+            );
+            showClientToast("Membuka jendela ujian mandiri");
+        }
+
+        function exitLockedClientMode() {
+            if (!isProctorUnlocked) return;
+            isLockedClientActive = false;
+            closePinModal();
+            showClientToast("Mode klien terkunci dinonaktifkan oleh pengawas");
+        }
+    </script>
+</body>
+</html>
