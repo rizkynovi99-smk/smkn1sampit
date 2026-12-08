@@ -680,7 +680,7 @@
     (function () {
       "use strict";
 
-      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyKTX9_ALZLVSPrNGRxViwXifZ3AXr6oFKd74RLv4iRh4SdKK-OzTNTvsyYOO4L4XCC3w/exec";
+      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwAbOnqEbBlseR__KjxPf-pVaWPUB9wVC_t-MHS9vsGwKMSaDYkEGt3uXj36R-5OIqE7Q/exec";
       const VIOLATION_RETURN_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/webxam.html";
       const EXIT_REDIRECT_URL = "https://rizkynovi99-smk.github.io/smkn1sampit/portal.html";
       const FETCH_TIMEOUT_MS = 12000;
@@ -744,10 +744,16 @@
       let sirenInterval = null;
       let keepAliveAudio = null;
 
+      function getLocalTodayString() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
       function writeUncleanExamFlag() {
         const payload = JSON.stringify({
           nis: studentNisId || "",
           device_id: deviceSignatureId || "",
+          day: getLocalTodayString(),
           at: Date.now()
         });
         try { localStorage.setItem(ACTIVE_EXAM_SESSION_KEY, payload); } catch (_) {}
@@ -764,8 +770,16 @@
           const raw = localStorage.getItem(ACTIVE_EXAM_SESSION_KEY) || sessionStorage.getItem(ACTIVE_EXAM_SESSION_KEY);
           if (!raw) return null;
           const parsed = JSON.parse(raw);
-          return parsed && typeof parsed === "object" ? parsed : {};
+          if (!parsed || typeof parsed !== "object") return null;
+
+          const today = getLocalTodayString();
+          if (!parsed.day || parsed.day !== today) {
+            clearUncleanExamFlag();
+            return null;
+          }
+          return parsed;
         } catch (_) {
+          clearUncleanExamFlag();
           return null;
         }
       }
@@ -1087,6 +1101,7 @@
           const u = new URL(APPS_SCRIPT_WEB_APP_URL);
           u.searchParams.set("action", "check");
           u.searchParams.set("device_id", deviceSignatureId || "");
+          u.searchParams.set("day", getLocalTodayString());
           if (nis) u.searchParams.set("nis", nis);
           const res = await fetchWithTimeout(u.toString(), { method: "GET", cache: "no-store" }, FETCH_TIMEOUT_MS);
           if (!res.ok) return null;
@@ -1101,6 +1116,7 @@
           action: actionType,
           device_id: deviceSignatureId || "",
           nis: studentNisId || "",
+          day: getLocalTodayString(),
           reason: reasonText || ""
         });
       }
@@ -1472,11 +1488,6 @@
           }
         };
       })();
-
-      function getLocalTodayString() {
-        const d = new Date();
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      }
 
       function formatIndoDate(yyyyMmDd) {
         const p = yyyyMmDd.split("-");
