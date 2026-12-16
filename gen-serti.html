@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Generator Sertifikat Sekolah & Perpustakaan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style id="dynamicPageStyle">
+    @page { size: A4 landscape; margin: 0; }
+  </style>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #1e3a8a;
+      --primary-hover: #1e40af;
+      --accent: #b45309;
+      --danger: #dc2626;
+      --success: #059669;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+      border-bottom: 1px solid #1e293b;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar-brand .badge {
+      background: #f59e0b;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+    .topbar-brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #059669; color: #fff; }
+    .btn-success:hover { background: #047857; }
+    .btn-amber { background: #d97706; color: #fff; }
+    .btn-amber:hover { background: #b45309; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-dark-outline { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+    .btn-dark-outline:hover { background: #334155; }
+    .btn-danger-ghost { background: transparent; color: var(--danger); padding: 4px 8px; font-size: 12px; }
+    .btn-danger-ghost:hover { background: #fee2e2; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Main Layout */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Left Sidebar */
+    .sidebar {
+      width: 410px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex-shrink: 0;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      font-family: inherit;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #fff;
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 24px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-group {
+      margin-bottom: 10px;
+    }
+    .form-group.full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    textarea { resize: vertical; min-height: 58px; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .check-row input { width: auto; margin: 0; }
+
+    .card-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .pill-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .pill-opt {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .pill-opt.active {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+
+    /* Queue Table */
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .queue-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .queue-item.active {
+      border-color: #2563eb;
+      background: #eff6ff;
+    }
+    .queue-item-info { min-width: 0; flex: 1; }
+    .queue-item-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .queue-item-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Right Preview Pane */
+    .preview-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: #cbd5e1;
+    }
+    .preview-toolbar {
+      background: #e2e8f0;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .preview-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .preview-stage {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px;
+    }
+    .preview-scaler {
+      transform-origin: top center;
+      box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28);
+      background: #fff;
+    }
+
+    /* ==================== CERTIFICATE SHEET ==================== */
+    .cert-page {
+      position: relative;
+      background: #ffffff;
+      color: #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .cert-page.landscape {
+      width: 297mm;
+      height: 210mm;
+      padding: 11mm 14mm;
+    }
+    .cert-page.portrait {
+      width: 210mm;
+      height: 297mm;
+      padding: 13mm 14mm;
+    }
+
+    /* Themes */
+    .cert-frame {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 7mm 10mm 6mm;
+      background: #fff;
+      z-index: 1;
+    }
+
+    /* Theme: Klasik Resmi (Navy & Gold) */
+    .theme-klasik .cert-frame {
+      border: 3px solid #1e3a8a;
+      outline: 1.5px solid #b45309;
+      outline-offset: -6px;
+    }
+    .theme-klasik .cert-title-main { color: #1e3a8a; }
+    .theme-klasik .cert-accent { color: #b45309; }
+    .theme-klasik .cert-badge {
+      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+      color: #fef3c7;
+      border: 1px solid #d97706;
+    }
+    .theme-klasik .cert-recipient-name {
+      color: #0f172a;
+      border-bottom: 2px solid #b45309;
+    }
+
+    /* Theme: Modern Minimalis (Emerald & Slate) */
+    .theme-modern .cert-frame {
+      border: 2px solid #065f46;
+      outline: 4px solid #ecfdf5;
+      outline-offset: -8px;
+    }
+    .theme-modern .cert-title-main { color: #064e3b; }
+    .theme-modern .cert-accent { color: #059669; }
+    .theme-modern .cert-badge {
+      background: #065f46;
+      color: #ecfdf5;
+    }
+    .theme-modern .cert-recipient-name {
+      color: #064e3b;
+      border-bottom: 2px solid #10b981;
+    }
+
+    /* Theme: Elegan Perpustakaan (Burgundy & Gold) */
+    .theme-burgundy .cert-frame {
+      border: 3px solid #7f1d1d;
+      outline: 1.5px solid #ca8a04;
+      outline-offset: -6px;
+    }
+    .theme-burgundy .cert-title-main { color: #7f1d1d; }
+    .theme-burgundy .cert-accent { color: #a16207; }
+    .theme-burgundy .cert-badge {
+      background: linear-gradient(135deg, #7f1d1d, #991b1b);
+      color: #fef9c3;
+      border: 1px solid #ca8a04;
+    }
+    .theme-burgundy .cert-recipient-name {
+      color: #450a0a;
+      border-bottom: 2px solid #ca8a04;
+    }
+
+    /* Theme: Royal Gold (Hitam & Emas Mewah) */
+    .theme-royal .cert-frame {
+      border: 3.5px solid #18181b;
+      outline: 2px solid #d97706;
+      outline-offset: -7px;
+      background: linear-gradient(180deg, #fffdf7 0%, #ffffff 50%, #fffdf7 100%);
+    }
+    .theme-royal .cert-title-main { color: #18181b; }
+    .theme-royal .cert-accent { color: #d97706; }
+    .theme-royal .cert-badge {
+      background: linear-gradient(135deg, #18181b, #3f3f46);
+      color: #fde68a;
+      border: 1px solid #d97706;
+    }
+    .theme-royal .cert-recipient-name {
+      color: #18181b;
+      border-bottom: 2.5px solid #d97706;
+    }
+
+    /* Theme: Akademik Ungu (Indigo & Perak) */
+    .theme-indigo .cert-frame {
+      border: 3px solid #312e81;
+      outline: 1.5px solid #6366f1;
+      outline-offset: -6px;
+    }
+    .theme-indigo .cert-title-main { color: #312e81; }
+    .theme-indigo .cert-accent { color: #4f46e5; }
+    .theme-indigo .cert-badge {
+      background: linear-gradient(135deg, #312e81, #4338ca);
+      color: #e0e7ff;
+      border: 1px solid #818cf8;
+    }
+    .theme-indigo .cert-recipient-name {
+      color: #1e1b4b;
+      border-bottom: 2px solid #6366f1;
+    }
+
+    /* Theme: Nusantara Cerah (Teal & Oranye Hangat) */
+    .theme-teal .cert-frame {
+      border: 3px solid #0f766e;
+      outline: 2px solid #f59e0b;
+      outline-offset: -6px;
+    }
+    .theme-teal .cert-title-main { color: #0f766e; }
+    .theme-teal .cert-accent { color: #d97706; }
+    .theme-teal .cert-badge {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #fef3c7;
+      border: 1px solid #f59e0b;
+    }
+    .theme-teal .cert-recipient-name {
+      color: #134e4a;
+      border-bottom: 2px solid #f59e0b;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .theme-card {
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .theme-card:hover { border-color: #94a3b8; }
+    .theme-card.active {
+      border-color: #2563eb;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .theme-swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+    }
+
+    /* Corner Ornaments */
+    .corner-ornament {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .corner-tl { top: 4px; left: 4px; }
+    .corner-tr { top: 4px; right: 4px; transform: scaleX(-1); }
+    .corner-bl { bottom: 4px; left: 4px; transform: scaleY(-1); }
+    .corner-br { bottom: 4px; right: 4px; transform: scale(-1); }
+
+    /* Watermark Pattern */
+    .cert-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0.045;
+      font-family: 'Cinzel', serif;
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: 8px;
+      transform: rotate(-18deg);
+      z-index: 0;
+      text-align: center;
+      user-select: none;
+    }
+
+    /* Kop Area */
+    .cert-kop-slot {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4mm;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+    .kop-placeholder {
+      width: 100%;
+      height: 100%;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 6px;
+      background: rgba(248, 250, 252, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #64748b;
+      font-size: 11px;
+      text-align: center;
+      padding: 4px 12px;
+    }
+    .kop-placeholder.blank-print {
+      border-color: transparent;
+      background: transparent;
+      color: transparent;
+    }
+    .kop-image {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .kop-text-box {
+      width: 100%;
+      text-align: center;
+      border-bottom: 2.5px double #1e293b;
+      padding-bottom: 3mm;
+    }
+    .kop-text-box .kop-org { font-size: 12px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; }
+    .kop-text-box .kop-school { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; margin: 1px 0; }
+    .kop-text-box .kop-addr { font-size: 10.5px; color: #475569; }
+
+    /* Certificate Body */
+    .cert-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+    .cert-title-main {
+      font-family: 'Cinzel', 'Playfair Display', Georgia, serif;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 5px;
+      margin: 0;
+      line-height: 1.1;
+    }
+    .portrait .cert-title-main {
+      font-size: 30px;
+      margin-top: 4mm;
+    }
+    .cert-number {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 2mm;
+      letter-spacing: 0.4px;
+    }
+    .cert-badge {
+      display: inline-block;
+      padding: 4px 18px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      margin-top: 3.5mm;
+    }
+    .cert-given-to {
+      font-size: 13px;
+      color: #475569;
+      margin-top: 4.5mm;
+    }
+    .cert-recipient-name {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: 30px;
+      font-weight: 700;
+      margin: 2mm 0 2mm;
+      padding: 0 14mm 2mm;
+      display: inline-block;
+      min-width: 58%;
+      line-height: 1.2;
+    }
+    .portrait .cert-recipient-name {
+      font-size: 27px;
+      padding: 0 8mm 2mm;
+      max-width: 92%;
+    }
+    .cert-meta-line {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 1.5mm;
+    }
+    .cert-ttl-line {
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 3.5mm;
+    }
+    .cert-description {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #1e293b;
+      max-width: 84%;
+      margin: 0 auto;
+    }
+    .portrait .cert-description {
+      max-width: 90%;
+      font-size: 14px;
+      line-height: 1.75;
+    }
+    .cert-highlight {
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+    .cert-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 3.5mm;
+      padding: 5px 16px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    /* Footer & Signatures */
+    .cert-footer {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: auto;
+      padding-top: 4mm;
+      position: relative;
+      z-index: 2;
+      gap: 12px;
+    }
+
+    .cert-sigs {
+      flex: 1;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .cert-sigs.single-right {
+      justify-content: flex-end;
+      padding-right: 8mm;
+    }
+    .sig-block {
+      text-align: center;
+      min-width: 58mm;
+      position: relative;
+    }
+    .sig-date { font-size: 11.5px; margin-bottom: 2px; min-height: 16px; }
+    .sig-role { font-size: 12px; font-weight: 600; }
+    .sig-space {
+      height: 18mm;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 1mm 0;
+    }
+    .portrait .sig-space { height: 22mm; }
+    .sig-img {
+      max-height: 18mm;
+      max-width: 44mm;
+      object-fit: contain;
+      position: relative;
+      z-index: 2;
+    }
+    .stamp-img {
+      position: absolute;
+      height: 22mm;
+      width: auto;
+      left: 4mm;
+      top: -2mm;
+      opacity: 0.85;
+      z-index: 1;
+      pointer-events: none;
+    }
+    .sig-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .sig-nip {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 1px;
+    }
+
+    /* Hidden Print Container */
+    #printArea { display: none; }
+
+    @media print {
+      body {
+        background: #fff !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .topbar, .sidebar, .preview-pane { display: none !important; }
+      #printArea {
+        display: block !important;
+      }
+      .cert-page {
+        box-shadow: none !important;
+        margin: 0 !important;
+        page-break-after: always;
+        break-after: page;
+      }
+      .cert-page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .kop-placeholder {
+        border-color: transparent !important;
+        background: transparent !important;
+        color: transparent !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="badge">SERTIFIKAT</span>
+      <h1>Generator Sertifikat Prestasi &amp; Pemustaka</h1>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-dark-outline" onclick="downloadExcelTemplate()">⬇ Template Excel</button>
+      <label class="btn btn-dark-outline" style="cursor:pointer;">
+        ⬆ Impor Excel/CSV
+        <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleExcelImport(event)" />
+      </label>
+      <button class="btn btn-amber" onclick="printSingle()">🖨 Cetak Halaman Ini</button>
+      <button class="btn btn-success" onclick="printAll()">🖨 Cetak / PDF Semua (<span id="queueCountTop">1</span>)</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('data', this)">1. Data</button>
+        <button class="tab-btn" onclick="switchTab('antrean', this)">2. Antrean (<span id="queueCountTab">1</span>)</button>
+        <button class="tab-btn" onclick="switchTab('kop', this)">3. Kop &amp; TTD</button>
+        <button class="tab-btn" onclick="switchTab('desain', this)">4. Kertas</button>
+      </div>
+
+      <div class="sidebar-body">
+        <!-- TAB 1: DATA PENERIMA -->
+        <div id="tab-data" class="tab-pane active">
+          <div class="section-title">Kategori Sertifikat</div>
+          <div class="form-group">
+            <select id="fKategori" onchange="onCategoryChange()">
+              <option value="juara_kelas">Juara Kelas</option>
+              <option value="juara_umum">Juara Umum Angkatan</option>
+              <option value="peminjam_koleksi">Pemustaka Peminjam Koleksi</option>
+              <option value="pengunjung_baca">Pemustaka Pengunjung Baca</option>
+            </select>
+          </div>
+
+          <div class="section-title">Identitas Penerima</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Nama Lengkap</label>
+              <input type="text" id="fNama" placeholder="Contoh: Alfixah Muhtardo" oninput="syncFormToActive()" />
+            </div>
+            <div class="form-group">
+              <label>NIS / NISN</label>
+              <input type="text" id="fNis" placeholder="Contoh: 17137" oninput="syncFormToActive()" />
+            </div>
+            <div class="form-group">
+              <label>Kelas / Jurusan</label>
+              <input type="text" id="fKelas" placeholder="Contoh: X PM 2" oninput="syncFormToActive()" />
+            </div>
+            <div class="form-group full">
+              <label>Tempat, Tanggal Lahir (TTL)</label>
+              <input type="text" id="fTtl" placeholder="Contoh: Banyumas, 22 Februari 2010" oninput="syncFormToActive()" />
+            </div>
+          </div>
+
+          <div class="section-title">Nomor &amp; Detail Penghargaan</div>
+          <div class="form-grid">
+            <div class="form-group full">
+              <label>Nomor Surat / Nomor Sertifikat</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="fNomor" placeholder="421.5/001/SMKN1-SPT/2026" oninput="syncFormToActive()" />
+                <button class="btn btn-outline btn-sm" type="button" onclick="autoGenerateNumber()" title="Generate nomor otomatis">Auto</button>
+              </div>
+            </div>
+
+            <!-- Dinamis: Juara Kelas -->
+            <div class="form-group full dyn-field" data-for="juara_kelas">
+              <label>Peringkat</label>
+              <select id="fPeringkat" onchange="syncFormToActive()">
+                <option value="Peringkat I (Pertama)">Peringkat I (Pertama)</option>
+                <option value="Peringkat II (Kedua)">Peringkat II (Kedua)</option>
+                <option value="Peringkat III (Ketiga)">Peringkat III (Ketiga)</option>
+              </select>
+            </div>
+
+            <!-- Dinamis: Juara Umum -->
+            <div class="form-group full dyn-field" data-for="juara_umum">
+              <label>Tingkat / Angkatan</label>
+              <input type="text" id="fAngkatan" placeholder="Contoh: Angkatan Kelas X" oninput="syncFormToActive()" />
+            </div>
+
+            <!-- Dinamis: Jumlah Nilai & Rata-rata (Juara Kelas & Umum) -->
+            <div class="form-group dyn-field" data-for="juara_kelas juara_umum">
+              <label>Jumlah Nilai (Opsional)</label>
+              <input type="text" id="fJlhNilai" placeholder="Contoh: 1090" oninput="syncFormToActive()" />
+            </div>
+            <div class="form-group dyn-field" data-for="juara_kelas juara_umum">
+              <label>Rata-rata (Opsional)</label>
+              <input type="text" id="fNilai" placeholder="Contoh: 83,85" oninput="syncFormToActive()" />
+            </div>
+
+            <!-- Dinamis: Peminjam Koleksi -->
+            <div class="form-group dyn-field" data-for="peminjam_koleksi">
+              <label>Total Buku Dipinjam</label>
+              <input type="text" id="fJumlahPinjam" placeholder="Contoh: 48 Eksemplar" oninput="syncFormToActive()" />
+            </div>
+
+            <!-- Dinamis: Pengunjung Baca -->
+            <div class="form-group dyn-field" data-for="pengunjung_baca">
+              <label>Total Kunjungan</label>
+              <input type="text" id="fJumlahKunjungan" placeholder="Contoh: 76 Kunjungan" oninput="syncFormToActive()" />
+            </div>
+
+            <!-- Dinamis: Predikat Pemustaka -->
+            <div class="form-group dyn-field" data-for="peminjam_koleksi pengunjung_baca">
+              <label>Peringkat / Predikat</label>
+              <input type="text" id="fPredikatPemustaka" placeholder="Contoh: Terbaik I / Teraktif" oninput="syncFormToActive()" />
+            </div>
+
+            <div class="form-group">
+              <label>Semester</label>
+              <select id="fSemester" onchange="syncFormToActive()">
+                <option value="Ganjil">Ganjil</option>
+                <option value="Genap">Genap</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Tahun Ajaran</label>
+              <select id="fTahun" onchange="syncFormToActive()">
+                <option value="2024/2025">2024/2025</option>
+                <option value="2025/2026">2025/2026</option>
+                <option value="2026/2027">2026/2027</option>
+                <option value="2027/2028">2027/2028</option>
+                <option value="2028/2029">2028/2029</option>
+                <option value="2029/2030">2029/2030</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="btn btn-primary" style="flex:1;" type="button" onclick="addNewToQueue()">+ Tambah Data Baru</button>
+            <button class="btn btn-outline" type="button" onclick="duplicateActive()">Duplikat</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: ANTREAN CETAK -->
+        <div id="tab-antrean" class="tab-pane">
+          <div class="card-box">
+            <div style="font-size:12px; color:#334155; line-height:1.5;">
+              Semua data di bawah ini akan ikut dicetak saat Anda klik <b>Cetak / PDF Semua</b>. Gunakan tombol <b>Impor Excel/CSV</b> di atas untuk memasukkan banyak siswa sekaligus.
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-outline btn-sm" type="button" onclick="renumberAll()">Urutkan Nomor</button>
+              <button class="btn btn-outline btn-sm" type="button" onclick="loadSampleData()">Isi 4 Contoh</button>
+            </div>
+            <button class="btn btn-danger-ghost" type="button" onclick="clearQueue()">Hapus Semua</button>
+          </div>
+          <div id="queueList" class="queue-list"></div>
+        </div>
+
+        <!-- TAB 3: KOP & TANDA TANGAN -->
+        <div id="tab-kop" class="tab-pane">
+          <div class="section-title">Pengaturan Kop Surat</div>
+          <div class="form-group">
+            <label>Mode Kop</label>
+            <select id="sKopMode" onchange="saveSettingsAndRender()">
+              <option value="placeholder">Placeholder Kop (Dimasukkan Belakangan)</option>
+              <option value="image">Upload Gambar Kop (PNG/JPG)</option>
+              <option value="text">Kop Teks Sederhana</option>
+            </select>
+          </div>
+
+          <div id="kopPlaceholderOpts" class="card-box">
+            <div class="form-group">
+              <label>Tinggi Ruang Kop: <span id="kopHeightVal">32</span> mm</label>
+              <input type="range" id="sKopHeight" min="18" max="60" value="32" oninput="saveSettingsAndRender()" style="width:100%;" />
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="sKopHideBorder" onchange="saveSettingsAndRender()" />
+              <span>Kosongkan kotak placeholder (untuk cetak di kertas berkop)</span>
+            </label>
+          </div>
+
+          <div id="kopImageOpts" class="card-box" style="display:none;">
+            <div class="form-group">
+              <label>Upload Gambar Kop Surat</label>
+              <input type="file" accept="image/*" onchange="uploadAsset(event, 'kopImg')" />
+            </div>
+            <button class="btn btn-danger-ghost" type="button" onclick="clearAsset('kopImg')">Hapus Gambar Kop</button>
+          </div>
+
+          <div id="kopTextOpts" class="card-box" style="display:none;">
+            <div class="form-group">
+              <label>Instansi / Dinas / Yayasan</label>
+              <input type="text" id="sKopOrg" placeholder="PEMERINTAH PROVINSI ..." oninput="saveSettingsAndRender()" />
+            </div>
+            <div class="form-group">
+              <label>Nama Sekolah / Lembaga</label>
+              <input type="text" id="sKopSchool" placeholder="SMK NEGERI 1 SAMPIT" oninput="saveSettingsAndRender()" />
+            </div>
+            <div class="form-group">
+              <label>Alamat &amp; Kontak</label>
+              <input type="text" id="sKopAddr" placeholder="Jl. ... Telp. ... Website: ..." oninput="saveSettingsAndRender()" />
+            </div>
+          </div>
+
+          <div class="section-title">Penomoran Otomatis &amp; Tanggal</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Prefix Nomor</label>
+              <input type="text" id="sNoPrefix" value="421.5/" oninput="saveSettingsAndRender()" />
+            </div>
+            <div class="form-group">
+              <label>Suffix Nomor</label>
+              <input type="text" id="sNoSuffix" value="/SMKN1-SPT/2026" oninput="saveSettingsAndRender()" />
+            </div>
+            <div class="form-group full">
+              <label>Tempat &amp; Tanggal Penetapan</label>
+              <input type="text" id="sTempatTgl" value="Sampit, 16 Desember 2026" oninput="saveSettingsAndRender()" />
+            </div>
+          </div>
+
+          <div class="section-title">Tanda Tangan (TTD)</div>
+          <div class="form-group">
+            <label>Jumlah Penandatangan</label>
+            <select id="sSigCount" onchange="saveSettingsAndRender()">
+              <option value="2">2 Penandatangan (Kiri &amp; Kanan)</option>
+              <option value="1">1 Penandatangan (Kanan Saja)</option>
+            </select>
+          </div>
+
+          <div id="sigLeftBox" class="card-box">
+            <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Penandatangan Kiri</div>
+            <div class="form-group">
+              <label>Jabatan</label>
+              <input type="text" id="sSig1Role" value="Kepala Perpustakaan," oninput="saveSettingsAndRender()" />
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Nama &amp; Gelar</label>
+                <input type="text" id="sSig1Name" value="Nama Kepala Perpustakaan, S.Pd." oninput="saveSettingsAndRender()" />
+              </div>
+              <div class="form-group">
+                <label>NIP / NIY</label>
+                <input type="text" id="sSig1Nip" value="NIP. 19800101 200501 1 001" oninput="saveSettingsAndRender()" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Upload TTD Kiri (PNG Transparan)</label>
+              <input type="file" accept="image/*" onchange="uploadAsset(event, 'sig1Img')" />
+              <button class="btn btn-danger-ghost" type="button" onclick="clearAsset('sig1Img')">Hapus</button>
+            </div>
+          </div>
+
+          <div class="card-box">
+            <div style="font-size:12px; font-weight:700; margin-bottom:6px;">Penandatangan Kanan (Utama)</div>
+            <div class="form-group">
+              <label>Jabatan</label>
+              <input type="text" id="sSig2Role" value="Kepala Sekolah," oninput="saveSettingsAndRender()" />
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Nama &amp; Gelar</label>
+                <input type="text" id="sSig2Name" value="Nama Kepala Sekolah, M.Pd." oninput="saveSettingsAndRender()" />
+              </div>
+              <div class="form-group">
+                <label>NIP</label>
+                <input type="text" id="sSig2Nip" value="NIP. 19750512 200003 1 002" oninput="saveSettingsAndRender()" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Upload TTD Kanan (PNG Transparan)</label>
+              <input type="file" accept="image/*" onchange="uploadAsset(event, 'sig2Img')" />
+              <button class="btn btn-danger-ghost" type="button" onclick="clearAsset('sig2Img')">Hapus</button>
+            </div>
+            <div class="form-group">
+              <label>Upload Stempel Sekolah (PNG Transparan)</label>
+              <input type="file" accept="image/*" onchange="uploadAsset(event, 'stampImg')" />
+              <button class="btn btn-danger-ghost" type="button" onclick="clearAsset('stampImg')">Hapus</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: KERTAS & DESAIN -->
+        <div id="tab-desain" class="tab-pane">
+          <div class="section-title">Ukuran &amp; Orientasi Kertas</div>
+          <div class="pill-group" style="margin-bottom:14px;">
+            <button type="button" class="pill-opt active" id="btnOrientLandscape" onclick="setOrientation('landscape')">
+              📄 A4 Landscape<br><span style="font-weight:400; font-size:11px;">297 × 210 mm</span>
+            </button>
+            <button type="button" class="pill-opt" id="btnOrientPortrait" onclick="setOrientation('portrait')">
+              📃 A4 Portrait<br><span style="font-weight:400; font-size:11px;">210 × 297 mm</span>
+            </button>
+          </div>
+
+          <div class="section-title">Tema Visual Sertifikat</div>
+          <div class="theme-grid" id="themeGrid">
+            <button type="button" class="theme-card active" data-theme="theme-klasik" onclick="setTheme('theme-klasik')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#1e3a8a 50%,#b45309 50%);"></span>
+              <span>Klasik Navy</span>
+            </button>
+            <button type="button" class="theme-card" data-theme="theme-modern" onclick="setTheme('theme-modern')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#065f46 50%,#10b981 50%);"></span>
+              <span>Modern Hijau</span>
+            </button>
+            <button type="button" class="theme-card" data-theme="theme-burgundy" onclick="setTheme('theme-burgundy')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#7f1d1d 50%,#ca8a04 50%);"></span>
+              <span>Burgundy Emas</span>
+            </button>
+            <button type="button" class="theme-card" data-theme="theme-royal" onclick="setTheme('theme-royal')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#18181b 50%,#d97706 50%);"></span>
+              <span>Royal Gold</span>
+            </button>
+            <button type="button" class="theme-card" data-theme="theme-indigo" onclick="setTheme('theme-indigo')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#312e81 50%,#6366f1 50%);"></span>
+              <span>Indigo Ungu</span>
+            </button>
+            <button type="button" class="theme-card" data-theme="theme-teal" onclick="setTheme('theme-teal')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#0f766e 50%,#f59e0b 50%);"></span>
+              <span>Teal Nusantara</span>
+            </button>
+          </div>
+
+          <div class="section-title">Opsi Tambahan</div>
+          <label class="check-row">
+            <input type="checkbox" id="sShowWatermark" checked onchange="saveSettingsAndRender()" />
+            <span>Tampilkan Watermark latar tipis</span>
+          </label>
+          <div class="form-group" style="margin-top:8px;">
+            <label>Teks Watermark</label>
+            <input type="text" id="sWatermarkText" value="SERTIFIKAT PENGHARGAAN" oninput="saveSettingsAndRender()" />
+          </div>
+
+          <div class="card-box" style="margin-top:16px;">
+            <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Tips Cetak PDF Presisi:</div>
+            <div style="font-size:11.5px; color:#475569; line-height:1.5;">
+              Saat dialog cetak muncul, pilih <b>Save as PDF</b>, pastikan <b>Margins: None</b>, dan centang <b>Background graphics</b> agar bingkai &amp; warna ikut tercetak sempurna.
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RIGHT PREVIEW -->
+    <main class="preview-pane">
+      <div class="preview-toolbar">
+        <div class="preview-nav">
+          <button class="btn btn-outline btn-sm" onclick="prevItem()">◀ Sebelumnya</button>
+          <span id="previewCounter">Data 1 dari 1</span>
+          <button class="btn btn-outline btn-sm" onclick="nextItem()">Berikutnya ▶</button>
+        </div>
+        <div style="font-size:12px; color:#475569; font-weight:600;" id="paperInfoLabel">
+          A4 Landscape (297 × 210 mm)
+        </div>
+      </div>
+      <div class="preview-stage" id="previewStage">
+        <div class="preview-scaler" id="previewScaler"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- PRINT AREA -->
+  <div id="printArea"></div>
+
+  <script>
+    const STORAGE_KEY = 'cert_gen_v3_state';
+
+    const CATEGORY_META = {
+      juara_kelas: {
+        badge: 'PENGHARGAAN PRESTASI AKADEMIK',
+        title: 'SERTIFIKAT',
+        label: 'Juara Kelas'
+      },
+      juara_umum: {
+        badge: 'PENGHARGAAN JUARA UMUM ANGKATAN',
+        title: 'SERTIFIKAT',
+        label: 'Juara Umum Angkatan'
+      },
+      peminjam_koleksi: {
+        badge: 'APRESIASI LITERASI PERPUSTAKAAN',
+        title: 'SERTIFIKAT',
+        label: 'Pemustaka Peminjam Koleksi'
+      },
+      pengunjung_baca: {
+        badge: 'APRESIASI LITERASI PERPUSTAKAAN',
+        title: 'SERTIFIKAT',
+        label: 'Pemustaka Pengunjung Baca'
+      }
+    };
+
+    const DEFAULT_SETTINGS = {
+      orientation: 'landscape',
+      theme: 'theme-klasik',
+      kopMode: 'placeholder',
+      kopHeight: 32,
+      kopHideBorder: false,
+      kopOrg: 'PEMERINTAH PROVINSI KALIMANTAN TENGAH',
+      kopSchool: 'SMK NEGERI 1 SAMPIT',
+      kopAddr: 'Jl. Gunung Bromo No. 1, Sampit — Kalimantan Tengah',
+      noPrefix: '421.5/',
+      noSuffix: '/SMKN1-SPT/2026',
+      tempatTgl: 'Sampit, 16 Desember 2026',
+      sigCount: '2',
+      sig1Role: 'Kepala Perpustakaan,',
+      sig1Name: 'Nama Kepala Perpustakaan, S.Pd.',
+      sig1Nip: 'NIP. 19800101 200501 1 001',
+      sig2Role: 'Kepala Sekolah,',
+      sig2Name: 'Nama Kepala Sekolah, M.Pd.',
+      sig2Nip: 'NIP. 19750512 200003 1 002',
+      showWatermark: true,
+      watermarkText: 'PENGHARGAAN',
+      kopImg: '',
+      sig1Img: '',
+      sig2Img: '',
+      stampImg: ''
+    };
+
+    function makeDefaultItem(cat = 'juara_kelas', idx = 1) {
+      const num = String(idx).padStart(3, '0');
+      return {
+        id: Date.now() + Math.random(),
+        kategori: cat,
+        nama: 'Alfixah Muhtardo',
+        nis: '17137',
+        kelas: 'X PM 2',
+        ttl: 'Banyumas, 22 Februari 2010',
+        nomor: `421.5/${num}/SMKN1-SPT/2026`,
+        peringkat: 'Peringkat I (Pertama)',
+        angkatan: 'Angkatan Kelas X',
+        jlhNilai: '1090',
+        nilai: '83,85',
+        jumlahPinjam: '48 Eksemplar',
+        jumlahKunjungan: '76 Kunjungan',
+        predikatPemustaka: 'Terbaik I',
+        semester: 'Ganjil',
+        tahun: '2026/2027'
+      };
+    }
+
+    let state = {
+      settings: { ...DEFAULT_SETTINGS },
+      items: [makeDefaultItem('juara_kelas', 1)],
+      activeIndex: 0
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+          if (Array.isArray(parsed.items) && parsed.items.length > 0) state.items = parsed.items;
+          if (typeof parsed.activeIndex === 'number') {
+            state.activeIndex = Math.min(Math.max(0, parsed.activeIndex), state.items.length - 1);
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal memuat state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Gagal menyimpan state (mungkin gambar terlalu besar):', e);
+      }
+    }
+
+    // ==================== UI SYNC ====================
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    function populateSettingsUI() {
+      const s = state.settings;
+      document.getElementById('sKopMode').value = s.kopMode;
+      document.getElementById('sKopHeight').value = s.kopHeight;
+      document.getElementById('kopHeightVal').textContent = s.kopHeight;
+      document.getElementById('sKopHideBorder').checked = s.kopHideBorder;
+      document.getElementById('sKopOrg').value = s.kopOrg;
+      document.getElementById('sKopSchool').value = s.kopSchool;
+      document.getElementById('sKopAddr').value = s.kopAddr;
+      document.getElementById('sNoPrefix').value = s.noPrefix;
+      document.getElementById('sNoSuffix').value = s.noSuffix;
+      document.getElementById('sTempatTgl').value = s.tempatTgl;
+      document.getElementById('sSigCount').value = s.sigCount;
+      document.getElementById('sSig1Role').value = s.sig1Role;
+      document.getElementById('sSig1Name').value = s.sig1Name;
+      document.getElementById('sSig1Nip').value = s.sig1Nip;
+      document.getElementById('sSig2Role').value = s.sig2Role;
+      document.getElementById('sSig2Name').value = s.sig2Name;
+      document.getElementById('sSig2Nip').value = s.sig2Nip;
+      updateThemeUI();
+      document.getElementById('sShowWatermark').checked = s.showWatermark;
+      document.getElementById('sWatermarkText').value = s.watermarkText;
+
+      toggleKopModeUI();
+      toggleSigUI();
+      updateOrientationUI();
+    }
+
+    function toggleKopModeUI() {
+      const mode = document.getElementById('sKopMode').value;
+      document.getElementById('kopPlaceholderOpts').style.display = mode === 'placeholder' ? 'block' : 'none';
+      document.getElementById('kopImageOpts').style.display = mode === 'image' ? 'block' : 'none';
+      document.getElementById('kopTextOpts').style.display = mode === 'text' ? 'block' : 'none';
+    }
+
+    function toggleSigUI() {
+      const cnt = document.getElementById('sSigCount').value;
+      document.getElementById('sigLeftBox').style.display = cnt === '2' ? 'block' : 'none';
+    }
+
+    function updateOrientationUI() {
+      const isLand = state.settings.orientation === 'landscape';
+      document.getElementById('btnOrientLandscape').classList.toggle('active', isLand);
+      document.getElementById('btnOrientPortrait').classList.toggle('active', !isLand);
+      document.getElementById('paperInfoLabel').textContent = isLand
+        ? 'A4 Landscape (297 × 210 mm)'
+        : 'A4 Portrait (210 × 297 mm)';
+      document.getElementById('dynamicPageStyle').textContent =
+        `@page { size: A4 ${state.settings.orientation}; margin: 0; }`;
+    }
+
+    function setOrientation(orient) {
+      state.settings.orientation = orient;
+      updateOrientationUI();
+      saveState();
+      renderPreview();
+    }
+
+    function updateThemeUI() {
+      document.querySelectorAll('#themeGrid .theme-card').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-theme') === state.settings.theme);
+      });
+    }
+
+    function setTheme(themeName) {
+      state.settings.theme = themeName;
+      updateThemeUI();
+      saveState();
+      renderPreview();
+    }
+
+    function saveSettingsAndRender() {
+      const s = state.settings;
+      s.kopMode = document.getElementById('sKopMode').value;
+      s.kopHeight = Number(document.getElementById('sKopHeight').value) || 32;
+      document.getElementById('kopHeightVal').textContent = s.kopHeight;
+      s.kopHideBorder = document.getElementById('sKopHideBorder').checked;
+      s.kopOrg = document.getElementById('sKopOrg').value;
+      s.kopSchool = document.getElementById('sKopSchool').value;
+      s.kopAddr = document.getElementById('sKopAddr').value;
+      s.noPrefix = document.getElementById('sNoPrefix').value;
+      s.noSuffix = document.getElementById('sNoSuffix').value;
+      s.tempatTgl = document.getElementById('sTempatTgl').value;
+      s.sigCount = document.getElementById('sSigCount').value;
+      s.sig1Role = document.getElementById('sSig1Role').value;
+      s.sig1Name = document.getElementById('sSig1Name').value;
+      s.sig1Nip = document.getElementById('sSig1Nip').value;
+      s.sig2Role = document.getElementById('sSig2Role').value;
+      s.sig2Name = document.getElementById('sSig2Name').value;
+      s.sig2Nip = document.getElementById('sSig2Nip').value;
+
+      s.showWatermark = document.getElementById('sShowWatermark').checked;
+      s.watermarkText = document.getElementById('sWatermarkText').value;
+
+      toggleKopModeUI();
+      toggleSigUI();
+      saveState();
+      renderPreview();
+    }
+
+    function populateFormFromActive() {
+      const item = state.items[state.activeIndex];
+      if (!item) return;
+      document.getElementById('fKategori').value = item.kategori;
+      document.getElementById('fNama').value = item.nama || '';
+      document.getElementById('fNis').value = item.nis || '';
+      document.getElementById('fKelas').value = item.kelas || '';
+      document.getElementById('fTtl').value = item.ttl || '';
+      document.getElementById('fNomor').value = item.nomor || '';
+      document.getElementById('fPeringkat').value = item.peringkat || 'Peringkat I (Pertama)';
+      document.getElementById('fAngkatan').value = item.angkatan || '';
+      document.getElementById('fJlhNilai').value = item.jlhNilai || '';
+      document.getElementById('fNilai').value = item.nilai || '';
+      document.getElementById('fJumlahPinjam').value = item.jumlahPinjam || '';
+      document.getElementById('fJumlahKunjungan').value = item.jumlahKunjungan || '';
+      document.getElementById('fPredikatPemustaka').value = item.predikatPemustaka || '';
+      const semVal = item.semester || 'Ganjil';
+      const semEl = document.getElementById('fSemester');
+      if (![...semEl.options].some(o => o.value === semVal)) {
+        semEl.add(new Option(semVal, semVal));
+      }
+      semEl.value = semVal;
+
+      const thnVal = item.tahun || '2026/2027';
+      const thnEl = document.getElementById('fTahun');
+      if (![...thnEl.options].some(o => o.value === thnVal)) {
+        thnEl.add(new Option(thnVal, thnVal));
+      }
+      thnEl.value = thnVal;
+
+      updateDynamicFields(item.kategori);
+    }
+
+    function updateDynamicFields(cat) {
+      document.querySelectorAll('.dyn-field').forEach(el => {
+        const list = (el.getAttribute('data-for') || '').split(' ');
+        el.style.display = list.includes(cat) ? 'block' : 'none';
+      });
+    }
+
+    function onCategoryChange() {
+      const cat = document.getElementById('fKategori').value;
+      updateDynamicFields(cat);
+      syncFormToActive();
+    }
+
+    function syncFormToActive() {
+      const item = state.items[state.activeIndex];
+      if (!item) return;
+      item.kategori = document.getElementById('fKategori').value;
+      item.nama = document.getElementById('fNama').value;
+      item.nis = document.getElementById('fNis').value;
+      item.kelas = document.getElementById('fKelas').value;
+      item.ttl = document.getElementById('fTtl').value;
+      item.nomor = document.getElementById('fNomor').value;
+      item.peringkat = document.getElementById('fPeringkat').value;
+      item.angkatan = document.getElementById('fAngkatan').value;
+      item.jlhNilai = document.getElementById('fJlhNilai').value;
+      item.nilai = document.getElementById('fNilai').value;
+      item.jumlahPinjam = document.getElementById('fJumlahPinjam').value;
+      item.jumlahKunjungan = document.getElementById('fJumlahKunjungan').value;
+      item.predikatPemustaka = document.getElementById('fPredikatPemustaka').value;
+      item.semester = document.getElementById('fSemester').value;
+      item.tahun = document.getElementById('fTahun').value;
+
+      saveState();
+      renderQueue();
+      renderPreview();
+    }
+
+    function autoGenerateNumber() {
+      const num = String(state.activeIndex + 1).padStart(3, '0');
+      const full = `${state.settings.noPrefix}${num}${state.settings.noSuffix}`;
+      document.getElementById('fNomor').value = full;
+      syncFormToActive();
+    }
+
+    function renumberAll() {
+      state.items.forEach((it, i) => {
+        const num = String(i + 1).padStart(3, '0');
+        it.nomor = `${state.settings.noPrefix}${num}${state.settings.noSuffix}`;
+      });
+      populateFormFromActive();
+      saveState();
+      renderQueue();
+      renderPreview();
+    }
+
+    // ==================== QUEUE ACTIONS ====================
+    function addNewToQueue() {
+      const cat = document.getElementById('fKategori').value;
+      const item = makeDefaultItem(cat, state.items.length + 1);
+      item.nama = 'Nama Penerima Baru';
+      item.nomor = `${state.settings.noPrefix}${String(state.items.length + 1).padStart(3, '0')}${state.settings.noSuffix}`;
+      state.items.push(item);
+      state.activeIndex = state.items.length - 1;
+      populateFormFromActive();
+      saveState();
+      renderQueue();
+      renderPreview();
+    }
+
+    function duplicateActive() {
+      const cur = state.items[state.activeIndex];
+      if (!cur) return;
+      const copy = { ...cur, id: Date.now() + Math.random() };
+      copy.nomor = `${state.settings.noPrefix}${String(state.items.length + 1).padStart(3, '0')}${state.settings.noSuffix}`;
+      state.items.push(copy);
+      state.activeIndex = state.items.length - 1;
+      populateFormFromActive();
+      saveState();
+      renderQueue();
+      renderPreview();
+    }
+
+    function selectItem(idx) {
+      state.activeIndex = idx;
+      populateFormFromActive();
+      saveState();
+      renderQueue();
+      renderPreview();
+    }
+
+    function deleteItem(idx, e) {
+      e.stopPropagation();
+      if (state.items.length === 1) {
+        alert('Minimal harus ada 1 data sertifikat.');
+        return;
+      }
+      state.items.splice(idx, 1);
+      if (state.activeIndex >= state.items.length) state.activeIndex = state.items.length - 1;
+      populateFormFromActive();
+      saveState();
+      renderQueue();
+      renderPreview();
+    }
+
+    function clearQueue() {
+      if (!confirm('Reset antrean menjadi 1 data default?')) return;
+      state.items = [makeDefaultItem('juara_kelas', 1)];
+      state.activeIndex = 0;
+      populateFormFromActive();
+      saveState();
+      renderQueue();
+      renderPreview();
+    }
+
+    function loadSampleData() {
+      state.items = [
+        {
+          ...makeDefaultItem('juara_kelas', 1),
+          nama: 'Alfixah Muhtardo', nis: '17137', kelas: 'X PM 2',
+          ttl: 'Banyumas, 22 Februari 2010',
+          peringkat: 'Peringkat I (Pertama)', jlhNilai: '1090', nilai: '83,85'
+        },
+        {
+          ...makeDefaultItem('juara_umum', 2),
+          nama: 'Siti Nurhaliza Putri', nis: '202301015', kelas: 'XII AKL 2',
+          ttl: 'Sampit, 14 Agustus 2008',
+          angkatan: 'Angkatan Kelas XII', jlhNilai: '1253', nilai: '96,40'
+        },
+        {
+          ...makeDefaultItem('peminjam_koleksi', 3),
+          nama: 'Dimas Prasetyo', nis: '202402041', kelas: 'XI MPLB 1',
+          ttl: 'Palangka Raya, 03 Mei 2009',
+          jumlahPinjam: '52 Eksemplar', predikatPemustaka: 'Terbaik I'
+        },
+        {
+          ...makeDefaultItem('pengunjung_baca', 4),
+          nama: 'Nadia Kusuma Wardani', nis: '202501102', kelas: 'X DKV 2',
+          ttl: 'Sampit, 19 November 2010',
+          jumlahKunjungan: '84 Kunjungan', predikatPemustaka: 'Teraktif I'
+        }
+      ];
+      renumberAll();
+    }
+
+    function prevItem() {
+      if (state.activeIndex > 0) selectItem(state.activeIndex - 1);
+    }
+    function nextItem() {
+      if (state.activeIndex < state.items.length - 1) selectItem(state.activeIndex + 1);
+    }
+
+    function renderQueue() {
+      const list = document.getElementById('queueList');
+      const count = state.items.length;
+      document.getElementById('queueCountTop').textContent = count;
+      document.getElementById('queueCountTab').textContent = count;
+      document.getElementById('previewCounter').textContent = `Data ${state.activeIndex + 1} dari ${count}`;
+
+      list.innerHTML = '';
+      state.items.forEach((it, idx) => {
+        const meta = CATEGORY_META[it.kategori] || CATEGORY_META.juara_kelas;
+        const div = document.createElement('div');
+        div.className = 'queue-item' + (idx === state.activeIndex ? ' active' : '');
+        div.onclick = () => selectItem(idx);
+        div.innerHTML = `
+          <div class="queue-item-info">
+            <div class="queue-item-name">${idx + 1}. ${escapeHtml(it.nama || '(Tanpa Nama)')}</div>
+            <div class="queue-item-sub">${escapeHtml(meta.label)} • ${escapeHtml(it.kelas || '-')}</div>
+          </div>
+          <button class="btn btn-danger-ghost" type="button" onclick="deleteItem(${idx}, event)" title="Hapus">✕</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    // ==================== CERTIFICATE RENDERING ====================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buildDescriptionHtml(it) {
+      const sem = escapeHtml(it.semester || 'Ganjil');
+      const thn = escapeHtml(it.tahun || '2026/2027');
+      if (it.kategori === 'juara_kelas') {
+        return `Diberikan sebagai penghargaan atas prestasi akademik yang membanggakan sebagai <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> di kelas <b>${escapeHtml(it.kelas || '-')}</b> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
+      }
+      if (it.kategori === 'juara_umum') {
+        return `Diberikan sebagai penghargaan tertinggi atas capaian prestasi akademik terbaik sebagai <span class="cert-highlight">Juara Umum ${escapeHtml(it.angkatan || 'Angkatan')}</span> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
+      }
+      if (it.kategori === 'peminjam_koleksi') {
+        const pred = it.predikatPemustaka ? ` (${escapeHtml(it.predikatPemustaka)})` : '';
+        return `Diberikan sebagai bentuk apresiasi atas ketekunan dan partisipasi aktif sebagai <span class="cert-highlight">Pemustaka Peminjam Koleksi Teraktif${pred}</span> di Perpustakaan Sekolah pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
+      }
+      const pred = it.predikatPemustaka ? ` (${escapeHtml(it.predikatPemustaka)})` : '';
+      return `Diberikan sebagai bentuk apresiasi atas minat baca dan keaktifan kunjungan sebagai <span class="cert-highlight">Pemustaka Pengunjung Baca Teraktif${pred}</span> di Perpustakaan Sekolah pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
+    }
+
+    function buildStatPillHtml(it) {
+      if (it.kategori === 'juara_kelas' || it.kategori === 'juara_umum') {
+        const parts = [];
+        if (it.jlhNilai) parts.push(`<span>Jumlah Nilai: <b>${escapeHtml(it.jlhNilai)}</b></span>`);
+        if (it.nilai) parts.push(`<span>Rata-rata: <b>${escapeHtml(it.nilai)}</b></span>`);
+        if (parts.length > 0) {
+          return `<div class="cert-stat-pill">${parts.join('<span style="color:#cbd5e1;">|</span>')}</div>`;
+        }
+        return '';
+      }
+      if (it.kategori === 'peminjam_koleksi' && it.jumlahPinjam) {
+        return `<div class="cert-stat-pill"><span>📚 Total Koleksi Dipinjam: <b>${escapeHtml(it.jumlahPinjam)}</b></span></div>`;
+      }
+      if (it.kategori === 'pengunjung_baca' && it.jumlahKunjungan) {
+        return `<div class="cert-stat-pill"><span>📖 Total Kunjungan Baca: <b>${escapeHtml(it.jumlahKunjungan)}</b></span></div>`;
+      }
+      return '';
+    }
+
+    function buildKopHtml() {
+      const s = state.settings;
+      const h = `${s.kopHeight}mm`;
+      if (s.kopMode === 'image' && s.kopImg) {
+        return `<div class="cert-kop-slot" style="height:${h};"><img src="${s.kopImg}" class="kop-image" alt="Kop Surat" /></div>`;
+      }
+      if (s.kopMode === 'text') {
+        return `
+          <div class="cert-kop-slot" style="min-height:${h};">
+            <div class="kop-text-box">
+              <div class="kop-org">${escapeHtml(s.kopOrg)}</div>
+              <div class="kop-school">${escapeHtml(s.kopSchool)}</div>
+              <div class="kop-addr">${escapeHtml(s.kopAddr)}</div>
+            </div>
+          </div>`;
+      }
+      const cls = s.kopHideBorder ? 'kop-placeholder blank-print' : 'kop-placeholder';
+      return `
+        <div class="cert-kop-slot" style="height:${h};">
+          <div class="${cls}">
+            <b>AREA KOP SURAT (Tinggi ${s.kopHeight} mm)</b>
+            <span>Kop akan dimasukkan belakangan — Anda dapat upload gambar kop atau sembunyikan garis ini di tab "3. Kop &amp; TTD"</span>
+          </div>
+        </div>`;
+    }
+
+    function buildCornerSvg(color) {
+      return `
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 38V6C2 3.79 3.79 2 6 2H38" stroke="${color}" stroke-width="2.5"/>
+          <path d="M8 30V10C8 8.9 8.9 8 10 8H30" stroke="${color}" stroke-width="1.2" opacity="0.7"/>
+          <circle cx="8" cy="8" r="2.5" fill="${color}"/>
+        </svg>`;
+    }
+
+    function createCertificateElement(item) {
+      const s = state.settings;
+      const meta = CATEGORY_META[item.kategori] || CATEGORY_META.juara_kelas;
+      const accentMap = {
+        'theme-klasik': '#b45309',
+        'theme-modern': '#059669',
+        'theme-burgundy': '#ca8a04',
+        'theme-royal': '#d97706',
+        'theme-indigo': '#6366f1',
+        'theme-teal': '#f59e0b'
+      };
+      const accentColor = accentMap[s.theme] || '#b45309';
+
+      const page = document.createElement('div');
+      page.className = `cert-page ${s.orientation} ${s.theme}`;
+
+      const nisPart = item.nis ? `NIS/NISN: ${escapeHtml(item.nis)}` : '';
+      const kelasPart = item.kelas ? `Kelas: ${escapeHtml(item.kelas)}` : '';
+      const metaLine = [nisPart, kelasPart].filter(Boolean).join('  •  ');
+
+      page.innerHTML = `
+        <div class="cert-frame">
+          <div class="corner-ornament corner-tl">${buildCornerSvg(accentColor)}</div>
+          <div class="corner-ornament corner-tr">${buildCornerSvg(accentColor)}</div>
+          <div class="corner-ornament corner-bl">${buildCornerSvg(accentColor)}</div>
+          <div class="corner-ornament corner-br">${buildCornerSvg(accentColor)}</div>
+
+          ${s.showWatermark ? `<div class="cert-watermark">${escapeHtml(s.watermarkText)}</div>` : ''}
+
+          ${buildKopHtml()}
+
+          <div class="cert-body">
+            <h2 class="cert-title-main">${meta.title}</h2>
+            ${item.nomor ? `<div class="cert-number">Nomor: ${escapeHtml(item.nomor)}</div>` : ''}
+            <div class="cert-badge">${meta.badge}</div>
+            <div class="cert-given-to">Diberikan kepada:</div>
+            <div class="cert-recipient-name">${escapeHtml(item.nama || 'Nama Penerima')}</div>
+            ${metaLine ? `<div class="cert-meta-line">${metaLine}</div>` : ''}
+            ${item.ttl ? `<div class="cert-ttl-line">Tempat, Tanggal Lahir: ${escapeHtml(item.ttl)}</div>` : ''}
+            <div class="cert-description">${buildDescriptionHtml(item)}</div>
+            ${buildStatPillHtml(item)}
+          </div>
+
+          <div class="cert-footer">
+            <div class="cert-sigs ${s.sigCount === '1' ? 'single-right' : ''}">
+              ${s.sigCount === '2' ? `
+                <div class="sig-block">
+                  <div class="sig-date">&nbsp;</div>
+                  <div class="sig-role">${escapeHtml(s.sig1Role)}</div>
+                  <div class="sig-space">
+                    ${s.sig1Img ? `<img src="${s.sig1Img}" class="sig-img" alt="TTD 1" />` : ''}
+                  </div>
+                  <div class="sig-name">${escapeHtml(s.sig1Name)}</div>
+                  <div class="sig-nip">${escapeHtml(s.sig1Nip)}</div>
+                </div>` : ''}
+
+              <div class="sig-block">
+                <div class="sig-date">${escapeHtml(s.tempatTgl)}</div>
+                <div class="sig-role">${escapeHtml(s.sig2Role)}</div>
+                <div class="sig-space">
+                  ${s.stampImg ? `<img src="${s.stampImg}" class="stamp-img" alt="Stempel" />` : ''}
+                  ${s.sig2Img ? `<img src="${s.sig2Img}" class="sig-img" alt="TTD 2" />` : ''}
+                </div>
+                <div class="sig-name">${escapeHtml(s.sig2Name)}</div>
+                <div class="sig-nip">${escapeHtml(s.sig2Nip)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      return page;
+    }
+
+    function renderPreview() {
+      const scaler = document.getElementById('previewScaler');
+      scaler.innerHTML = '';
+      const item = state.items[state.activeIndex];
+      if (!item) return;
+
+      const certEl = createCertificateElement(item);
+      scaler.appendChild(certEl);
+      fitPreviewScale();
+    }
+
+    function fitPreviewScale() {
+      const stage = document.getElementById('previewStage');
+      const scaler = document.getElementById('previewScaler');
+      const certEl = scaler.querySelector('.cert-page');
+      if (!stage || !certEl) return;
+
+      const isLand = state.settings.orientation === 'landscape';
+      const targetW = isLand ? 1122.5 : 793.7;
+      const targetH = isLand ? 793.7 : 1122.5;
+      const availW = stage.clientWidth - 48;
+      const availH = stage.clientHeight - 48;
+
+      const scale = Math.min(availW / targetW, availH / targetH, 1);
+      scaler.style.transform = `scale(${scale})`;
+      scaler.style.width = targetW + 'px';
+      scaler.style.height = targetH + 'px';
+      scaler.style.marginBottom = `-${targetH * (1 - scale)}px`;
+    }
+
+    window.addEventListener('resize', fitPreviewScale);
+
+    // ==================== PRINT / PDF ====================
+    function printSingle() {
+      const printArea = document.getElementById('printArea');
+      printArea.innerHTML = '';
+      const item = state.items[state.activeIndex];
+      if (!item) return;
+      printArea.appendChild(createCertificateElement(item));
+      setTimeout(() => window.print(), 150);
+    }
+
+    function printAll() {
+      const printArea = document.getElementById('printArea');
+      printArea.innerHTML = '';
+      state.items.forEach(it => {
+        printArea.appendChild(createCertificateElement(it));
+      });
+      setTimeout(() => window.print(), 250);
+    }
+
+    // ==================== ASSET UPLOAD ====================
+    function uploadAsset(e, key) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.settings[key] = ev.target.result;
+        saveState();
+        renderPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAsset(key) {
+      state.settings[key] = '';
+      saveState();
+      renderPreview();
+    }
+
+    // ==================== EXCEL TEMPLATE & IMPORT ====================
+    function downloadExcelTemplate() {
+      if (typeof XLSX === 'undefined') {
+        alert('Library Excel (SheetJS) gagal dimuat. Pastikan koneksi internet aktif.');
+        return;
+      }
+      const rows = [
+        {
+          kategori: 'juara_kelas',
+          nama: 'Alfixah Muhtardo',
+          nis: '17137',
+          kelas: 'X PM 2',
+          ttl: 'Banyumas, 22 Februari 2010',
+          nomor: '421.5/001/SMKN1-SPT/2026',
+          peringkat: 'Peringkat I (Pertama)',
+          angkatan: '',
+          jumlah_nilai: '1090',
+          rata_rata: '83,85',
+          jumlah_pinjam: '',
+          jumlah_kunjungan: '',
+          predikat_pemustaka: '',
+          semester: 'Ganjil',
+          tahun_pelajaran: '2026/2027'
+        },
+        {
+          kategori: 'juara_umum',
+          nama: 'Siti Nurhaliza Putri',
+          nis: '202301015',
+          kelas: 'XII AKL 2',
+          ttl: 'Sampit, 14 Agustus 2008',
+          nomor: '421.5/002/SMKN1-SPT/2026',
+          peringkat: '',
+          angkatan: 'Angkatan Kelas XII',
+          jumlah_nilai: '1253',
+          rata_rata: '96,40',
+          jumlah_pinjam: '',
+          jumlah_kunjungan: '',
+          predikat_pemustaka: '',
+          semester: 'Ganjil',
+          tahun_pelajaran: '2026/2027'
+        },
+        {
+          kategori: 'peminjam_koleksi',
+          nama: 'Dimas Prasetyo',
+          nis: '202402041',
+          kelas: 'XI MPLB 1',
+          ttl: 'Palangka Raya, 03 Mei 2009',
+          nomor: '421.5/003/SMKN1-SPT/2026',
+          peringkat: '',
+          angkatan: '',
+          jumlah_nilai: '',
+          rata_rata: '',
+          jumlah_pinjam: '52 Eksemplar',
+          jumlah_kunjungan: '',
+          predikat_pemustaka: 'Terbaik I',
+          semester: 'Ganjil',
+          tahun_pelajaran: '2026/2027'
+        },
+        {
+          kategori: 'pengunjung_baca',
+          nama: 'Nadia Kusuma Wardani',
+          nis: '202501102',
+          kelas: 'X DKV 2',
+          ttl: 'Sampit, 19 November 2010',
+          nomor: '421.5/004/SMKN1-SPT/2026',
+          peringkat: '',
+          angkatan: '',
+          jumlah_nilai: '',
+          rata_rata: '',
+          jumlah_pinjam: '',
+          jumlah_kunjungan: '84 Kunjungan',
+          predikat_pemustaka: 'Teraktif I',
+          semester: 'Ganjil',
+          tahun_pelajaran: '2026/2027'
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data_Sertifikat');
+      XLSX.writeFile(wb, 'Template_Sertifikat.xlsx');
+    }
+
+    function handleExcelImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        alert('Library Excel (SheetJS) belum termuat.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+          const ws = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(ws, { defval: '' });
+          if (!json.length) {
+            alert('File Excel kosong.');
+            return;
+          }
+          const validCats = ['juara_kelas', 'juara_umum', 'peminjam_koleksi', 'pengunjung_baca'];
+          const imported = json.map((r, idx) => {
+            const rawCat = String(r.kategori || 'juara_kelas').trim().toLowerCase();
+            const cat = validCats.includes(rawCat) ? rawCat : 'juara_kelas';
+            const num = String(idx + 1).padStart(3, '0');
+            return {
+              id: Date.now() + idx + Math.random(),
+              kategori: cat,
+              nama: String(r.nama || ''),
+              nis: String(r.nis || r.nisn || ''),
+              kelas: String(r.kelas || ''),
+              ttl: String(r.ttl || ''),
+              nomor: String(r.nomor || r.nomor_surat || `${state.settings.noPrefix}${num}${state.settings.noSuffix}`),
+              peringkat: String(r.peringkat || 'Peringkat I (Pertama)'),
+              angkatan: String(r.angkatan || 'Angkatan Kelas X'),
+              jlhNilai: String(r.jumlah_nilai || r.jlh_nilai || ''),
+              nilai: String(r.rata_rata || r.nilai || ''),
+              jumlahPinjam: String(r.jumlah_pinjam || ''),
+              jumlahKunjungan: String(r.jumlah_kunjungan || ''),
+              predikatPemustaka: String(r.predikat_pemustaka || ''),
+              semester: String(r.semester || 'Ganjil'),
+              tahun: String(r.tahun_pelajaran || '2026/2027')
+            };
+          });
+          state.items = imported;
+          state.activeIndex = 0;
+          populateFormFromActive();
+          saveState();
+          renderQueue();
+          renderPreview();
+          alert(`Berhasil mengimpor ${imported.length} data sertifikat!`);
+        } catch (err) {
+          alert('Gagal membaca file Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
+
+    // ==================== INIT ====================
+    loadState();
+    populateSettingsUI();
+    populateFormFromActive();
+    renderQueue();
+    renderPreview();
+  </script>
+</body>
+</html>
