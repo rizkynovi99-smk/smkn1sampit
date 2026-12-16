@@ -458,6 +458,64 @@
       border-bottom: 2px solid #f59e0b;
     }
 
+    /* Theme: Rose Gold Pastel */
+    .theme-rose .cert-frame {
+      border: 3px solid #9f1239;
+      outline: 1.5px solid #e11d48;
+      outline-offset: -6px;
+    }
+    .theme-rose .cert-title-main { color: #881337; }
+    .theme-rose .cert-accent { color: #be123c; }
+    .theme-rose .cert-badge {
+      background: linear-gradient(135deg, #9f1239, #be123c);
+      color: #fff1f2;
+      border: 1px solid #fda4af;
+    }
+    .theme-rose .cert-recipient-name {
+      color: #4c0519;
+      border-bottom: 2px solid #e11d48;
+    }
+
+    /* Theme: Biru Langit Cerah */
+    .theme-sky .cert-frame {
+      border: 3px solid #0369a1;
+      outline: 2px solid #38bdf8;
+      outline-offset: -6px;
+    }
+    .theme-sky .cert-title-main { color: #0c4a6e; }
+    .theme-sky .cert-accent { color: #0284c7; }
+    .theme-sky .cert-badge {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+      color: #f0f9ff;
+      border: 1px solid #7dd3fc;
+    }
+    .theme-sky .cert-recipient-name {
+      color: #0c4a6e;
+      border-bottom: 2px solid #0ea5e9;
+    }
+
+    /* Background Patterns */
+    .bg-parchment .cert-frame {
+      background: radial-gradient(circle at center, #fffdf9 35%, #fdf6e7 100%) !important;
+    }
+    .bg-guilloche .cert-frame {
+      background-color: #ffffff !important;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 30 Q15 10 30 30 T60 30 M0 15 Q15 -5 30 15 T60 15 M0 45 Q15 25 30 45 T60 45' fill='none' stroke='%2394a3b8' stroke-width='0.6' stroke-opacity='0.18'/%3E%3C/svg%3E") !important;
+    }
+    .bg-bokeh .cert-frame {
+      background:
+        radial-gradient(circle at 12% 18%, rgba(245, 158, 11, 0.09) 0%, transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(37, 99, 235, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.07) 0%, transparent 32%),
+        #ffffff !important;
+    }
+    .bg-dots .cert-frame {
+      background-color: #ffffff !important;
+      background-image: radial-gradient(#94a3b8 0.75px, transparent 0.75px) !important;
+      background-size: 14px 14px !important;
+      background-position: 0 0 !important;
+    }
+
     .theme-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -496,8 +554,8 @@
     /* Corner Ornaments */
     .corner-ornament {
       position: absolute;
-      width: 28px;
-      height: 28px;
+      width: 48px;
+      height: 48px;
       pointer-events: none;
       z-index: 2;
     }
@@ -1092,6 +1150,35 @@
               <span class="theme-swatch" style="background:linear-gradient(135deg,#0f766e 50%,#f59e0b 50%);"></span>
               <span>Teal Nusantara</span>
             </button>
+            <button type="button" class="theme-card" data-theme="theme-rose" onclick="setTheme('theme-rose')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#9f1239 50%,#fda4af 50%);"></span>
+              <span>Rose Gold</span>
+            </button>
+            <button type="button" class="theme-card" data-theme="theme-sky" onclick="setTheme('theme-sky')">
+              <span class="theme-swatch" style="background:linear-gradient(135deg,#0369a1 50%,#38bdf8 50%);"></span>
+              <span>Biru Langit</span>
+            </button>
+          </div>
+
+          <div class="section-title">Pola Latar Belakang (Background)</div>
+          <div class="form-group">
+            <select id="sBgPattern" onchange="saveSettingsAndRender()">
+              <option value="bg-bokeh">Gradasi Sudut Lembut (Aestetik)</option>
+              <option value="bg-parchment">Kertas Piagam Hangat (Cream)</option>
+              <option value="bg-guilloche">Pola Garis Halus (Guilloché)</option>
+              <option value="bg-dots">Titik Minimalis Halus</option>
+              <option value="bg-none">Putih Polos</option>
+            </select>
+          </div>
+
+          <div class="section-title">Gaya Sudut Estetik</div>
+          <div class="form-group">
+            <select id="sCornerStyle" onchange="saveSettingsAndRender()">
+              <option value="floral">Ukiran Floral / Daun Klasik</option>
+              <option value="ribbon">Sudut Pita Geometris Modern</option>
+              <option value="classic">Ornamen Garis Ganda</option>
+              <option value="minimal">Siku Minimalis Bersih</option>
+            </select>
           </div>
 
           <div class="section-title">Opsi Tambahan</div>
@@ -1164,6 +1251,8 @@
     const DEFAULT_SETTINGS = {
       orientation: 'landscape',
       theme: 'theme-klasik',
+      bgPattern: 'bg-bokeh',
+      cornerStyle: 'floral',
       kopMode: 'placeholder',
       kopHeight: 32,
       kopHideBorder: false,
@@ -1267,6 +1356,8 @@
       document.getElementById('sSig2Role').value = s.sig2Role;
       document.getElementById('sSig2Name').value = s.sig2Name;
       document.getElementById('sSig2Nip').value = s.sig2Nip;
+      document.getElementById('sBgPattern').value = s.bgPattern || 'bg-bokeh';
+      document.getElementById('sCornerStyle').value = s.cornerStyle || 'floral';
       updateThemeUI();
       document.getElementById('sShowWatermark').checked = s.showWatermark;
       document.getElementById('sWatermarkText').value = s.watermarkText;
@@ -1339,6 +1430,8 @@
       s.sig2Name = document.getElementById('sSig2Name').value;
       s.sig2Nip = document.getElementById('sSig2Nip').value;
 
+      s.bgPattern = document.getElementById('sBgPattern').value;
+      s.cornerStyle = document.getElementById('sCornerStyle').value;
       s.showWatermark = document.getElementById('sShowWatermark').checked;
       s.watermarkText = document.getElementById('sWatermarkText').value;
 
@@ -1627,12 +1720,39 @@
         </div>`;
     }
 
-    function buildCornerSvg(color) {
+    function buildCornerSvg(style, primary, accent) {
+      if (style === 'floral') {
+        return `
+          <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 54 C4 26, 26 4, 54 4" stroke="${primary}" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M10 46 C12 25, 25 12, 46 10" stroke="${accent}" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M6 28 C14 28, 22 20, 22 10 C14 12, 8 18, 6 28 Z" fill="${accent}" opacity="0.35"/>
+            <path d="M28 6 C28 14, 20 22, 10 22 C12 14, 18 8, 28 6 Z" fill="${primary}" opacity="0.28"/>
+            <circle cx="11" cy="11" r="3" fill="${accent}"/>
+            <circle cx="20" cy="20" r="1.8" fill="${primary}"/>
+          </svg>`;
+      }
+      if (style === 'ribbon') {
+        return `
+          <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="0,0 56,0 0,56" fill="${primary}" opacity="0.88"/>
+            <polygon points="0,0 40,0 0,40" fill="${accent}" opacity="0.9"/>
+            <polygon points="0,0 22,0 0,22" fill="${primary}"/>
+            <line x1="6" y1="46" x2="46" y2="6" stroke="#ffffff" stroke-width="1.2" opacity="0.65"/>
+          </svg>`;
+      }
+      if (style === 'minimal') {
+        return `
+          <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M4 36 V6 C4 4.9 4.9 4 6 4 H36" stroke="${primary}" stroke-width="2"/>
+            <circle cx="10" cy="10" r="2" fill="${accent}"/>
+          </svg>`;
+      }
       return `
-        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M2 38V6C2 3.79 3.79 2 6 2H38" stroke="${color}" stroke-width="2.5"/>
-          <path d="M8 30V10C8 8.9 8.9 8 10 8H30" stroke="${color}" stroke-width="1.2" opacity="0.7"/>
-          <circle cx="8" cy="8" r="2.5" fill="${color}"/>
+        <svg viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M3 52 V8 C3 5.2 5.2 3 8 3 H52" stroke="${accent}" stroke-width="2.6"/>
+          <path d="M10 42 V12 C10 10.9 10.9 10 12 10 H42" stroke="${primary}" stroke-width="1.4" opacity="0.75"/>
+          <rect x="7" y="7" width="6" height="6" rx="1" fill="${accent}"/>
         </svg>`;
     }
 
@@ -1645,12 +1765,26 @@
         'theme-burgundy': '#ca8a04',
         'theme-royal': '#d97706',
         'theme-indigo': '#6366f1',
-        'theme-teal': '#f59e0b'
+        'theme-teal': '#f59e0b',
+        'theme-rose': '#e11d48',
+        'theme-sky': '#38bdf8'
+      };
+      const primaryMap = {
+        'theme-klasik': '#1e3a8a',
+        'theme-modern': '#065f46',
+        'theme-burgundy': '#7f1d1d',
+        'theme-royal': '#18181b',
+        'theme-indigo': '#312e81',
+        'theme-teal': '#0f766e',
+        'theme-rose': '#9f1239',
+        'theme-sky': '#0369a1'
       };
       const accentColor = accentMap[s.theme] || '#b45309';
+      const primaryColor = primaryMap[s.theme] || '#1e3a8a';
+      const cornerSvg = buildCornerSvg(s.cornerStyle || 'floral', primaryColor, accentColor);
 
       const page = document.createElement('div');
-      page.className = `cert-page ${s.orientation} ${s.theme}`;
+      page.className = `cert-page ${s.orientation} ${s.theme} ${s.bgPattern || 'bg-bokeh'}`;
 
       const nisPart = item.nis ? `NIS/NISN: ${escapeHtml(item.nis)}` : '';
       const kelasPart = item.kelas ? `Kelas: ${escapeHtml(item.kelas)}` : '';
@@ -1658,10 +1792,10 @@
 
       page.innerHTML = `
         <div class="cert-frame">
-          <div class="corner-ornament corner-tl">${buildCornerSvg(accentColor)}</div>
-          <div class="corner-ornament corner-tr">${buildCornerSvg(accentColor)}</div>
-          <div class="corner-ornament corner-bl">${buildCornerSvg(accentColor)}</div>
-          <div class="corner-ornament corner-br">${buildCornerSvg(accentColor)}</div>
+          <div class="corner-ornament corner-tl">${cornerSvg}</div>
+          <div class="corner-ornament corner-tr">${cornerSvg}</div>
+          <div class="corner-ornament corner-bl">${cornerSvg}</div>
+          <div class="corner-ornament corner-br">${cornerSvg}</div>
 
           ${s.showWatermark ? `<div class="cert-watermark">${escapeHtml(s.watermarkText)}</div>` : ''}
 
