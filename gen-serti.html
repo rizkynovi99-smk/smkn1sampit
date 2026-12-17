@@ -582,6 +582,20 @@
       text-align: center;
       user-select: none;
     }
+    .cert-watermark-img {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 0;
+      user-select: none;
+    }
+    .cert-watermark-img img {
+      object-fit: contain;
+      display: block;
+    }
 
     /* Kop Area */
     .cert-kop-slot {
@@ -732,6 +746,42 @@
     }
 
     /* Footer & Signatures */
+    /* Ilustrasi / Emblem Juara 2D/3D */
+    .cert-emblem {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 3;
+      filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.22));
+    }
+    .cert-emblem svg, .cert-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .emblem-pos-top {
+      margin: 0 auto 2mm;
+    }
+    .emblem-pos-center-bottom {
+      flex-shrink: 0;
+      margin: 0 8px 4mm;
+    }
+    .emblem-pos-corner-left {
+      position: absolute;
+      left: 11mm;
+      bottom: 10mm;
+    }
+    .emblem-pos-corner-right {
+      position: absolute;
+      right: 11mm;
+      top: 10mm;
+    }
+    .cert-emblem-size-sm { width: 22mm; height: 22mm; }
+    .cert-emblem-size-md { width: 28mm; height: 28mm; }
+    .cert-emblem-size-lg { width: 34mm; height: 34mm; }
+
     .cert-footer {
       display: flex;
       align-items: flex-end;
@@ -1181,14 +1231,76 @@
             </select>
           </div>
 
-          <div class="section-title">Opsi Tambahan</div>
-          <label class="check-row">
-            <input type="checkbox" id="sShowWatermark" checked onchange="saveSettingsAndRender()" />
-            <span>Tampilkan Watermark latar tipis</span>
-          </label>
-          <div class="form-group" style="margin-top:8px;">
-            <label>Teks Watermark</label>
-            <input type="text" id="sWatermarkText" value="SERTIFIKAT PENGHARGAAN" oninput="saveSettingsAndRender()" />
+          <div class="section-title">Ilustrasi / Emblem Juara (2D / 3D)</div>
+          <div class="form-group">
+            <label>Pilih Gambar Juara</label>
+            <select id="sEmblemType" onchange="saveSettingsAndRender()">
+              <option value="auto">Otomatis sesuai Kategori</option>
+              <option value="trophy3d">Piala Emas 3D</option>
+              <option value="medal3d">Medali Pita 3D</option>
+              <option value="seal3d">Segel Emas / Rosette 3D</option>
+              <option value="crown3d">Mahkota Juara 3D</option>
+              <option value="book3d">Buku &amp; Bintang Literasi 3D</option>
+              <option value="custom">Upload Gambar Sendiri (PNG/JPG)</option>
+              <option value="none">Tanpa Gambar</option>
+            </select>
+          </div>
+          <div id="emblemOptionsBox" class="card-box">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Posisi Gambar</label>
+                <select id="sEmblemPos" onchange="saveSettingsAndRender()">
+                  <option value="center-bottom">Tengah Bawah (Antara TTD)</option>
+                  <option value="top">Di Atas Judul Sertifikat</option>
+                  <option value="corner-left">Pojok Kiri Bawah</option>
+                  <option value="corner-right">Pojok Kanan Atas</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Ukuran</label>
+                <select id="sEmblemSize" onchange="saveSettingsAndRender()">
+                  <option value="sm">Kecil (22 mm)</option>
+                  <option value="md">Sedang (28 mm)</option>
+                  <option value="lg">Besar (34 mm)</option>
+                </select>
+              </div>
+            </div>
+            <div id="emblemCustomUpload" style="display:none; margin-top:4px;">
+              <label>Upload PNG/JPG Ilustrasi Juara</label>
+              <input type="file" accept="image/*" onchange="uploadAsset(event, 'emblemImg')" />
+              <button class="btn btn-danger-ghost" type="button" onclick="clearAsset('emblemImg')">Hapus Gambar</button>
+            </div>
+          </div>
+
+          <div class="section-title">Watermark Latar Belakang</div>
+          <div class="form-group">
+            <label>Mode Watermark</label>
+            <select id="sWatermarkMode" onchange="saveSettingsAndRender()">
+              <option value="text">Teks Watermark</option>
+              <option value="image">Upload Gambar Watermark (Logo/PNG/JPG)</option>
+              <option value="none">Tanpa Watermark</option>
+            </select>
+          </div>
+          <div id="wmTextBox" class="card-box">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Teks Watermark</label>
+              <input type="text" id="sWatermarkText" value="PENGHARGAAN" oninput="saveSettingsAndRender()" />
+            </div>
+          </div>
+          <div id="wmImageBox" class="card-box" style="display:none;">
+            <div class="form-group">
+              <label>Upload Gambar Watermark (PNG/JPG)</label>
+              <input type="file" accept="image/*" onchange="uploadAsset(event, 'watermarkImg')" />
+              <button class="btn btn-danger-ghost" type="button" onclick="clearAsset('watermarkImg')">Hapus Gambar</button>
+            </div>
+            <div class="form-group">
+              <label>Ukuran Gambar: <span id="wmSizeVal">120</span> mm</label>
+              <input type="range" id="sWatermarkSize" min="40" max="220" value="120" oninput="saveSettingsAndRender()" style="width:100%;" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Transparansi: <span id="wmOpacityVal">8</span>%</label>
+              <input type="range" id="sWatermarkOpacity" min="2" max="40" value="8" oninput="saveSettingsAndRender()" style="width:100%;" />
+            </div>
           </div>
 
           <div class="card-box" style="margin-top:16px;">
@@ -1253,6 +1365,10 @@
       theme: 'theme-klasik',
       bgPattern: 'bg-bokeh',
       cornerStyle: 'floral',
+      emblemType: 'auto',
+      emblemPos: 'center-bottom',
+      emblemSize: 'md',
+      emblemImg: '',
       kopMode: 'placeholder',
       kopHeight: 32,
       kopHideBorder: false,
@@ -1270,7 +1386,11 @@
       sig2Name: 'Nama Kepala Sekolah, M.Pd.',
       sig2Nip: 'NIP. 19750512 200003 1 002',
       showWatermark: true,
+      watermarkMode: 'text',
       watermarkText: 'PENGHARGAAN',
+      watermarkImg: '',
+      watermarkSize: 120,
+      watermarkOpacity: 8,
       kopImg: '',
       sig1Img: '',
       sig2Img: '',
@@ -1358,9 +1478,19 @@
       document.getElementById('sSig2Nip').value = s.sig2Nip;
       document.getElementById('sBgPattern').value = s.bgPattern || 'bg-bokeh';
       document.getElementById('sCornerStyle').value = s.cornerStyle || 'floral';
+      document.getElementById('sEmblemType').value = s.emblemType || 'auto';
+      document.getElementById('sEmblemPos').value = s.emblemPos || 'center-bottom';
+      document.getElementById('sEmblemSize').value = s.emblemSize || 'md';
+      toggleEmblemUI();
       updateThemeUI();
-      document.getElementById('sShowWatermark').checked = s.showWatermark;
-      document.getElementById('sWatermarkText').value = s.watermarkText;
+      const wmMode = s.watermarkMode || (s.showWatermark === false ? 'none' : 'text');
+      document.getElementById('sWatermarkMode').value = wmMode;
+      document.getElementById('sWatermarkText').value = s.watermarkText || 'PENGHARGAAN';
+      document.getElementById('sWatermarkSize').value = s.watermarkSize || 120;
+      document.getElementById('wmSizeVal').textContent = s.watermarkSize || 120;
+      document.getElementById('sWatermarkOpacity').value = s.watermarkOpacity || 8;
+      document.getElementById('wmOpacityVal').textContent = s.watermarkOpacity || 8;
+      toggleWatermarkUI();
 
       toggleKopModeUI();
       toggleSigUI();
@@ -1372,6 +1502,22 @@
       document.getElementById('kopPlaceholderOpts').style.display = mode === 'placeholder' ? 'block' : 'none';
       document.getElementById('kopImageOpts').style.display = mode === 'image' ? 'block' : 'none';
       document.getElementById('kopTextOpts').style.display = mode === 'text' ? 'block' : 'none';
+    }
+
+    function toggleWatermarkUI() {
+      const m = document.getElementById('sWatermarkMode').value;
+      const tb = document.getElementById('wmTextBox');
+      const ib = document.getElementById('wmImageBox');
+      if (tb) tb.style.display = m === 'text' ? 'block' : 'none';
+      if (ib) ib.style.display = m === 'image' ? 'block' : 'none';
+    }
+
+    function toggleEmblemUI() {
+      const t = document.getElementById('sEmblemType').value;
+      const box = document.getElementById('emblemOptionsBox');
+      const up = document.getElementById('emblemCustomUpload');
+      if (box) box.style.display = t === 'none' ? 'none' : 'block';
+      if (up) up.style.display = t === 'custom' ? 'block' : 'none';
     }
 
     function toggleSigUI() {
@@ -1432,8 +1578,18 @@
 
       s.bgPattern = document.getElementById('sBgPattern').value;
       s.cornerStyle = document.getElementById('sCornerStyle').value;
-      s.showWatermark = document.getElementById('sShowWatermark').checked;
+      s.emblemType = document.getElementById('sEmblemType').value;
+      s.emblemPos = document.getElementById('sEmblemPos').value;
+      s.emblemSize = document.getElementById('sEmblemSize').value;
+      toggleEmblemUI();
+      s.watermarkMode = document.getElementById('sWatermarkMode').value;
+      s.showWatermark = s.watermarkMode !== 'none';
       s.watermarkText = document.getElementById('sWatermarkText').value;
+      s.watermarkSize = Number(document.getElementById('sWatermarkSize').value) || 120;
+      document.getElementById('wmSizeVal').textContent = s.watermarkSize;
+      s.watermarkOpacity = Number(document.getElementById('sWatermarkOpacity').value) || 8;
+      document.getElementById('wmOpacityVal').textContent = s.watermarkOpacity;
+      toggleWatermarkUI();
 
       toggleKopModeUI();
       toggleSigUI();
@@ -1662,7 +1818,7 @@
       const sem = escapeHtml(it.semester || 'Ganjil');
       const thn = escapeHtml(it.tahun || '2026/2027');
       if (it.kategori === 'juara_kelas') {
-        return `Diberikan sebagai penghargaan atas prestasi akademik yang membanggakan sebagai <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> <br> di kelas <b>${escapeHtml(it.kelas || '-')}</b> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
+        return `Diberikan sebagai penghargaan atas prestasi akademik yang membanggakan sebagai <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> di kelas <b>${escapeHtml(it.kelas || '-')}</b> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
       }
       if (it.kategori === 'juara_umum') {
         return `Diberikan sebagai penghargaan tertinggi atas capaian prestasi akademik terbaik sebagai <span class="cert-highlight">Juara Umum ${escapeHtml(it.angkatan || 'Angkatan')}</span> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
@@ -1756,6 +1912,194 @@
         </svg>`;
     }
 
+    let _emblemUid = 0;
+    function resolveEmblemType(settingType, kategori) {
+      if (settingType === 'auto') {
+        if (kategori === 'juara_umum') return 'crown3d';
+        if (kategori === 'juara_kelas') return 'trophy3d';
+        return 'book3d';
+      }
+      return settingType || 'trophy3d';
+    }
+
+    function buildEmblemSvg(type, primaryColor, accentColor) {
+      const uid = 'emb' + (++_emblemUid);
+      if (type === 'trophy3d') {
+        return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="${uid}_gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fff4b8"/>
+              <stop offset="32%" stop-color="#facc15"/>
+              <stop offset="68%" stop-color="#d97706"/>
+              <stop offset="100%" stop-color="#92400e"/>
+            </linearGradient>
+            <linearGradient id="${uid}_cup" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#b45309"/>
+              <stop offset="28%" stop-color="#fde047"/>
+              <stop offset="52%" stop-color="#fffbeb"/>
+              <stop offset="78%" stop-color="#eab308"/>
+              <stop offset="100%" stop-color="#92400e"/>
+            </linearGradient>
+            <linearGradient id="${uid}_base" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+          </defs>
+          <!-- Sparkles -->
+          <path d="M22 20 L24 26 L30 28 L24 30 L22 36 L20 30 L14 28 L20 26 Z" fill="#facc15" opacity="0.9"/>
+          <path d="M98 16 L99.5 21 L104.5 22.5 L99.5 24 L98 29 L96.5 24 L91.5 22.5 L96.5 21 Z" fill="#fde047" opacity="0.9"/>
+          <!-- Handles -->
+          <path d="M35 28 C16 28, 16 58, 38 60" fill="none" stroke="url(#${uid}_gold)" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M85 28 C104 28, 104 58, 82 60" fill="none" stroke="url(#${uid}_gold)" stroke-width="6.5" stroke-linecap="round"/>
+          <!-- Cup Body -->
+          <path d="M32 22 H88 V46 C88 68, 74 78, 60 78 C46 78, 32 68, 32 46 Z" fill="url(#${uid}_cup)" stroke="#92400e" stroke-width="1.2"/>
+          <!-- Rim -->
+          <ellipse cx="60" cy="22" rx="28" ry="5.5" fill="url(#${uid}_gold)" stroke="#92400e" stroke-width="1"/>
+          <ellipse cx="60" cy="22" rx="22" ry="3" fill="#92400e" opacity="0.45"/>
+          <!-- Star on cup -->
+          <path d="M60 36 L63.6 45 L73 45.8 L65.8 52 L68 61.2 L60 56.2 L52 61.2 L54.2 52 L47 45.8 L56.4 45 Z" fill="#fffbeb" opacity="0.95"/>
+          <!-- Stem -->
+          <rect x="54" y="76" width="12" height="16" rx="2" fill="url(#${uid}_cup)"/>
+          <ellipse cx="60" cy="92" rx="16" ry="4" fill="url(#${uid}_gold)"/>
+          <!-- Pedestal Base -->
+          <path d="M38 94 H82 L86 108 H34 Z" fill="url(#${uid}_base)" stroke="#d97706" stroke-width="1"/>
+          <rect x="44" y="98" width="32" height="6" rx="1.5" fill="url(#${uid}_gold)"/>
+        </svg>`;
+      }
+      if (type === 'medal3d') {
+        return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="${uid}_m" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fef9c3"/>
+              <stop offset="35%" stop-color="#facc15"/>
+              <stop offset="70%" stop-color="#ca8a04"/>
+              <stop offset="100%" stop-color="#854d0e"/>
+            </linearGradient>
+            <radialGradient id="${uid}_inner" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#fffbeb"/>
+              <stop offset="45%" stop-color="#fde047"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </radialGradient>
+            <linearGradient id="${uid}_rib1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${primaryColor}"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+          </defs>
+          <!-- Ribbons -->
+          <path d="M34 6 L56 6 L64 48 L48 48 Z" fill="url(#${uid}_rib1)"/>
+          <path d="M86 6 L64 6 L56 48 L72 48 Z" fill="${primaryColor}" opacity="0.92"/>
+          <path d="M40 6 L46 6 L56 46 L52 46 Z" fill="${accentColor}" opacity="0.8"/>
+          <path d="M80 6 L74 6 L64 46 L68 46 Z" fill="${accentColor}" opacity="0.8"/>
+          <!-- Medal ring -->
+          <rect x="52" y="42" width="16" height="8" rx="4" fill="url(#${uid}_m)" stroke="#854d0e" stroke-width="1"/>
+          <!-- Outer disc -->
+          <circle cx="60" cy="78" r="34" fill="url(#${uid}_m)" stroke="#854d0e" stroke-width="1.5"/>
+          <circle cx="60" cy="78" r="27" fill="url(#${uid}_inner)" stroke="#a16207" stroke-width="1.2"/>
+          <!-- Star -->
+          <path d="M60 58 L65.2 70.6 L78.8 71.7 L68.4 80.7 L71.6 94 L60 86.8 L48.4 94 L51.6 80.7 L41.2 71.7 L54.8 70.6 Z" fill="#fffbeb" stroke="#b45309" stroke-width="1"/>
+        </svg>`;
+      }
+      if (type === 'seal3d') {
+        const pts = [];
+        for (let i = 0; i < 36; i++) {
+          const ang = (i * 10) * Math.PI / 180;
+          const r = i % 2 === 0 ? 44 : 38;
+          pts.push(`${(60 + Math.cos(ang) * r).toFixed(1)},${(54 + Math.sin(ang) * r).toFixed(1)}`);
+        }
+        return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="${uid}_sg" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fef9c3"/>
+              <stop offset="40%" stop-color="#eab308"/>
+              <stop offset="85%" stop-color="#b45309"/>
+              <stop offset="100%" stop-color="#78350f"/>
+            </radialGradient>
+          </defs>
+          <!-- Hanging ribbons -->
+          <polygon points="44,78 56,78 46,114 38,104 28,110" fill="${primaryColor}"/>
+          <polygon points="64,78 76,78 92,110 82,104 74,114" fill="${primaryColor}" opacity="0.9"/>
+          <!-- Scalloped rosette -->
+          <polygon points="${pts.join(' ')}" fill="url(#${uid}_sg)" stroke="#78350f" stroke-width="1"/>
+          <circle cx="60" cy="54" r="30" fill="none" stroke="#fffbeb" stroke-width="1.5" stroke-dasharray="3,2" opacity="0.8"/>
+          <circle cx="60" cy="54" r="24" fill="${primaryColor}" stroke="#fef08a" stroke-width="1.8"/>
+          <text x="60" y="51" text-anchor="middle" fill="#fef08a" font-family="Cinzel,serif" font-size="11" font-weight="800" letter-spacing="1">BEST</text>
+          <text x="60" y="65" text-anchor="middle" fill="#ffffff" font-family="Plus Jakarta Sans,sans-serif" font-size="10" font-weight="700">AWARD</text>
+        </svg>`;
+      }
+      if (type === 'crown3d') {
+        return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="${uid}_cr" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#fffbeb"/>
+              <stop offset="35%" stop-color="#facc15"/>
+              <stop offset="72%" stop-color="#d97706"/>
+              <stop offset="100%" stop-color="#92400e"/>
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="46" fill="${primaryColor}" opacity="0.08"/>
+          <path d="M18 82 L14 38 L38 56 L60 22 L82 56 L106 38 L102 82 Z" fill="url(#${uid}_cr)" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/>
+          <!-- Jewels -->
+          <circle cx="14" cy="36" r="5" fill="#fef08a" stroke="#92400e" stroke-width="1"/>
+          <circle cx="60" cy="20" r="6" fill="#fef08a" stroke="#92400e" stroke-width="1"/>
+          <circle cx="106" cy="36" r="5" fill="#fef08a" stroke="#92400e" stroke-width="1"/>
+          <!-- Base band -->
+          <rect x="18" y="80" width="84" height="14" rx="4" fill="url(#${uid}_cr)" stroke="#92400e" stroke-width="1.5"/>
+          <circle cx="40" cy="87" r="3" fill="${primaryColor}"/>
+          <circle cx="60" cy="87" r="3.5" fill="#dc2626"/>
+          <circle cx="80" cy="87" r="3" fill="${primaryColor}"/>
+          <path d="M60 44 L63 52 L71 52.5 L64.5 57.5 L66.5 65.5 L60 61 L53.5 65.5 L55.5 57.5 L49 52.5 L57 52 Z" fill="#fffbeb" opacity="0.9"/>
+        </svg>`;
+      }
+      // book3d
+      return `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="${uid}_bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fef9c3"/>
+            <stop offset="50%" stop-color="#facc15"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+          <linearGradient id="${uid}_cov" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${primaryColor}"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+        </defs>
+        <!-- Shining star above book -->
+        <path d="M60 12 L64.8 24 L77.5 25 L67.8 33.2 L70.8 45.8 L60 39 L49.2 45.8 L52.2 33.2 L42.5 25 L55.2 24 Z" fill="url(#${uid}_bg)" stroke="#92400e" stroke-width="1"/>
+        <!-- Book Cover -->
+        <path d="M12 58 L60 68 L108 58 L104 94 L60 104 L16 94 Z" fill="url(#${uid}_cov)"/>
+        <!-- Left Pages -->
+        <path d="M16 54 Q38 46, 60 62 L60 96 Q38 82, 16 90 Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <!-- Right Pages -->
+        <path d="M104 54 Q82 46, 60 62 L60 96 Q82 82, 104 90 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+        <!-- Text lines -->
+        <line x1="25" y1="64" x2="50" y2="68" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="25" y1="73" x2="50" y2="77" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="70" y1="68" x2="95" y2="64" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="70" y1="77" x2="95" y2="73" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+        <!-- Spine accent -->
+        <line x1="60" y1="62" x2="60" y2="96" stroke="${accentColor}" stroke-width="2.5"/>
+      </svg>`;
+    }
+
+    function buildEmblemHtml(item, primaryColor, accentColor) {
+      const s = state.settings;
+      const eType = s.emblemType || 'auto';
+      if (eType === 'none') return '';
+      const pos = s.emblemPos || 'center-bottom';
+      const size = s.emblemSize || 'md';
+      let inner = '';
+      if (eType === 'custom' && s.emblemImg) {
+        inner = `<img src="${s.emblemImg}" alt="Ilustrasi Juara" />`;
+      } else if (eType === 'custom') {
+        inner = '';
+      } else {
+        const resolved = resolveEmblemType(eType, item.kategori);
+        inner = buildEmblemSvg(resolved, primaryColor, accentColor);
+      }
+      if (!inner) return '';
+      return `<div class="cert-emblem emblem-pos-${pos} cert-emblem-size-${size}">${inner}</div>`;
+    }
+
     function createCertificateElement(item) {
       const s = state.settings;
       const meta = CATEGORY_META[item.kategori] || CATEGORY_META.juara_kelas;
@@ -1782,6 +2126,7 @@
       const accentColor = accentMap[s.theme] || '#b45309';
       const primaryColor = primaryMap[s.theme] || '#1e3a8a';
       const cornerSvg = buildCornerSvg(s.cornerStyle || 'floral', primaryColor, accentColor);
+      const emblemHtml = buildEmblemHtml(item, primaryColor, accentColor);
 
       const page = document.createElement('div');
       page.className = `cert-page ${s.orientation} ${s.theme} ${s.bgPattern || 'bg-bokeh'}`;
@@ -1797,11 +2142,25 @@
           <div class="corner-ornament corner-bl">${cornerSvg}</div>
           <div class="corner-ornament corner-br">${cornerSvg}</div>
 
-          ${s.showWatermark ? `<div class="cert-watermark">${escapeHtml(s.watermarkText)}</div>` : ''}
+          ${(() => {
+            const wmMode = s.watermarkMode || (s.showWatermark === false ? 'none' : 'text');
+            if (wmMode === 'image' && s.watermarkImg) {
+              const sz = s.watermarkSize || 120;
+              const op = (s.watermarkOpacity || 8) / 100;
+              return `<div class="cert-watermark-img" style="opacity:${op};"><img src="${s.watermarkImg}" alt="Watermark" style="width:${sz}mm;height:${sz}mm;" /></div>`;
+            }
+            if (wmMode === 'text' && s.watermarkText) {
+              return `<div class="cert-watermark">${escapeHtml(s.watermarkText)}</div>`;
+            }
+            return '';
+          })()}
 
           ${buildKopHtml()}
 
+          ${(s.emblemPos === 'corner-left' || s.emblemPos === 'corner-right') ? emblemHtml : ''}
+
           <div class="cert-body">
+            ${s.emblemPos === 'top' ? emblemHtml : ''}
             <h2 class="cert-title-main">${meta.title}</h2>
             ${item.nomor ? `<div class="cert-number">Nomor: ${escapeHtml(item.nomor)}</div>` : ''}
             <div class="cert-badge">${meta.badge}</div>
@@ -1825,6 +2184,8 @@
                   <div class="sig-name">${escapeHtml(s.sig1Name)}</div>
                   <div class="sig-nip">${escapeHtml(s.sig1Nip)}</div>
                 </div>` : ''}
+
+              ${(s.emblemPos === 'center-bottom' || !s.emblemPos) ? emblemHtml : ''}
 
               <div class="sig-block">
                 <div class="sig-date">${escapeHtml(s.tempatTgl)}</div>
