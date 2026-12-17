@@ -1818,7 +1818,7 @@
       const sem = escapeHtml(it.semester || 'Ganjil');
       const thn = escapeHtml(it.tahun || '2026/2027');
       if (it.kategori === 'juara_kelas') {
-        return `Diberikan sebagai penghargaan atas prestasi akademik yang membanggakan sebagai <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> di kelas <b>${escapeHtml(it.kelas || '-')}</b> pada Semester <b>${sem}</b> <br>Tahun Ajaran <b>${thn}</b>.`;
+        return `Diberikan sebagai penghargaan atas prestasi akademik yang membanggakan sebagai <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> di kelas <br> <b>${escapeHtml(it.kelas || '-')}</b> pada Semester <b>${sem}</b> <br>Tahun Ajaran <b>${thn}</b>.`;
       }
       if (it.kategori === 'juara_umum') {
         return `Diberikan sebagai penghargaan tertinggi atas capaian prestasi akademik terbaik sebagai <span class="cert-highlight">Juara Umum ${escapeHtml(it.angkatan || 'Angkatan')}</span> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
