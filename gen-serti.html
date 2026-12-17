@@ -1818,7 +1818,7 @@
       const sem = escapeHtml(it.semester || 'Ganjil');
       const thn = escapeHtml(it.tahun || '2026/2027');
       if (it.kategori === 'juara_kelas') {
-        return `Diberikan sebagai penghargaan atas prestasi akademik yang membanggakan sebagai <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span><br>  di kelas <b>${escapeHtml(it.kelas || '-')}</b> pada Semester <b>${sem}</b> <br>Tahun Ajaran <b>${thn}</b>.`;
+        return `Telah meraih nilai tertinggi / <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> di kelas <b>${escapeHtml(it.kelas || '-')}</b> pada Semester Ganjil Tahun Ajaran <b>${thn}</b>.`;
       }
       if (it.kategori === 'juara_umum') {
         return `Diberikan sebagai penghargaan tertinggi atas capaian prestasi akademik terbaik sebagai <span class="cert-highlight">Juara Umum ${escapeHtml(it.angkatan || 'Angkatan')}</span> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
@@ -2132,7 +2132,7 @@
       page.className = `cert-page ${s.orientation} ${s.theme} ${s.bgPattern || 'bg-bokeh'}`;
 
       const nisPart = item.nis ? `NIS/NISN: ${escapeHtml(item.nis)}` : '';
-      const kelasPart = item.kelas ? `Kelas: ${escapeHtml(item.kelas)}` : '';
+      const kelasPart = (item.kelas && item.kategori !== 'juara_kelas') ? `Kelas: ${escapeHtml(item.kelas)}` : '';
       const metaLine = [nisPart, kelasPart].filter(Boolean).join('  •  ');
 
       page.innerHTML = `
@@ -2163,13 +2163,12 @@
             ${s.emblemPos === 'top' ? emblemHtml : ''}
             <h2 class="cert-title-main">${meta.title}</h2>
             ${item.nomor ? `<div class="cert-number">Nomor: ${escapeHtml(item.nomor)}</div>` : ''}
-            <div class="cert-badge">${meta.badge}</div>
-            <div class="cert-given-to">Diberikan kepada:</div>
+            <div class="cert-badge" style="margin-top:4mm; margin-bottom:2mm;">Diberikan kepada:</div>
             <div class="cert-recipient-name">${escapeHtml(item.nama || 'Nama Penerima')}</div>
-            ${metaLine ? `<div class="cert-meta-line">${metaLine}</div>` : ''}
-            ${item.ttl ? `<div class="cert-ttl-line">Tempat, Tanggal Lahir: ${escapeHtml(item.ttl)}</div>` : ''}
-            <div class="cert-description">${buildDescriptionHtml(item)}</div>
             ${buildStatPillHtml(item)}
+            ${metaLine ? `<div class="cert-meta-line" style="margin-top:2.5mm;">${metaLine}</div>` : ''}
+            ${item.ttl ? `<div class="cert-ttl-line">Tempat, Tanggal Lahir: ${escapeHtml(item.ttl)}</div>` : ''}
+            <div class="cert-description" style="margin-top:2mm;">${buildDescriptionHtml(item)}</div>
           </div>
 
           <div class="cert-footer">
