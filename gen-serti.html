@@ -1870,7 +1870,7 @@
         return `Telah meraih nilai tertinggi / <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> di kelas <b>${escapeHtml(it.kelas || '-')}</b> Semester <b>${sem}</b> pada Tahun Ajaran <b>${thn}</b>.`;
       }
       if (it.kategori === 'juara_umum') {
-        return `Diberikan sebagai penghargaan tertinggi atas capaian prestasi akademik terbaik sebagai <span class="cert-highlight">Juara Umum ${escapeHtml(it.angkatan || 'Angkatan')}</span> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
+        return `Telah meraih nilai tertinggi / <span class="cert-highlight">Juara Umum ${escapeHtml(it.angkatan || 'Angkatan')}</span> Semester <b>${sem}</b> pada Tahun Ajaran <b>${thn}</b>.`;
       }
       if (it.kategori === 'peminjam_koleksi') {
         const pred = it.predikatPemustaka ? ` (${escapeHtml(it.predikatPemustaka)})` : '';
