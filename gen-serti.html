@@ -2182,7 +2182,7 @@
       page.className = `cert-page ${paperCls} ${s.orientation} ${s.theme} ${s.bgPattern || 'bg-bokeh'}`;
 
       const nisPart = item.nis ? `NIS/NISN: ${escapeHtml(item.nis)}` : '';
-      const kelasPart = (item.kelas && item.kategori !== 'juara_kelas') ? `Kelas: ${escapeHtml(item.kelas)}` : '';
+      const kelasPart = (item.kelas && item.kategori !== 'juara_kelas' && item.kategori !== 'juara_umum') ? `Kelas: ${escapeHtml(item.kelas)}` : '';
       const metaLine = [nisPart, kelasPart].filter(Boolean).join('  •  ');
 
       page.innerHTML = `
