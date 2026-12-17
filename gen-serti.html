@@ -338,6 +338,16 @@
       height: 297mm;
       padding: 13mm 14mm;
     }
+    .cert-page.paper-f4.landscape {
+      width: 330mm;
+      height: 215mm;
+      padding: 11mm 15mm;
+    }
+    .cert-page.paper-f4.portrait {
+      width: 215mm;
+      height: 330mm;
+      padding: 14mm 15mm;
+    }
 
     /* Themes */
     .cert-frame {
@@ -1164,13 +1174,23 @@
 
         <!-- TAB 4: KERTAS & DESAIN -->
         <div id="tab-desain" class="tab-pane">
-          <div class="section-title">Ukuran &amp; Orientasi Kertas</div>
+          <div class="section-title">Ukuran Kertas</div>
+          <div class="pill-group" style="margin-bottom:10px;">
+            <button type="button" class="pill-opt active" id="btnPaperA4" onclick="setPaperSize('a4')">
+              A4 Standar<br><span style="font-weight:400; font-size:11px;">210 × 297 mm</span>
+            </button>
+            <button type="button" class="pill-opt" id="btnPaperF4" onclick="setPaperSize('f4')">
+              F4 / Folio<br><span style="font-weight:400; font-size:11px;">215 × 330 mm</span>
+            </button>
+          </div>
+
+          <div class="section-title">Orientasi Kertas</div>
           <div class="pill-group" style="margin-bottom:14px;">
             <button type="button" class="pill-opt active" id="btnOrientLandscape" onclick="setOrientation('landscape')">
-              📄 A4 Landscape<br><span style="font-weight:400; font-size:11px;">297 × 210 mm</span>
+              📄 Landscape<br><span style="font-weight:400; font-size:11px;" id="lblDimLand">297 × 210 mm</span>
             </button>
             <button type="button" class="pill-opt" id="btnOrientPortrait" onclick="setOrientation('portrait')">
-              📃 A4 Portrait<br><span style="font-weight:400; font-size:11px;">210 × 297 mm</span>
+              📃 Portrait<br><span style="font-weight:400; font-size:11px;" id="lblDimPort">210 × 297 mm</span>
             </button>
           </div>
 
@@ -1361,6 +1381,7 @@
     };
 
     const DEFAULT_SETTINGS = {
+      paperSize: 'a4',
       orientation: 'landscape',
       theme: 'theme-klasik',
       bgPattern: 'bg-bokeh',
@@ -1525,15 +1546,43 @@
       document.getElementById('sigLeftBox').style.display = cnt === '2' ? 'block' : 'none';
     }
 
-    function updateOrientationUI() {
+    function getPaperDimensionsMm() {
+      const isF4 = (state.settings.paperSize || 'a4') === 'f4';
       const isLand = state.settings.orientation === 'landscape';
+      if (isF4) {
+        return isLand ? { w: 330, h: 215, label: 'F4' } : { w: 215, h: 330, label: 'F4' };
+      }
+      return isLand ? { w: 297, h: 210, label: 'A4' } : { w: 210, h: 297, label: 'A4' };
+    }
+
+    function updateOrientationUI() {
+      const isF4 = (state.settings.paperSize || 'a4') === 'f4';
+      const isLand = state.settings.orientation === 'landscape';
+      const btnA4 = document.getElementById('btnPaperA4');
+      const btnF4 = document.getElementById('btnPaperF4');
+      if (btnA4) btnA4.classList.toggle('active', !isF4);
+      if (btnF4) btnF4.classList.toggle('active', isF4);
+
+      const lblLand = document.getElementById('lblDimLand');
+      const lblPort = document.getElementById('lblDimPort');
+      if (lblLand) lblLand.textContent = isF4 ? '330 × 215 mm' : '297 × 210 mm';
+      if (lblPort) lblPort.textContent = isF4 ? '215 × 330 mm' : '210 × 297 mm';
+
       document.getElementById('btnOrientLandscape').classList.toggle('active', isLand);
       document.getElementById('btnOrientPortrait').classList.toggle('active', !isLand);
-      document.getElementById('paperInfoLabel').textContent = isLand
-        ? 'A4 Landscape (297 × 210 mm)'
-        : 'A4 Portrait (210 × 297 mm)';
+
+      const dim = getPaperDimensionsMm();
+      const orientText = isLand ? 'Landscape' : 'Portrait';
+      document.getElementById('paperInfoLabel').textContent = `${dim.label} ${orientText} (${dim.w} × ${dim.h} mm)`;
       document.getElementById('dynamicPageStyle').textContent =
-        `@page { size: A4 ${state.settings.orientation}; margin: 0; }`;
+        `@page { size: ${dim.w}mm ${dim.h}mm; margin: 0; }`;
+    }
+
+    function setPaperSize(size) {
+      state.settings.paperSize = size;
+      updateOrientationUI();
+      saveState();
+      renderPreview();
     }
 
     function setOrientation(orient) {
@@ -1818,7 +1867,7 @@
       const sem = escapeHtml(it.semester || 'Ganjil');
       const thn = escapeHtml(it.tahun || '2026/2027');
       if (it.kategori === 'juara_kelas') {
-        return `Telah meraih nilai tertinggi / <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> di kelas <b>${escapeHtml(it.kelas || '-')}</b> pada Semester Ganjil Tahun Ajaran <b>${thn}</b>.`;
+        return `Telah meraih nilai tertinggi / <span class="cert-highlight">${escapeHtml(it.peringkat || 'Peringkat I')}</span> di kelas <b>${escapeHtml(it.kelas || '-')}</b> Semester <b>${sem}</b> pada Tahun Ajaran <b>${thn}</b>.`;
       }
       if (it.kategori === 'juara_umum') {
         return `Diberikan sebagai penghargaan tertinggi atas capaian prestasi akademik terbaik sebagai <span class="cert-highlight">Juara Umum ${escapeHtml(it.angkatan || 'Angkatan')}</span> pada Semester <b>${sem}</b> Tahun Pelajaran <b>${thn}</b>.`;
@@ -2129,7 +2178,8 @@
       const emblemHtml = buildEmblemHtml(item, primaryColor, accentColor);
 
       const page = document.createElement('div');
-      page.className = `cert-page ${s.orientation} ${s.theme} ${s.bgPattern || 'bg-bokeh'}`;
+      const paperCls = (s.paperSize || 'a4') === 'f4' ? 'paper-f4' : 'paper-a4';
+      page.className = `cert-page ${paperCls} ${s.orientation} ${s.theme} ${s.bgPattern || 'bg-bokeh'}`;
 
       const nisPart = item.nis ? `NIS/NISN: ${escapeHtml(item.nis)}` : '';
       const kelasPart = (item.kelas && item.kategori !== 'juara_kelas') ? `Kelas: ${escapeHtml(item.kelas)}` : '';
@@ -2221,9 +2271,9 @@
       const certEl = scaler.querySelector('.cert-page');
       if (!stage || !certEl) return;
 
-      const isLand = state.settings.orientation === 'landscape';
-      const targetW = isLand ? 1122.5 : 793.7;
-      const targetH = isLand ? 793.7 : 1122.5;
+      const dim = getPaperDimensionsMm();
+      const targetW = dim.w * 96 / 25.4;
+      const targetH = dim.h * 96 / 25.4;
       const availW = stage.clientWidth - 48;
       const availH = stage.clientHeight - 48;
 
