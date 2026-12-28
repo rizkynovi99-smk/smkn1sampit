@@ -1,0 +1,2064 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototype Sistem Absensi QR Statis & GPS — SMKN 1 Sampit</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #0f766e;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+    .subtab-active {
+      border-bottom: 2px solid #0f766e;
+      color: #0f766e;
+      font-weight: 600;
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .qr-box canvas, .qr-box img {
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff; }
+      .print-area { box-shadow: none !important; border: 1px solid #cbd5e1 !important; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top App Bar -->
+  <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="qr-code" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Absensi QR &amp; GPS</h1>
+          <p class="text-[11px] text-slate-500 truncate">Prototype SMKN 1 Sampit • Data Demo Lokal</p>
+        </div>
+      </div>
+
+      <!-- Role Switcher -->
+      <nav class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl shrink-0" aria-label="Pilih Peran">
+        <button id="nav-student" type="button" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition tab-active flex items-center gap-1.5">
+          <i data-lucide="smartphone" class="w-4 h-4"></i>
+          <span>Siswa</span>
+        </button>
+        <button id="nav-parent" type="button" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Orang Tua</span>
+          <span class="sm:hidden">Ortu</span>
+        </button>
+        <button id="nav-walikelas" type="button" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Wali Kelas</span>
+          <span class="sm:hidden">Wali</span>
+        </button>
+        <button id="nav-admin" type="button" class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Admin</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <!-- Banner Info Prototype -->
+    <div class="no-print mb-5 rounded-xl bg-teal-50 border border-teal-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-teal-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-teal-700 shrink-0"></i>
+        <span>Mode <strong>Prototype Interaktif</strong>: Semua perubahan di tampilan Siswa, Wali Kelas, dan Admin langsung tersinkronisasi secara real-time di browser ini.</span>
+      </div>
+      <span id="live-clock" class="font-semibold text-teal-800 tabular-nums"></span>
+    </div>
+
+    <!-- VIEW: SISWA -->
+    <section id="view-student" class="space-y-5"></section>
+
+    <!-- VIEW: ORANG TUA -->
+    <section id="view-parent" class="hidden space-y-5"></section>
+
+    <!-- VIEW: WALI KELAS -->
+    <section id="view-walikelas" class="hidden space-y-5"></section>
+
+    <!-- VIEW: ADMIN -->
+    <section id="view-admin" class="hidden space-y-5"></section>
+  </main>
+
+  <!-- Modal Container -->
+  <div id="modal-overlay" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div id="modal-content" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full overflow-hidden"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'smkn1spt_absensi_proto_v1';
+      const DEVICE_KEY = 'smkn1spt_device_id';
+
+      // Coordinate reference: Sample central location for demo
+      const DEFAULT_STATE = {
+        settings: {
+          schoolName: 'SMK Negeri 1 Sampit',
+          lat: -2.5315,
+          lng: 112.9547,
+          radiusMeters: 100,
+          maxAccuracyMeters: 50,
+          jamMasukMulai: '06:00',
+          jamBatasTepat: '07:00',
+          jamPulangNormal: '15:00',
+          jamPulangJumat: '11:30',
+          gunakanJadwalJumat: true
+        },
+        classes: [
+          { id: 'XIAK2', name: 'XI AK 2', token: 'ABSEN|SMK1SPT|XIAK2|QR2026', waliName: 'Rizky Novikusyandi, S.Kom' },
+          { id: 'XPPLG1', name: 'X PPLG 1', token: 'ABSEN|SMK1SPT|XPPLG1|QR2026', waliName: 'Annisa Yuniar, S.Pd' },
+          { id: 'XIITJKT1', name: 'XII TJKT 1', token: 'ABSEN|SMK1SPT|XIITJKT1|QR2026', waliName: 'Budi Hartono, S.T' }
+        ],
+        accounts: [
+          { username: 'admin', password: '123', role: 'admin', name: 'Admin / Guru Piket', classId: '' },
+          { username: 'wali_ak2', password: '123', role: 'walikelas', name: 'Rizky Novikusyandi, S.Kom', classId: 'XIAK2' },
+          { username: 'wali_pplg1', password: '123', role: 'walikelas', name: 'Annisa Yuniar, S.Pd', classId: 'XPPLG1' },
+          { username: 'wali_tjkt1', password: '123', role: 'walikelas', name: 'Budi Hartono, S.T', classId: 'XIITJKT1' }
+        ],
+        students: [
+          { nisn: '0071234561', name: 'Aulia Rahma', classId: 'XIAK2', birthDate: '2009-05-14', pin: '1234', deviceId: '' },
+          { nisn: '0071234562', name: 'Dimas Saputra', classId: 'XIAK2', birthDate: '2009-08-21', pin: '1234', deviceId: 'DEV-OTHER-99X' },
+          { nisn: '0071234563', name: 'Fitri Handayani', classId: 'XIAK2', birthDate: '2009-11-03', pin: '1234', deviceId: '' },
+          { nisn: '0071234564', name: 'Raka Pratama', classId: 'XIAK2', birthDate: '2009-02-19', pin: '1234', deviceId: '' },
+          { nisn: '0081112201', name: 'Nadia Putri', classId: 'XPPLG1', birthDate: '2010-01-09', pin: '1234', deviceId: '' },
+          { nisn: '0081112202', name: 'Fajar Hidayat', classId: 'XPPLG1', birthDate: '2010-04-27', pin: '1234', deviceId: '' },
+          { nisn: '0081112203', name: 'Siti Aminah', classId: 'XPPLG1', birthDate: '2010-07-15', pin: '1234', deviceId: '' },
+          { nisn: '0069988701', name: 'Bagas Kurniawan', classId: 'XIITJKT1', birthDate: '2008-03-11', pin: '1234', deviceId: '' },
+          { nisn: '0069988702', name: 'Citra Lestari', classId: 'XIITJKT1', birthDate: '2008-09-28', pin: '1234', deviceId: '' },
+          { nisn: '0069988703', name: 'Galih Wijaya', classId: 'XIITJKT1', birthDate: '2008-12-05', pin: '1234', deviceId: '' }
+        ],
+        logs: {} // key: `${date}_${nisn}` => { date, nisn, classId, timeIn, statusIn, timeOut, distanceIn, distanceOut, method, note }
+      };
+
+      const APPS_SCRIPT_CODE = '/**\n * ============================================================\n * BACKEND GOOGLE APPS SCRIPT — SISTEM ABSENSI QR & GPS\n * SMK Negeri 1 Sampit (Skala 1.000+ Siswa / Tab Log Per Bulan)\n * ============================================================\n * CARA PAKAI:\n * 1. Buat Google Spreadsheet baru.\n * 2. Klik menu: Ekstensi -> Apps Script.\n * 3. Hapus semua kode bawaan, tempel seluruh kode ini, lalu Simpan.\n * 4. Pilih fungsi "setupDatabase" di dropdown atas -> klik Jalankan.\n * 5. Klik Terapkan -> Deployment baru -> Aplikasi Web:\n *    - Jalankan sebagai: Saya\n *    - Yang memiliki akses: Siapa saja (Anyone)\n * 6. Salin URL Web App untuk dihubungkan ke frontend HTML.\n */\n\nconst CACHE_TTL = 300; // 5 menit cache RAM untuk hemat pembacaan sheet\n\nfunction setupDatabase() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n  // 1. Tab Data_Siswa (NISN & Tgl Lahir dipaksa format Plain Text)\n  const shSiswa = getOrCreateSheet(ss, \'Data_Siswa\', [\'NISN\', \'Nama\', \'Kelas_ID\', \'Tanggal_Lahir\', \'PIN\', \'Device_ID\', \'Status\']);\n  shSiswa.getRange(\'A:A\').setNumberFormat(\'@\');\n  shSiswa.getRange(\'D:D\').setNumberFormat(\'@\');\n  if (shSiswa.getLastRow() === 1) {\n    shSiswa.appendRow([\'0071234561\', \'Aulia Rahma\', \'XIAK2\', \'2009-05-14\', \'1234\', \'\', \'Aktif\']);\n    shSiswa.appendRow([\'0071234562\', \'Dimas Saputra\', \'XIAK2\', \'2009-08-21\', \'1234\', \'\', \'Aktif\']);\n    shSiswa.appendRow([\'0081112201\', \'Nadia Putri\', \'XPPLG1\', \'2010-01-09\', \'1234\', \'\', \'Aktif\']);\n  }\n\n  // 2. Tab Data_Kelas_QR\n  const shKelas = getOrCreateSheet(ss, \'Data_Kelas_QR\', [\'Kelas_ID\', \'Nama_Kelas\', \'Token_QR\', \'Wali_Kelas\']);\n  if (shKelas.getLastRow() === 1) {\n    shKelas.appendRow([\'XIAK2\', \'XI AK 2\', \'ABSEN|SMK1SPT|XIAK2|QR2026\', \'Rizky Novikusyandi, S.Kom\']);\n    shKelas.appendRow([\'XPPLG1\', \'X PPLG 1\', \'ABSEN|SMK1SPT|XPPLG1|QR2026\', \'Annisa Yuniar, S.Pd\']);\n    shKelas.appendRow([\'XIITJKT1\', \'XII TJKT 1\', \'ABSEN|SMK1SPT|XIITJKT1|QR2026\', \'Budi Hartono, S.T\']);\n  }\n\n  // 3. Tab Akun_Pengelola\n  const shAkun = getOrCreateSheet(ss, \'Akun_Pengelola\', [\'Username\', \'Password\', \'Role\', \'Nama\', \'Kelas_ID\']);\n  if (shAkun.getLastRow() === 1) {\n    shAkun.appendRow([\'admin\', \'123\', \'admin\', \'Admin / Guru Piket\', \'\']);\n    shAkun.appendRow([\'wali_ak2\', \'123\', \'walikelas\', \'Rizky Novikusyandi, S.Kom\', \'XIAK2\']);\n  }\n\n  // 4. Tab Pengaturan\n  const shSet = getOrCreateSheet(ss, \'Pengaturan\', [\'Key\', \'Value\']);\n  if (shSet.getLastRow() === 1) {\n    shSet.getRange(2, 1, 8, 2).setValues([\n      [\'schoolName\', \'SMK Negeri 1 Sampit\'],\n      [\'lat\', \'-2.5315\'],\n      [\'lng\', \'112.9547\'],\n      [\'radiusMeters\', \'100\'],\n      [\'jamBatasTepat\', \'07:00\'],\n      [\'jamPulangNormal\', \'15:00\'],\n      [\'jamPulangJumat\', \'11:30\'],\n      [\'gunakanJadwalJumat\', \'true\']\n    ]);\n  }\n\n  // 5. Buat tab log bulan ini secara otomatis\n  getOrCreateMonthlyLogSheet(formatDate_(new Date()));\n  clearAppCache();\n}\n\nfunction getOrCreateSheet(ss, name, headers) {\n  let sh = ss.getSheetByName(name);\n  if (!sh) {\n    sh = ss.insertSheet(name);\n    sh.appendRow(headers);\n    sh.getRange(1, 1, 1, headers.length).setFontWeight(\'bold\').setBackground(\'#0f766e\').setFontColor(\'#ffffff\');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreateMonthlyLogSheet(dateStr) {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const ym = dateStr.slice(0, 7).replace(\'-\', \'_\');\n  const name = \'Log_\' + ym;\n  const sh = getOrCreateSheet(ss, name, [\n    \'Tanggal\', \'NISN\', \'Nama\', \'Kelas_ID\', \'Jam_Masuk\', \'Status\', \'Jam_Pulang\', \'Jarak_M\', \'Metode\', \'Catatan\'\n  ]);\n  sh.getRange(\'A:B\').setNumberFormat(\'@\');\n  return sh;\n}\n\nfunction clearAppCache() {\n  CacheService.getScriptCache().removeAll([\'settings\', \'classes\', \'students\']);\n}\n\nfunction getCachedTable_(sheetName, cacheKey) {\n  const cache = CacheService.getScriptCache();\n  const cached = cache.get(cacheKey);\n  if (cached) return JSON.parse(cached);\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);\n  if (!sh || sh.getLastRow() < 2) return [];\n  const data = sh.getDataRange().getDisplayValues();\n  const headers = data[0];\n  const rows = data.slice(1).map(r => {\n    const obj = {};\n    headers.forEach((h, i) => obj[h] = r[i]);\n    return obj;\n  });\n  cache.put(cacheKey, JSON.stringify(rows), CACHE_TTL);\n  return rows;\n}\n\nfunction getSettingsMap_() {\n  const cache = CacheService.getScriptCache();\n  const cached = cache.get(\'settings\');\n  if (cached) return JSON.parse(cached);\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Pengaturan\');\n  const map = {};\n  if (sh && sh.getLastRow() > 1) {\n    sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(r => map[r[0]] = r[1]);\n  }\n  cache.put(\'settings\', JSON.stringify(map), CACHE_TTL);\n  return map;\n}\n\nfunction doGet(e) {\n  return jsonOut_({ ok: true, message: \'API Absensi QR & GPS aktif.\', time: new Date().toISOString() });\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || \'{}\');\n    const action = body.action || \'\';\n\n    if (action === \'loginStudent\') return jsonOut_(handleLoginStudent_(body));\n    if (action === \'scan\') return jsonOut_(handleScan_(body));\n    if (action === \'loginManager\') return jsonOut_(handleLoginManager_(body));\n    if (action === \'checkByParent\') return jsonOut_(handleCheckByParent_(body));\n    if (action === \'getLogs\') return jsonOut_(handleGetLogs_(body));\n    if (action === \'updateManualStatus\') return jsonOut_(handleManualStatus_(body));\n    if (action === \'resetDevice\') return jsonOut_(handleResetDevice_(body));\n    if (action === \'addStudent\') return jsonOut_(handleAddStudent_(body));\n    if (action === \'saveSettings\') return jsonOut_(handleSaveSettings_(body));\n\n    return jsonOut_({ ok: false, message: \'Action tidak dikenali: \' + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, message: \'Server error: \' + err.message });\n  }\n}\n\nfunction handleLoginStudent_(b) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(10000);\n  try {\n    const nisn = String(b.nisn || \'\').trim();\n    const tglLahir = String(b.tanggalLahir || \'\').trim();\n    const kelasId = String(b.classId || \'\').trim();\n    const deviceId = String(b.deviceId || \'\').trim();\n    const pin = String(b.pin || \'\').trim();\n\n    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n    const values = sh.getDataRange().getDisplayValues();\n    let rowIdx = -1, student = null, otherOwner = null;\n\n    for (let i = 1; i < values.length; i++) {\n      const r = values[i];\n      if (r[5] && r[5] === deviceId && r[0] !== nisn) otherOwner = r[1] + \' (\' + r[0] + \')\';\n      if (r[0] === nisn) { rowIdx = i + 1; student = r; }\n    }\n    if (!student) return { ok: false, message: \'NISN tidak ditemukan.\' };\n    if (kelasId && student[2] !== kelasId) return { ok: false, message: \'Kelas tidak sesuai dengan data siswa.\' };\n    if (tglLahir && student[3] !== tglLahir) return { ok: false, message: \'Tanggal lahir tidak sesuai.\' };\n    if (pin && student[4] && student[4] !== pin) return { ok: false, message: \'PIN tidak sesuai.\' };\n    if (otherOwner) return { ok: false, message: \'HP ini sudah terkunci untuk \' + otherOwner + \'.\' };\n    if (student[5] && student[5] !== deviceId) return { ok: false, message: \'Akun sudah terkunci di HP lain. Minta Wali Kelas/Admin Reset HP.\' };\n\n    if (!student[5] && deviceId) {\n      sh.getRange(rowIdx, 6).setValue(deviceId);\n      clearAppCache();\n    }\n    return { ok: true, student: { nisn: student[0], name: student[1], classId: student[2], deviceId: deviceId } };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleScan_(b) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try {\n    const nisn = String(b.nisn || \'\').trim();\n    const token = String(b.token || \'\').trim();\n    const deviceId = String(b.deviceId || \'\').trim();\n    const lat = Number(b.lat);\n    const lng = Number(b.lng);\n\n    const students = getCachedTable_(\'Data_Siswa\', \'students\');\n    const classes = getCachedTable_(\'Data_Kelas_QR\', \'classes\');\n    const set = getSettingsMap_();\n\n    const stu = students.find(s => s.NISN === nisn);\n    if (!stu) return { ok: false, message: \'Data siswa tidak ditemukan.\' };\n    if (stu.Device_ID && stu.Device_ID !== deviceId) return { ok: false, message: \'Device tidak cocok! Hubungi Wali Kelas.\' };\n\n    const cls = classes.find(c => c.Kelas_ID === stu.Kelas_ID);\n    if (!cls || cls.Token_QR !== token) return { ok: false, message: \'QR tidak cocok dengan kelas \' + (cls ? cls.Nama_Kelas : stu.Kelas_ID) };\n\n    const dist = haversine_(lat, lng, Number(set.lat), Number(set.lng));\n    const maxR = Number(set.radiusMeters || 100);\n    if (dist > maxR) return { ok: false, message: \'Di luar radius sekolah (\' + dist + \'m, maks \' + maxR + \'m).\' };\n\n    const now = new Date();\n    const today = formatDate_(now);\n    const hhmm = formatTime_(now);\n    const sh = getOrCreateMonthlyLogSheet(today);\n    const vals = sh.getDataRange().getDisplayValues();\n    let foundRow = -1;\n    for (let i = 1; i < vals.length; i++) {\n      if (vals[i][0] === today && vals[i][1] === nisn) { foundRow = i + 1; break; }\n    }\n\n    const jamPulang = (set.gunakanJadwalJumat === \'true\' && now.getDay() === 5) ? set.jamPulangJumat : set.jamPulangNormal;\n\n    if (foundRow === -1) {\n      const status = hhmm > (set.jamBatasTepat || \'07:00\') ? \'Terlambat\' : \'Hadir\';\n      sh.appendRow([today, nisn, stu.Nama, stu.Kelas_ID, hhmm, status, \'\', dist, \'QR+GPS\', \'\']);\n      return { ok: true, mode: \'MASUK\', status, time: hhmm, distance: dist };\n    } else {\n      const curStatus = vals[foundRow - 1][5];\n      const curOut = vals[foundRow - 1][6];\n      if (curStatus === \'Izin\' || curStatus === \'Sakit\') return { ok: false, message: \'Status hari ini sudah \' + curStatus + \'.\' };\n      if (curOut) return { ok: false, message: \'Absensi masuk & pulang hari ini sudah lengkap.\' };\n      if (hhmm < jamPulang) return { ok: false, message: \'Belum jam pulang (mulai \' + jamPulang + \').\' };\n      sh.getRange(foundRow, 7).setValue(hhmm);\n      return { ok: true, mode: \'PULANG\', status: curStatus, time: hhmm, distance: dist };\n    }\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleCheckByParent_(b) {\n  const nisn = String(b.nisn || \'\').trim();\n  const dob = String(b.tanggalLahir || \'\').trim();\n  const stu = getCachedTable_(\'Data_Siswa\', \'students\').find(s => s.NISN === nisn);\n  if (!stu || (stu.Tanggal_Lahir && stu.Tanggal_Lahir !== dob)) {\n    return { ok: false, message: \'NISN atau Tanggal Lahir tidak cocok.\' };\n  }\n  const from = b.from || formatDate_(new Date());\n  const to = b.to || from;\n  const logsRes = handleGetLogs_({ from, to, classId: stu.Kelas_ID });\n  return { ok: true, student: { nisn: stu.NISN, name: stu.Nama, classId: stu.Kelas_ID }, logs: logsRes.logs.filter(l => l.nisn === nisn) };\n}\n\nfunction handleLoginManager_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Akun_Pengelola\');\n  const vals = sh.getDataRange().getDisplayValues();\n  for (let i = 1; i < vals.length; i++) {\n    if (vals[i][0] === b.username && vals[i][1] === b.password) {\n      return { ok: true, user: { username: vals[i][0], role: vals[i][2], name: vals[i][3], classId: vals[i][4] } };\n    }\n  }\n  return { ok: false, message: \'Username atau password salah.\' };\n}\n\nfunction handleGetLogs_(b) {\n  const from = b.from || formatDate_(new Date());\n  const to = b.to || from;\n  const classId = b.classId || \'ALL\';\n  const months = getMonthsBetween_(from, to);\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const results = [];\n\n  months.forEach(ym => {\n    const sh = ss.getSheetByName(\'Log_\' + ym);\n    if (!sh || sh.getLastRow() < 2) return;\n    const vals = sh.getDataRange().getDisplayValues();\n    for (let i = 1; i < vals.length; i++) {\n      const r = vals[i];\n      if (r[0] >= from && r[0] <= to && (classId === \'ALL\' || r[3] === classId)) {\n        results.push({ date: r[0], nisn: r[1], name: r[2], classId: r[3], timeIn: r[4], statusIn: r[5], timeOut: r[6], distanceIn: r[7], method: r[8], note: r[9] });\n      }\n    }\n  });\n  return { ok: true, logs: results };\n}\n\nfunction handleManualStatus_(b) {\n  const role = String(b.role || \'\');\n  const allowed = role === \'admin\' ? [\'Hadir\', \'Terlambat\', \'Izin\', \'Sakit\', \'Alpa\'] : role === \'walikelas\' ? [\'Izin\', \'Sakit\'] : [];\n  if (allowed.indexOf(b.status) === -1) {\n    return { ok: false, message: \'Akses ditolak: role \' + role + \' tidak boleh mengubah ke status \' + b.status };\n  }\n  const lock = LockService.getScriptLock();\n  lock.waitLock(10000);\n  try {\n    const date = b.date || formatDate_(new Date());\n    const sh = getOrCreateMonthlyLogSheet(date);\n    const vals = sh.getDataRange().getDisplayValues();\n    for (let i = 1; i < vals.length; i++) {\n      if (vals[i][0] === date && vals[i][1] === b.nisn) {\n        sh.getRange(i + 1, 6).setValue(b.status);\n        sh.getRange(i + 1, 9).setValue(\'Manual\');\n        sh.getRange(i + 1, 10).setValue(b.note || \'\');\n        return { ok: true };\n      }\n    }\n    const stu = getCachedTable_(\'Data_Siswa\', \'students\').find(s => s.NISN === b.nisn);\n    sh.appendRow([date, b.nisn, stu ? stu.Nama : \'\', stu ? stu.Kelas_ID : \'\', (b.status === \'Hadir\' || b.status === \'Terlambat\') ? formatTime_(new Date()) : \'-\', b.status, \'-\', \'\', \'Manual\', b.note || \'\']);\n    return { ok: true };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleResetDevice_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n  const vals = sh.getDataRange().getDisplayValues();\n  for (let i = 1; i < vals.length; i++) {\n    if (vals[i][0] === b.nisn) {\n      sh.getRange(i + 1, 6).setValue(\'\');\n      clearAppCache();\n      return { ok: true };\n    }\n  }\n  return { ok: false, message: \'NISN tidak ditemukan.\' };\n}\n\nfunction handleAddStudent_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n  sh.appendRow([String(b.nisn), b.name, b.classId, String(b.tanggalLahir || \'\'), String(b.pin || \'1234\'), \'\', \'Aktif\']);\n  clearAppCache();\n  return { ok: true };\n}\n\nfunction handleSaveSettings_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Pengaturan\');\n  const keys = Object.keys(b.settings || {});\n  const rows = keys.map(k => [k, String(b.settings[k])]);\n  if (rows.length) {\n    sh.getRange(2, 1, Math.max(sh.getLastRow(), rows.length), 2).clearContent();\n    sh.getRange(2, 1, rows.length, 2).setValues(rows);\n  }\n  clearAppCache();\n  return { ok: true };\n}\n\nfunction haversine_(lat1, lon1, lat2, lon2) {\n  const R = 6371000, rad = x => x * Math.PI / 180;\n  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);\n  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;\n  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));\n}\n\nfunction getMonthsBetween_(from, to) {\n  const list = [];\n  let [y, m] = from.slice(0, 7).split(\'-\').map(Number);\n  const [ey, em] = to.slice(0, 7).split(\'-\').map(Number);\n  while (y < ey || (y === ey && m <= em)) {\n    list.push(y + \'_\' + String(m).padStart(2, \'0\'));\n    m++; if (m > 12) { m = 1; y++; }\n  }\n  return list;\n}\n\nfunction formatDate_(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), \'yyyy-MM-dd\'); }\nfunction formatTime_(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), \'HH:mm\'); }\nfunction jsonOut_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }';
+
+      function getTodayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function seedTodayDemoLogs(st) {
+        const t = getTodayStr();
+        if (Object.keys(st.logs).length === 0) {
+          st.logs[`${t}_0071234562`] = {
+            date: t, nisn: '0071234562', classId: 'XIAK2',
+            timeIn: '06:48', statusIn: 'Hadir', timeOut: '', distanceIn: 24, distanceOut: null, method: 'QR+GPS', note: ''
+          };
+          st.logs[`${t}_0071234563`] = {
+            date: t, nisn: '0071234563', classId: 'XIAK2',
+            timeIn: '07:14', statusIn: 'Terlambat', timeOut: '', distanceIn: 31, distanceOut: null, method: 'QR+GPS', note: ''
+          };
+          st.logs[`${t}_0071234564`] = {
+            date: t, nisn: '0071234564', classId: 'XIAK2',
+            timeIn: '-', statusIn: 'Izin', timeOut: '-', distanceIn: null, distanceOut: null, method: 'Manual', note: 'Lomba OSN'
+          };
+          st.logs[`${t}_0081112201`] = {
+            date: t, nisn: '0081112201', classId: 'XPPLG1',
+            timeIn: '06:52', statusIn: 'Hadir', timeOut: '', distanceIn: 18, distanceOut: null, method: 'QR+GPS', note: ''
+          };
+          st.logs[`${t}_0081112202`] = {
+            date: t, nisn: '0081112202', classId: 'XPPLG1',
+            timeIn: '-', statusIn: 'Sakit', timeOut: '-', distanceIn: null, distanceOut: null, method: 'Manual', note: 'Surat dokter'
+          };
+          st.logs[`${t}_0069988701`] = {
+            date: t, nisn: '0069988701', classId: 'XIITJKT1',
+            timeIn: '06:41', statusIn: 'Hadir', timeOut: '', distanceIn: 12, distanceOut: null, method: 'QR+GPS', note: ''
+          };
+          st.logs[`${t}_0069988702`] = {
+            date: t, nisn: '0069988702', classId: 'XIITJKT1',
+            timeIn: '07:09', statusIn: 'Terlambat', timeOut: '', distanceIn: 45, distanceOut: null, method: 'QR+GPS', note: ''
+          };
+          // Seed 6 prior days of demo logs for date-range filter & PDF testing
+          const priorOffsets = [1, 2, 3, 4, 5, 6];
+          priorOffsets.forEach((off, oi) => {
+            const ds = addDaysStr(t, -off);
+            const dt = new Date(ds + 'T00:00:00');
+            if (dt.getDay() === 0) return; // skip Sunday
+            st.students.forEach((stu, si) => {
+              const mod = (si + oi) % 9;
+              let status = 'Hadir', tIn = `06:${String(38 + ((si * 3 + oi * 2) % 20)).padStart(2, '0')}`, tOut = dt.getDay() === 5 ? '11:35' : '15:08', method = 'QR+GPS', dist = 14 + ((si * 7 + oi * 5) % 42), note = '';
+              if (mod === 3) { status = 'Terlambat'; tIn = `07:${String(5 + ((si + oi) % 18)).padStart(2, '0')}`; }
+              else if (mod === 7) { status = 'Izin'; tIn = '-'; tOut = '-'; method = 'Manual'; dist = null; note = 'Keperluan keluarga'; }
+              else if (mod === 8) { status = 'Sakit'; tIn = '-'; tOut = '-'; method = 'Manual'; dist = null; note = 'Surat keterangan sakit'; }
+              st.logs[`${ds}_${stu.nisn}`] = {
+                date: ds, nisn: stu.nisn, classId: stu.classId,
+                timeIn: tIn, statusIn: status, timeOut: tOut, distanceIn: dist, distanceOut: dist ? dist + 3 : null, method, note
+              };
+            });
+          });
+        }
+      }
+
+      function addDaysStr(dateStr, delta) {
+        const d = new Date(dateStr + 'T12:00:00');
+        d.setDate(d.getDate() + delta);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getMonthStartStr(dateStr) {
+        return dateStr.slice(0, 7) + '-01';
+      }
+
+      function formatShortDate(dateStr) {
+        if (!dateStr) return '-';
+        const [y, m, d] = dateStr.split('-');
+        return `${d}/${m}/${y}`;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.settings && parsed.classes && parsed.students) {
+              parsed.students.forEach(st => {
+                if (!st.birthDate) {
+                  const def = DEFAULT_STATE.students.find(d => d.nisn === st.nisn);
+                  st.birthDate = def ? def.birthDate : '2009-01-01';
+                }
+              });
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        const copy = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        seedTodayDemoLogs(copy);
+        return copy;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function getOrCreateDeviceId() {
+        try {
+          let id = localStorage.getItem(DEVICE_KEY);
+          if (!id) {
+            id = 'DEV-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+            localStorage.setItem(DEVICE_KEY, id);
+          }
+          return id;
+        } catch (e) {
+          return 'DEV-MEM01A';
+        }
+      }
+
+      let state = loadState();
+      let currentRole = 'student';
+      let currentDeviceId = getOrCreateDeviceId();
+
+      // Session state
+      let studentSessionNisn = null;
+      let parentSessionNisn = null;
+      let waliSession = null;
+      let adminSession = null;
+      let parentDateFrom = addDaysStr(getTodayStr(), -6);
+      let parentDateTo = getTodayStr();
+
+      // UI sub-states
+      let adminTab = 'rekap'; // rekap | qr | data | settings
+      let waliTab = 'rekap'; // rekap | qr
+      let adminClassFilter = 'ALL';
+      let adminSearch = '';
+      let waliSearch = '';
+      let waliDateFrom = getTodayStr();
+      let waliDateTo = getTodayStr();
+      let adminDateFrom = getTodayStr();
+      let adminDateTo = getTodayStr();
+      let simGpsMode = 'inside'; // inside | gate | outside | real
+      let simTimeMode = '06:50'; // simulated time HH:MM or 'now'
+      let lastScanResult = null;
+      let classChartInstance = null;
+
+      // Helpers
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getClassById(id) {
+        return state.classes.find(c => c.id === id) || null;
+      }
+
+      function getStudentByNisn(nisn) {
+        return state.students.find(s => s.nisn === nisn) || null;
+      }
+
+      function getLogFor(dateStr, nisn) {
+        return state.logs[`${dateStr}_${nisn}`] || null;
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const colors = {
+          success: 'bg-emerald-700 text-white border-emerald-800',
+          error: 'bg-rose-600 text-white border-rose-700',
+          warning: 'bg-amber-600 text-white border-amber-700',
+          info: 'bg-slate-900 text-white border-slate-800'
+        };
+        const el = document.createElement('div');
+        el.className = `toast-enter pointer-events-auto rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-lg flex items-start gap-2.5 ${colors[type] || colors.info}`;
+        el.innerHTML = `<span class="flex-1">${escapeHtml(msg)}</span>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      function openModal(html) {
+        document.getElementById('modal-content').innerHTML = html;
+        document.getElementById('modal-overlay').classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeModal() {
+        document.getElementById('modal-overlay').classList.add('hidden');
+        document.getElementById('modal-content').innerHTML = '';
+      }
+
+      document.getElementById('modal-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-overlay') closeModal();
+      });
+
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = x => (x * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      }
+
+      function getSimulatedCoords() {
+        const { lat, lng } = state.settings;
+        if (simGpsMode === 'inside') return { lat: lat + 0.00015, lng: lng + 0.00008, acc: 12 };
+        if (simGpsMode === 'gate') return { lat: lat + 0.00062, lng: lng + 0.00025, acc: 22 };
+        return { lat: lat + 0.0022, lng: lng + 0.0012, acc: 18 };
+      }
+
+      function getActiveTimeHHMM() {
+        if (simTimeMode === 'now') {
+          const d = new Date();
+          return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+        return simTimeMode;
+      }
+
+      function getJamPulangToday() {
+        const day = new Date().getDay();
+        if (state.settings.gunakanJadwalJumat && day === 5) {
+          return state.settings.jamPulangJumat;
+        }
+        return state.settings.jamPulangNormal;
+      }
+
+      function statusBadge(status) {
+        const map = {
+          'Hadir': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+          'Terlambat': 'bg-amber-100 text-amber-800 border-amber-200',
+          'Izin': 'bg-sky-100 text-sky-800 border-sky-200',
+          'Sakit': 'bg-rose-100 text-rose-800 border-rose-200',
+          'Alpa': 'bg-slate-200 text-slate-800 border-slate-300',
+          'Belum Absen': 'bg-slate-100 text-slate-500 border-slate-200'
+        };
+        const cls = map[status] || map['Belum Absen'];
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}">${escapeHtml(status)}</span>`;
+      }
+
+      function exportCsv(filename, rows) {
+        const csv = rows.map(r => r.map(v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`File ${filename} berhasil diunduh.`, 'success');
+      }
+
+      function getStatsForStudents(students) {
+        const t = getTodayStr();
+        const stats = { total: students.length, hadir: 0, terlambat: 0, izinSakit: 0, alpa: 0, belum: 0 };
+        students.forEach(s => {
+          const log = getLogFor(t, s.nisn);
+          if (!log) stats.belum++;
+          else if (log.statusIn === 'Hadir') stats.hadir++;
+          else if (log.statusIn === 'Terlambat') stats.terlambat++;
+          else if (log.statusIn === 'Izin' || log.statusIn === 'Sakit') stats.izinSakit++;
+          else if (log.statusIn === 'Alpa') stats.alpa++;
+          else stats.belum++;
+        });
+        return stats;
+      }
+
+      function getRangeLogRecords(students, fromDate, toDate) {
+        const from = fromDate <= toDate ? fromDate : toDate;
+        const to = fromDate <= toDate ? toDate : fromDate;
+        const studentMap = new Map(students.map(st => [st.nisn, st]));
+        if (from === to) {
+          return students.map(s => {
+            const l = getLogFor(from, s.nisn);
+            return {
+              date: from,
+              student: s,
+              log: l,
+              statusIn: l ? l.statusIn : 'Belum Absen',
+              timeIn: l && l.timeIn ? l.timeIn : '-',
+              timeOut: l && l.timeOut ? l.timeOut : '-',
+              distanceIn: l && l.distanceIn != null ? l.distanceIn : null,
+              method: l ? l.method : '-',
+              note: l ? (l.note || '') : ''
+            };
+          });
+        }
+        const recs = [];
+        Object.values(state.logs).forEach(l => {
+          if (l.date >= from && l.date <= to && studentMap.has(l.nisn)) {
+            const s = studentMap.get(l.nisn);
+            recs.push({
+              date: l.date,
+              student: s,
+              log: l,
+              statusIn: l.statusIn,
+              timeIn: l.timeIn || '-',
+              timeOut: l.timeOut || '-',
+              distanceIn: l.distanceIn != null ? l.distanceIn : null,
+              method: l.method || '-',
+              note: l.note || ''
+            });
+          }
+        });
+        recs.sort((a, b) => b.date.localeCompare(a.date) || a.student.name.localeCompare(b.student.name));
+        return recs;
+      }
+
+      function getStatsForRecords(records, totalStudents) {
+        const stats = { total: totalStudents, records: records.length, hadir: 0, terlambat: 0, izinSakit: 0, alpa: 0, belum: 0 };
+        records.forEach(r => {
+          if (r.statusIn === 'Hadir') stats.hadir++;
+          else if (r.statusIn === 'Terlambat') stats.terlambat++;
+          else if (r.statusIn === 'Izin' || r.statusIn === 'Sakit') stats.izinSakit++;
+          else if (r.statusIn === 'Alpa') stats.alpa++;
+          else stats.belum++;
+        });
+        return stats;
+      }
+
+      function exportPdfReport({ title, subtitle, fileName, stats, headers, bodyRows, signerLabel, signerName, isRange }) {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('Library PDF belum termuat. Gunakan koneksi internet atau Export CSV.', 'error');
+          return;
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+
+        // Header sekolah
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(14);
+        doc.setTextColor(15, 23, 42);
+        doc.text(state.settings.schoolName.toUpperCase(), pageW / 2, 16, { align: 'center' });
+
+        doc.setFontSize(11);
+        doc.setTextColor(15, 118, 110);
+        doc.text(title, pageW / 2, 22, { align: 'center' });
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(71, 85, 105);
+        doc.text(subtitle, pageW / 2, 27, { align: 'center' });
+
+        doc.setDrawColor(15, 118, 110);
+        doc.setLineWidth(0.7);
+        doc.line(14, 30, pageW - 14, 30);
+
+        // Ringkasan KPI
+        const kpiText = isRange
+          ? `Total Data: ${stats.records} entri  |  Hadir: ${stats.hadir}  |  Terlambat: ${stats.terlambat}  |  Izin/Sakit: ${stats.izinSakit}  |  Alpa: ${stats.alpa}`
+          : `Total Siswa: ${stats.total}  |  Hadir: ${stats.hadir}  |  Terlambat: ${stats.terlambat}  |  Izin/Sakit: ${stats.izinSakit}  |  Belum Absen: ${stats.belum}`;
+        doc.setFillColor(240, 253, 250);
+        doc.setDrawColor(153, 246, 228);
+        doc.roundedRect(14, 34, pageW - 28, 9, 2, 2, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(17, 94, 89);
+        doc.text(kpiText, pageW / 2, 39.8, { align: 'center' });
+
+        doc.autoTable({
+          startY: 47,
+          head: [headers],
+          body: bodyRows.length ? bodyRows : [['-', 'Tidak ada data pada rentang tanggal ini', '-', '-', '-', '-', '-']],
+          theme: 'striped',
+          styles: { font: 'helvetica', fontSize: 8, cellPadding: 2.5, textColor: [30, 41, 59] },
+          headStyles: { fillColor: [15, 118, 110], textColor: 255, fontStyle: 'bold', halign: 'left' },
+          alternateRowStyles: { fillColor: [248, 250, 252] },
+          margin: { left: 14, right: 14, bottom: 20 }
+        });
+
+        let finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 12 : 80;
+        if (finalY > 250) {
+          doc.addPage();
+          finalY = 24;
+        }
+        const sigX = pageW - 68;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(30, 41, 59);
+        doc.text(`Sampit, ${formatShortDate(getTodayStr())}`, sigX, finalY);
+        doc.text(signerLabel, sigX, finalY + 5);
+        doc.setFont('helvetica', 'bold');
+        doc.text(signerName, sigX, finalY + 24);
+
+        // Footer page numbers
+        const totalPages = doc.getNumberOfPages();
+        for (let i = 1; i <= totalPages; i++) {
+          doc.setPage(i);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.5);
+          doc.setTextColor(148, 163, 184);
+          doc.text(`Dicetak dari Sistem Absensi QR & GPS • Halaman ${i} dari ${totalPages}`, pageW / 2, 290, { align: 'center' });
+        }
+
+        doc.save(fileName);
+        showToast(`PDF ${fileName} berhasil diunduh.`, 'success');
+      }
+
+      function renderQrCanvas(containerEl, text, size = 160) {
+        if (!containerEl) return;
+        containerEl.innerHTML = '';
+        if (window.QRCode) {
+          new QRCode(containerEl, {
+            text: text,
+            width: size,
+            height: size,
+            colorDark: '#0f172a',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+        } else {
+          containerEl.innerHTML = `<div class="p-4 text-xs text-slate-500 border border-dashed rounded-lg">${escapeHtml(text)}</div>`;
+        }
+      }
+
+      function updateClock() {
+        const el = document.getElementById('live-clock');
+        if (!el) return;
+        const d = new Date();
+        el.textContent = d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) +
+          ' • ' + d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      // Switch Top Role
+      function switchRole(role) {
+        currentRole = role;
+        ['student', 'parent', 'walikelas', 'admin'].forEach(r => {
+          const btn = document.getElementById(`nav-${r}`);
+          const view = document.getElementById(`view-${r}`);
+          if (r === role) {
+            btn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition tab-active flex items-center gap-1.5';
+            view.classList.remove('hidden');
+          } else {
+            btn.className = 'px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+            view.classList.add('hidden');
+          }
+        });
+        renderCurrentView();
+      }
+
+      document.getElementById('nav-student').addEventListener('click', () => switchRole('student'));
+      document.getElementById('nav-parent').addEventListener('click', () => switchRole('parent'));
+      document.getElementById('nav-walikelas').addEventListener('click', () => switchRole('walikelas'));
+      document.getElementById('nav-admin').addEventListener('click', () => switchRole('admin'));
+
+      function renderCurrentView() {
+        if (currentRole === 'student') renderStudentView();
+        else if (currentRole === 'parent') renderParentView();
+        else if (currentRole === 'walikelas') renderWaliView();
+        else renderAdminView();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // ============================================================
+      // 1. STUDENT VIEW
+      // ============================================================
+      function renderStudentView() {
+        const root = document.getElementById('view-student');
+        const student = studentSessionNisn ? getStudentByNisn(studentSessionNisn) : null;
+
+        if (!student) {
+          root.innerHTML = `
+            <div class="max-w-md mx-auto">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-br from-teal-700 to-teal-900 p-6 text-white">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full mb-3">
+                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Portal Siswa
+                  </span>
+                  <h2 class="text-xl font-bold">Login Sekali Pakai NISN</h2>
+                  <p class="text-teal-100 text-xs mt-1">Perangkat ini akan otomatis dikunci ke akun NISN Anda untuk mencegah titip absen.</p>
+                </div>
+                <form id="student-login-form" class="p-6 space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">NISN</label>
+                    <input id="stu-nisn" type="text" required placeholder="Contoh: 0071234561"
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kelas</label>
+                    <select id="stu-class" required
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600">
+                      ${state.classes.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Lahir</label>
+                    <input id="stu-dob" type="date" required
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-teal-600" />
+                  </div>
+                  <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between text-xs">
+                    <span class="text-slate-500">Device ID HP ini</span>
+                    <span class="font-mono font-semibold text-slate-800">${escapeHtml(currentDeviceId)}</span>
+                  </div>
+                  <button type="submit" class="w-full rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold py-2.5 text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Masuk &amp; Kunci Perangkat
+                  </button>
+                </form>
+                <div class="px-6 pb-6">
+                  <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-2">Coba Cepat Akun Demo:</p>
+                  <div class="grid grid-cols-1 gap-1.5">
+                    <button type="button" data-quick-nisn="0071234561" class="quick-stu text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 text-xs transition flex items-center justify-between">
+                      <span><strong>Aulia Rahma</strong> • XI AK 2</span>
+                      <span class="text-emerald-700 font-medium">Siap Login</span>
+                    </button>
+                    <button type="button" data-quick-nisn="0071234562" class="quick-stu text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 text-xs transition flex items-center justify-between">
+                      <span><strong>Dimas Saputra</strong> • XI AK 2</span>
+                      <span class="text-amber-700 font-medium">Terkunci HP Lain</span>
+                    </button>
+                    <button type="button" data-quick-nisn="0081112201" class="quick-stu text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 text-xs transition flex items-center justify-between">
+                      <span><strong>Nadia Putri</strong> • X PPLG 1</span>
+                      <span class="text-emerald-700 font-medium">Siap Login</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          root.querySelectorAll('.quick-stu').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const st = getStudentByNisn(btn.dataset.quickNisn);
+              if (st) {
+                document.getElementById('stu-nisn').value = st.nisn;
+                document.getElementById('stu-class').value = st.classId;
+                document.getElementById('stu-dob').value = st.birthDate || '2009-05-14';
+              }
+            });
+          });
+
+          document.getElementById('student-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nisn = document.getElementById('stu-nisn').value.trim();
+            const classId = document.getElementById('stu-class').value;
+            const dob = document.getElementById('stu-dob').value;
+            const s = getStudentByNisn(nisn);
+            if (!s || s.classId !== classId || (s.birthDate && s.birthDate !== dob)) {
+              showToast('NISN, Kelas, atau Tanggal Lahir tidak cocok.', 'error');
+              return;
+            }
+            // Device Lock check: 1 HP = 1 NISN
+            const otherStudent = state.students.find(st => st.deviceId === currentDeviceId && st.nisn !== s.nisn);
+            if (otherStudent) {
+              showToast(`HP ini sudah terkunci untuk ${otherStudent.name} (${otherStudent.nisn}). Hubungi Wali Kelas untuk reset.`, 'error');
+              return;
+            }
+            if (s.deviceId && s.deviceId !== currentDeviceId) {
+              showToast(`Akun ${s.name} sudah terkunci di perangkat lain (${s.deviceId}). Minta Wali Kelas/Admin klik Reset HP.`, 'error');
+              return;
+            }
+            if (!s.deviceId) {
+              s.deviceId = currentDeviceId;
+              saveState();
+            }
+            studentSessionNisn = s.nisn;
+            lastScanResult = null;
+            showToast(`Login berhasil! HP terkunci ke ${s.name}.`, 'success');
+            renderStudentView();
+          });
+          return;
+        }
+
+        const cls = getClassById(student.classId);
+        const today = getTodayStr();
+        const log = getLogFor(today, student.nisn);
+        const jamPulang = getJamPulangToday();
+        const simCoords = getSimulatedCoords();
+        const estDistance = haversineMeters(simCoords.lat, simCoords.lng, state.settings.lat, state.settings.lng);
+        const withinRadius = estDistance <= state.settings.radiusMeters;
+
+        root.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Left: Profile & Scanner -->
+            <div class="lg:col-span-7 space-y-5">
+              <!-- Student Card -->
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center font-bold text-lg shrink-0">
+                      ${escapeHtml(student.name.charAt(0))}
+                    </div>
+                    <div>
+                      <h2 class="text-lg font-bold text-slate-900">${escapeHtml(student.name)}</h2>
+                      <p class="text-xs text-slate-500">NISN: <span class="font-mono font-medium text-slate-700">${escapeHtml(student.nisn)}</span> • Kelas: <span class="font-semibold text-teal-700">${escapeHtml(cls ? cls.name : student.classId)}</span></p>
+                      <p class="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1">
+                        <i data-lucide="lock" class="w-3 h-3 text-emerald-600"></i>
+                        HP Terkunci: <span class="font-mono text-slate-600">${escapeHtml(student.deviceId || currentDeviceId)}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button id="btn-sim-switch-hp" type="button" title="Uji blokir ganti HP" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-medium text-slate-600">
+                      Simulasi Ganti HP
+                    </button>
+                    <button id="btn-student-logout" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+                      Keluar
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Status Hari Ini -->
+                <div class="mt-5 grid grid-cols-3 gap-3">
+                  <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                    <p class="text-[11px] text-slate-500 font-medium">Jam Masuk</p>
+                    <p class="text-base sm:text-lg font-bold text-slate-900 tabular-nums mt-0.5">${escapeHtml(log && log.timeIn ? log.timeIn : '--:--')}</p>
+                  </div>
+                  <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                    <p class="text-[11px] text-slate-500 font-medium">Status</p>
+                    <div class="mt-1">${statusBadge(log ? log.statusIn : 'Belum Absen')}</div>
+                  </div>
+                  <div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+                    <p class="text-[11px] text-slate-500 font-medium">Jam Pulang</p>
+                    <p class="text-base sm:text-lg font-bold text-slate-900 tabular-nums mt-0.5">${escapeHtml(log && log.timeOut ? log.timeOut : '--:--')}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Scan QR Panel -->
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm sm:text-base font-bold text-slate-900">Scan QR Statis Kelas</h3>
+                    <p class="text-xs text-slate-500">Wajib scan QR milik kelas <strong>${escapeHtml(cls ? cls.name : '')}</strong> di dalam radius <strong>${state.settings.radiusMeters} m</strong>.</p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${withinRadius ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                    ${withinRadius ? 'Dalam Radius' : 'Di Luar Radius'} (${estDistance}m)
+                  </span>
+                </div>
+
+                <!-- Simulasi Scan QR Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${state.classes.map(c => {
+                    const isOwn = c.id === student.classId;
+                    return `
+                      <button type="button" data-scan-token="${escapeHtml(c.token)}"
+                        class="btn-do-scan p-3.5 rounded-xl border-2 text-left transition flex items-center gap-3 ${
+                          isOwn ? 'border-teal-600 bg-teal-50/70 hover:bg-teal-50' : 'border-slate-200 hover:border-rose-300 bg-white'
+                        }">
+                        <div class="w-10 h-10 rounded-xl ${isOwn ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-500'} flex items-center justify-center shrink-0">
+                          <i data-lucide="scan-line" class="w-5 h-5"></i>
+                        </div>
+                        <div class="min-w-0">
+                          <p class="text-sm font-bold text-slate-900 truncate">Scan QR ${escapeHtml(c.name)}</p>
+                          <p class="text-[11px] ${isOwn ? 'text-teal-700 font-medium' : 'text-slate-400'}">${isOwn ? 'QR Kelas Anda (Valid)' : 'QR Kelas Lain (Uji Ditolak)'}</p>
+                        </div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Input Token Manual -->
+                <div class="pt-2 border-t border-slate-100 flex gap-2">
+                  <input id="manual-qr-input" type="text" placeholder="Atau tempel kode token QR di sini..."
+                    class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                  <button id="btn-scan-manual-token" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">
+                    Validasi
+                  </button>
+                </div>
+
+                <!-- Hasil Validasi 3 Lapis -->
+                ${lastScanResult ? `
+                  <div class="rounded-xl border p-4 space-y-2.5 ${lastScanResult.ok ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}">
+                    <div class="flex items-center justify-between">
+                      <p class="text-sm font-bold ${lastScanResult.ok ? 'text-emerald-900' : 'text-rose-900'}">${escapeHtml(lastScanResult.title)}</p>
+                      <span class="text-xs font-semibold tabular-nums text-slate-600">${escapeHtml(lastScanResult.time)}</span>
+                    </div>
+                    <div class="space-y-1.5 text-xs">
+                      ${lastScanResult.checks.map(ch => `
+                        <div class="flex items-center gap-2 ${ch.pass ? 'text-emerald-800' : 'text-rose-800'}">
+                          <i data-lucide="${ch.pass ? 'check-circle-2' : 'x-circle'}" class="w-4 h-4 shrink-0"></i>
+                          <span>${escapeHtml(ch.label)}</span>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Right: Simulation Controls -->
+            <div class="lg:col-span-5 space-y-4">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="sliders-horizontal" class="w-4 h-4 text-teal-700"></i>
+                  <h3 class="text-sm font-bold text-slate-900">Panel Simulasi Uji Coba</h3>
+                </div>
+                <p class="text-xs text-slate-500">Gunakan kontrol ini untuk menguji berbagai skenario validasi tanpa harus pindah lokasi atau menunggu jam pulang.</p>
+
+                <!-- Simulasi GPS -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-2">Simulasi Posisi GPS Siswa</label>
+                  <div class="grid grid-cols-1 gap-1.5">
+                    <button type="button" data-gps="inside" class="btn-gps-mode px-3 py-2 rounded-xl border text-xs font-medium text-left flex items-center justify-between ${simGpsMode === 'inside' ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                      <span>Di Dalam Kelas (~19 meter)</span>
+                      <span class="text-[11px] font-semibold text-emerald-700">Valid</span>
+                    </button>
+                    <button type="button" data-gps="gate" class="btn-gps-mode px-3 py-2 rounded-xl border text-xs font-medium text-left flex items-center justify-between ${simGpsMode === 'gate' ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                      <span>Di Sekitar Gerbang (~74 meter)</span>
+                      <span class="text-[11px] font-semibold text-amber-700">Cek Radius</span>
+                    </button>
+                    <button type="button" data-gps="outside" class="btn-gps-mode px-3 py-2 rounded-xl border text-xs font-medium text-left flex items-center justify-between ${simGpsMode === 'outside' ? 'border-rose-600 bg-rose-50 text-rose-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">
+                      <span>Di Rumah / Luar Sekolah (~278 meter)</span>
+                      <span class="text-[11px] font-semibold text-rose-700">Ditolak</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Simulasi Jam -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-2">Simulasi Jam Scan</label>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" data-time="06:50" class="btn-time-mode px-3 py-2 rounded-xl border text-xs font-medium ${simTimeMode === '06:50' ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">06:50 (Tepat Waktu)</button>
+                    <button type="button" data-time="07:20" class="btn-time-mode px-3 py-2 rounded-xl border text-xs font-medium ${simTimeMode === '07:20' ? 'border-amber-600 bg-amber-50 text-amber-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">07:20 (Terlambat)</button>
+                    <button type="button" data-time="10:30" class="btn-time-mode px-3 py-2 rounded-xl border text-xs font-medium ${simTimeMode === '10:30' ? 'border-slate-700 bg-slate-100 text-slate-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">10:30 (Belum Pulang)</button>
+                    <button type="button" data-time="${escapeHtml(jamPulang)}" class="btn-time-mode px-3 py-2 rounded-xl border text-xs font-medium ${simTimeMode === jamPulang ? 'border-teal-600 bg-teal-50 text-teal-900' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}">${escapeHtml(jamPulang)} (Jam Pulang)</button>
+                  </div>
+                </div>
+
+                <!-- Aturan Aktif -->
+                <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-1 text-slate-600">
+                  <p class="font-semibold text-slate-800 mb-1">Aturan Sekolah Aktif:</p>
+                  <p>• Radius maksimal: <strong>${state.settings.radiusMeters} meter</strong></p>
+                  <p>• Batas tepat waktu: <strong>${escapeHtml(state.settings.jamBatasTepat)}</strong></p>
+                  <p>• Jam pulang hari ini: <strong>${escapeHtml(jamPulang)}</strong></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Wire events
+        document.getElementById('btn-student-logout').addEventListener('click', () => {
+          studentSessionNisn = null;
+          lastScanResult = null;
+          renderStudentView();
+        });
+
+        document.getElementById('btn-sim-switch-hp').addEventListener('click', () => {
+          currentDeviceId = 'DEV-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+          try { localStorage.setItem(DEVICE_KEY, currentDeviceId); } catch (e) {}
+          showToast(`Device ID browser disimulasikan berubah ke ${currentDeviceId}. Coba scan sekarang!`, 'warning');
+          renderStudentView();
+        });
+
+        root.querySelectorAll('.btn-gps-mode').forEach(btn => {
+          btn.addEventListener('click', () => {
+            simGpsMode = btn.dataset.gps;
+            renderStudentView();
+          });
+        });
+
+        root.querySelectorAll('.btn-time-mode').forEach(btn => {
+          btn.addEventListener('click', () => {
+            simTimeMode = btn.dataset.time;
+            renderStudentView();
+          });
+        });
+
+        root.querySelectorAll('.btn-do-scan').forEach(btn => {
+          btn.addEventListener('click', () => processStudentScan(student, btn.dataset.scanToken));
+        });
+
+        document.getElementById('btn-scan-manual-token').addEventListener('click', () => {
+          const val = document.getElementById('manual-qr-input').value.trim();
+          if (!val) return showToast('Masukkan kode token QR dulu.', 'warning');
+          processStudentScan(student, val);
+        });
+      }
+
+      function processStudentScan(student, scannedToken) {
+        const ownClass = getClassById(student.classId);
+        const coords = getSimulatedCoords();
+        const dist = haversineMeters(coords.lat, coords.lng, state.settings.lat, state.settings.lng);
+        const nowTime = getActiveTimeHHMM();
+        const jamPulang = getJamPulangToday();
+        const today = getTodayStr();
+
+        const passQr = ownClass && scannedToken === ownClass.token;
+        const passGps = dist <= state.settings.radiusMeters;
+        const passDevice = student.deviceId === currentDeviceId;
+
+        const checks = [
+          { pass: passQr, label: passQr ? `QR cocok dengan kelas ${ownClass.name}` : `QR tidak cocok dengan kelas ${ownClass ? ownClass.name : student.classId}` },
+          { pass: passGps, label: passGps ? `Lokasi valid: ${dist}m dari titik sekolah (maks ${state.settings.radiusMeters}m)` : `Di luar radius: ${dist}m (maks ${state.settings.radiusMeters}m)` },
+          { pass: passDevice, label: passDevice ? `Device Lock valid (${currentDeviceId})` : `Device tidak cocok! Terdaftar: ${student.deviceId || '-'}, HP ini: ${currentDeviceId}` }
+        ];
+
+        if (!passQr || !passGps || !passDevice) {
+          lastScanResult = { ok: false, title: 'Absensi Ditolak', time: nowTime, checks };
+          showToast('Absensi ditolak. Periksa detail validasi.', 'error');
+          renderStudentView();
+          return;
+        }
+
+        const key = `${today}_${student.nisn}`;
+        const existing = state.logs[key];
+
+        if (!existing || existing.statusIn === 'Alpa') {
+          const isLate = nowTime > state.settings.jamBatasTepat;
+          const status = isLate ? 'Terlambat' : 'Hadir';
+          state.logs[key] = {
+            date: today, nisn: student.nisn, classId: student.classId,
+            timeIn: nowTime, statusIn: status, timeOut: '', distanceIn: dist, distanceOut: null, method: 'QR+GPS', note: ''
+          };
+          saveState();
+          lastScanResult = { ok: true, title: `Absen Masuk Berhasil (${status})`, time: nowTime, checks };
+          showToast(`Masuk tercatat pukul ${nowTime} (${status}).`, isLate ? 'warning' : 'success');
+        } else if (existing.statusIn === 'Izin' || existing.statusIn === 'Sakit') {
+          lastScanResult = { ok: false, title: `Sudah Tercatat ${existing.statusIn} Hari Ini`, time: nowTime, checks };
+          showToast(`Status Anda hari ini sudah tercatat ${existing.statusIn}.`, 'warning');
+        } else if (!existing.timeOut) {
+          if (nowTime < jamPulang) {
+            lastScanResult = {
+              ok: false,
+              title: `Belum Waktu Pulang (Mulai ${jamPulang})`,
+              time: nowTime,
+              checks: [...checks, { pass: false, label: `Anda sudah absen masuk (${existing.timeIn}). Absen pulang dibuka pukul ${jamPulang}.` }]
+            };
+            showToast(`Sudah absen masuk. Pulang baru bisa pukul ${jamPulang}.`, 'warning');
+          } else {
+            existing.timeOut = nowTime;
+            existing.distanceOut = dist;
+            saveState();
+            lastScanResult = { ok: true, title: 'Absen Pulang Berhasil', time: nowTime, checks };
+            showToast(`Absen pulang tercatat pukul ${nowTime}. Hati-hati di jalan!`, 'success');
+          }
+        } else {
+          lastScanResult = { ok: false, title: 'Absensi Hari Ini Sudah Lengkap', time: nowTime, checks };
+          showToast('Anda sudah absen Masuk dan Pulang hari ini.', 'info');
+        }
+
+        renderStudentView();
+      }
+
+      // ============================================================
+      // 1B. PARENT (ORANG TUA / WALI MURID) VIEW
+      // ============================================================
+      function renderParentView() {
+        const root = document.getElementById('view-parent');
+        const student = parentSessionNisn ? getStudentByNisn(parentSessionNisn) : null;
+
+        if (!student) {
+          root.innerHTML = `
+            <div class="max-w-md mx-auto">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-br from-emerald-700 to-teal-900 p-6 text-white">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full mb-3">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i> Portal Orang Tua / Wali Murid
+                  </span>
+                  <h2 class="text-xl font-bold">Cek Kehadiran Anak</h2>
+                  <p class="text-emerald-100 text-xs mt-1">Masukkan NISN dan Tanggal Lahir anak untuk melihat status masuk, pulang, dan riwayat absensi secara read-only.</p>
+                </div>
+                <form id="parent-login-form" class="p-6 space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">NISN Anak</label>
+                    <input id="par-nisn" type="text" required placeholder="Contoh: 0071234562"
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Lahir Anak</label>
+                    <input id="par-dob" type="date" required
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                  </div>
+                  <button type="submit" class="w-full rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="search" class="w-4 h-4"></i> Cek Kehadiran
+                  </button>
+                </form>
+                <div class="px-6 pb-6">
+                  <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-2">Coba Cepat Data Demo:</p>
+                  <div class="grid grid-cols-1 gap-1.5">
+                    <button type="button" data-pnisn="0071234562" class="quick-par text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 text-xs transition flex items-center justify-between">
+                      <span><strong>Dimas Saputra</strong> • XI AK 2</span>
+                      <span class="text-emerald-700 font-medium">21/08/2009</span>
+                    </button>
+                    <button type="button" data-pnisn="0071234563" class="quick-par text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-amber-400 hover:bg-amber-50/50 text-xs transition flex items-center justify-between">
+                      <span><strong>Fitri Handayani</strong> • XI AK 2</span>
+                      <span class="text-amber-700 font-medium">03/11/2009</span>
+                    </button>
+                    <button type="button" data-pnisn="0081112202" class="quick-par text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 text-xs transition flex items-center justify-between">
+                      <span><strong>Fajar Hidayat</strong> • X PPLG 1</span>
+                      <span class="text-sky-700 font-medium">27/04/2010</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          root.querySelectorAll('.quick-par').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const st = getStudentByNisn(btn.dataset.pnisn);
+              if (st) {
+                document.getElementById('par-nisn').value = st.nisn;
+                document.getElementById('par-dob').value = st.birthDate || '2009-08-21';
+              }
+            });
+          });
+
+          document.getElementById('parent-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nisn = document.getElementById('par-nisn').value.trim();
+            const dob = document.getElementById('par-dob').value;
+            const st = getStudentByNisn(nisn);
+            if (!st || (st.birthDate && st.birthDate !== dob)) {
+              showToast('NISN atau Tanggal Lahir tidak cocok dengan data sekolah.', 'error');
+              return;
+            }
+            parentSessionNisn = st.nisn;
+            showToast(`Menampilkan data kehadiran ${st.name}.`, 'success');
+            renderParentView();
+          });
+          return;
+        }
+
+        const cls = getClassById(student.classId);
+        const today = getTodayStr();
+        const todayLog = getLogFor(today, student.nisn);
+        const records = getRangeLogRecords([student], parentDateFrom, parentDateTo);
+        const stats = getStatsForRecords(records, 1);
+        const todayStatus = todayLog ? todayLog.statusIn : 'Belum Absen';
+        const statusBanner = todayStatus === 'Hadir'
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+          : todayStatus === 'Terlambat'
+            ? 'bg-amber-50 border-amber-200 text-amber-900'
+            : (todayStatus === 'Izin' || todayStatus === 'Sakit')
+              ? 'bg-sky-50 border-sky-200 text-sky-900'
+              : 'bg-slate-50 border-slate-200 text-slate-800';
+
+        root.innerHTML = `
+          <div class="max-w-3xl mx-auto space-y-5">
+            <!-- Header Anak -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Pemantauan Orang Tua • Read-Only</p>
+                <h2 class="text-xl font-bold text-slate-900">${escapeHtml(student.name)}</h2>
+                <p class="text-xs text-slate-500 mt-0.5">NISN: <span class="font-mono font-medium text-slate-700">${escapeHtml(student.nisn)}</span> • Kelas: <strong>${escapeHtml(cls ? cls.name : student.classId)}</strong> • Wali Kelas: ${escapeHtml(cls ? cls.waliName : '-')}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-parent-wa" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i> Hubungi Wali Kelas
+                </button>
+                <button id="btn-parent-logout" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+                  Cek Anak Lain
+                </button>
+              </div>
+            </div>
+
+            <!-- Status Hari Ini -->
+            <div class="rounded-2xl border p-5 ${statusBanner} flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide opacity-80">Status Hari Ini (${formatShortDate(today)})</p>
+                <div class="mt-1.5 flex items-center gap-2.5">
+                  ${statusBadge(todayStatus)}
+                  <span class="text-sm font-semibold">
+                    ${todayStatus === 'Hadir' ? 'Anak sudah berada di sekolah tepat waktu.'
+                      : todayStatus === 'Terlambat' ? 'Anak hadir namun melewati jam batas masuk.'
+                      : todayStatus === 'Izin' || todayStatus === 'Sakit' ? `Tercatat ${todayStatus}${todayLog && todayLog.note ? ' (' + todayLog.note + ')' : ''}.`
+                      : 'Belum ada data scan absensi hari ini.'}
+                  </span>
+                </div>
+              </div>
+              <div class="flex items-center gap-4 text-center">
+                <div class="bg-white/80 rounded-xl px-4 py-2 border border-black/5">
+                  <p class="text-[10px] uppercase text-slate-500 font-semibold">Masuk</p>
+                  <p class="text-base font-bold tabular-nums">${escapeHtml(todayLog && todayLog.timeIn ? todayLog.timeIn : '--:--')}</p>
+                </div>
+                <div class="bg-white/80 rounded-xl px-4 py-2 border border-black/5">
+                  <p class="text-[10px] uppercase text-slate-500 font-semibold">Pulang</p>
+                  <p class="text-base font-bold tabular-nums">${escapeHtml(todayLog && todayLog.timeOut ? todayLog.timeOut : '--:--')}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Filter Rentang Tanggal -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="calendar-range" class="w-4 h-4 text-emerald-700"></i> Riwayat:</span>
+                <input id="par-date-from" type="date" value="${escapeHtml(parentDateFrom)}" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                <span class="text-slate-400">s.d.</span>
+                <input id="par-date-to" type="date" value="${escapeHtml(parentDateTo)}" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button type="button" data-ppreset="7d" class="btn-par-preset px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 font-medium ${parentDateFrom === addDaysStr(today, -6) && parentDateTo === today ? 'bg-emerald-50 border-emerald-400 text-emerald-800' : 'text-slate-600'}">7 Hari</button>
+                <button type="button" data-ppreset="month" class="btn-par-preset px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 font-medium ${parentDateFrom === getMonthStartStr(today) && parentDateTo === today ? 'bg-emerald-50 border-emerald-400 text-emerald-800' : 'text-slate-600'}">Bulan Ini</button>
+              </div>
+            </div>
+
+            <!-- Ringkasan KPI -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-white rounded-xl border border-emerald-200 p-4"><p class="text-xs text-emerald-700">Hadir</p><p class="text-2xl font-bold text-emerald-700 mt-1">${stats.hadir}</p></div>
+              <div class="bg-white rounded-xl border border-amber-200 p-4"><p class="text-xs text-amber-700">Terlambat</p><p class="text-2xl font-bold text-amber-700 mt-1">${stats.terlambat}</p></div>
+              <div class="bg-white rounded-xl border border-sky-200 p-4"><p class="text-xs text-sky-700">Izin / Sakit</p><p class="text-2xl font-bold text-sky-700 mt-1">${stats.izinSakit}</p></div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">Alpa</p><p class="text-2xl font-bold text-slate-600 mt-1">${stats.alpa}</p></div>
+            </div>
+
+            <!-- Tabel Riwayat -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100">
+                <h3 class="text-sm font-bold text-slate-900">Riwayat Kehadiran (${formatShortDate(parentDateFrom)} s.d. ${formatShortDate(parentDateTo)})</h3>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider">
+                    <tr>
+                      <th class="px-4 py-3 font-semibold">Tanggal</th>
+                      <th class="px-4 py-3 font-semibold">Status</th>
+                      <th class="px-4 py-3 font-semibold">Masuk / Pulang</th>
+                      <th class="px-4 py-3 font-semibold">Keterangan</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${records.length === 0 ? `<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat pada rentang tanggal ini.</td></tr>` : records.map(r => `
+                      <tr class="hover:bg-slate-50/60">
+                        <td class="px-4 py-3 tabular-nums font-medium text-slate-700">${escapeHtml(formatShortDate(r.date))}</td>
+                        <td class="px-4 py-3">${statusBadge(r.statusIn)}</td>
+                        <td class="px-4 py-3 tabular-nums text-slate-700">${escapeHtml(r.timeIn)} / ${escapeHtml(r.timeOut)}</td>
+                        <td class="px-4 py-3 text-slate-500">${escapeHtml(r.note || (r.method === 'QR+GPS' ? 'Scan QR Sekolah' : '-'))}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('btn-parent-logout').addEventListener('click', () => {
+          parentSessionNisn = null;
+          renderParentView();
+        });
+        document.getElementById('btn-parent-wa').addEventListener('click', () => {
+          showToast(`Demo: Akan membuka WhatsApp ke ${cls ? cls.waliName : 'Wali Kelas'} untuk konfirmasi ${student.name}.`, 'info');
+        });
+        document.getElementById('par-date-from').addEventListener('change', (e) => {
+          parentDateFrom = e.target.value || today;
+          if (parentDateFrom > parentDateTo) parentDateTo = parentDateFrom;
+          renderParentView();
+        });
+        document.getElementById('par-date-to').addEventListener('change', (e) => {
+          parentDateTo = e.target.value || today;
+          if (parentDateTo < parentDateFrom) parentDateFrom = parentDateTo;
+          renderParentView();
+        });
+        root.querySelectorAll('.btn-par-preset').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const p = btn.dataset.ppreset;
+            if (p === '7d') { parentDateFrom = addDaysStr(today, -6); parentDateTo = today; }
+            else if (p === 'month') { parentDateFrom = getMonthStartStr(today); parentDateTo = today; }
+            renderParentView();
+          });
+        });
+      }
+
+      // ============================================================
+      // 2. WALI KELAS VIEW
+      // ============================================================
+      function renderWaliView() {
+        const root = document.getElementById('view-walikelas');
+        if (!waliSession) {
+          root.innerHTML = `
+            <div class="max-w-md mx-auto">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-br from-sky-700 to-slate-900 p-6 text-white">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full mb-3">
+                    <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> Portal Wali Kelas
+                  </span>
+                  <h2 class="text-xl font-bold">Login Wali Kelas</h2>
+                  <p class="text-sky-100 text-xs mt-1">Hanya menampilkan dan mengelola siswa di kelas perwalian masing-masing.</p>
+                </div>
+                <form id="wali-login-form" class="p-6 space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+                    <input id="wali-user" type="text" required placeholder="wali_ak2"
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                    <input id="wali-pass" type="password" required placeholder="123"
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                  </div>
+                  <button type="submit" class="w-full rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold py-2.5 text-sm transition">
+                    Masuk Dashboard Kelas
+                  </button>
+                </form>
+                <div class="px-6 pb-6">
+                  <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-2">Login Cepat Demo:</p>
+                  <div class="grid grid-cols-1 gap-1.5">
+                    ${state.accounts.filter(a => a.role === 'walikelas').map(a => {
+                      const c = getClassById(a.classId);
+                      return `
+                        <button type="button" data-u="${escapeHtml(a.username)}" class="quick-wali text-left px-3 py-2 rounded-lg border border-slate-200 hover:border-teal-400 hover:bg-teal-50/50 text-xs transition flex items-center justify-between">
+                          <span><strong>${escapeHtml(c ? c.name : a.classId)}</strong> — ${escapeHtml(a.name)}</span>
+                          <span class="font-mono text-slate-400">${escapeHtml(a.username)}</span>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+
+          root.querySelectorAll('.quick-wali').forEach(btn => {
+            btn.addEventListener('click', () => {
+              document.getElementById('wali-user').value = btn.dataset.u;
+              document.getElementById('wali-pass').value = '123';
+            });
+          });
+
+          document.getElementById('wali-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('wali-user').value.trim();
+            const p = document.getElementById('wali-pass').value.trim();
+            const acc = state.accounts.find(a => a.role === 'walikelas' && a.username === u && a.password === p);
+            if (!acc) return showToast('Username atau password salah.', 'error');
+            waliSession = acc;
+            waliTab = 'rekap';
+            showToast(`Selamat datang, ${acc.name}.`, 'success');
+            renderWaliView();
+          });
+          return;
+        }
+
+        const cls = getClassById(waliSession.classId);
+        const classStudents = state.students.filter(s => s.classId === waliSession.classId);
+        const isRange = waliDateFrom !== waliDateTo;
+        const rangeRecordsAll = getRangeLogRecords(classStudents, waliDateFrom, waliDateTo);
+        const filteredRecords = rangeRecordsAll.filter(r =>
+          r.student.name.toLowerCase().includes(waliSearch.toLowerCase()) || r.student.nisn.includes(waliSearch)
+        );
+        const stats = getStatsForRecords(rangeRecordsAll, classStudents.length);
+        const today = getTodayStr();
+        const periodLabel = isRange ? `${formatShortDate(waliDateFrom)} s.d. ${formatShortDate(waliDateTo)}` : formatShortDate(waliDateFrom);
+
+        root.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-teal-700 uppercase tracking-wide">Wali Kelas • ${escapeHtml(cls ? cls.name : '')}</p>
+              <h2 class="text-xl font-bold text-slate-900">${escapeHtml(waliSession.name)}</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="wali-export-pdf" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-4 h-4"></i> Export PDF
+              </button>
+              <button id="wali-export-csv" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+              </button>
+              <button id="wali-logout" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">
+                Keluar
+              </button>
+            </div>
+          </div>
+
+          <!-- Subtabs -->
+          <div class="no-print flex items-center gap-4 border-b border-slate-200 px-1">
+            <button type="button" id="wali-tab-rekap" class="pb-2.5 text-sm transition ${waliTab === 'rekap' ? 'subtab-active' : 'text-slate-500 hover:text-slate-800'}">Rekap &amp; Kelola Siswa</button>
+            <button type="button" id="wali-tab-qr" class="pb-2.5 text-sm transition ${waliTab === 'qr' ? 'subtab-active' : 'text-slate-500 hover:text-slate-800'}">Cetak QR Kelas ${escapeHtml(cls ? cls.name : '')}</button>
+          </div>
+
+          ${waliTab === 'rekap' ? `
+            <!-- Filter Rentang Tanggal -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="calendar-range" class="w-4 h-4 text-teal-700"></i> Rentang Tanggal:</span>
+                <input id="wali-date-from" type="date" value="${escapeHtml(waliDateFrom)}" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                <span class="text-slate-400">s.d.</span>
+                <input id="wali-date-to" type="date" value="${escapeHtml(waliDateTo)}" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button type="button" data-wpreset="today" class="btn-wali-preset px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-teal-50 hover:border-teal-300 font-medium ${waliDateFrom === today && waliDateTo === today ? 'bg-teal-50 border-teal-400 text-teal-800' : 'text-slate-600'}">Hari Ini</button>
+                <button type="button" data-wpreset="7d" class="btn-wali-preset px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-teal-50 hover:border-teal-300 font-medium ${waliDateFrom === addDaysStr(today, -6) && waliDateTo === today ? 'bg-teal-50 border-teal-400 text-teal-800' : 'text-slate-600'}">7 Hari</button>
+                <button type="button" data-wpreset="month" class="btn-wali-preset px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-teal-50 hover:border-teal-300 font-medium ${waliDateFrom === getMonthStartStr(today) && waliDateTo === today ? 'bg-teal-50 border-teal-400 text-teal-800' : 'text-slate-600'}">Bulan Ini</button>
+              </div>
+            </div>
+
+            <!-- KPI Row -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">${isRange ? 'Total Catatan' : 'Total Siswa'}</p><p class="text-2xl font-bold text-slate-900 mt-1">${isRange ? stats.records : stats.total}</p></div>
+              <div class="bg-white rounded-xl border border-emerald-200 p-4"><p class="text-xs text-emerald-700">Hadir</p><p class="text-2xl font-bold text-emerald-700 mt-1">${stats.hadir}</p></div>
+              <div class="bg-white rounded-xl border border-amber-200 p-4"><p class="text-xs text-amber-700">Terlambat</p><p class="text-2xl font-bold text-amber-700 mt-1">${stats.terlambat}</p></div>
+              <div class="bg-white rounded-xl border border-sky-200 p-4"><p class="text-xs text-sky-700">Izin / Sakit</p><p class="text-2xl font-bold text-sky-700 mt-1">${stats.izinSakit}</p></div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">${isRange ? 'Alpa' : 'Belum Absen'}</p><p class="text-2xl font-bold text-slate-600 mt-1">${isRange ? stats.alpa : stats.belum}</p></div>
+            </div>
+
+            <!-- Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900">Rekap Kehadiran (${escapeHtml(periodLabel)})</h3>
+                <input id="wali-search-input" type="text" value="${escapeHtml(waliSearch)}" placeholder="Cari nama / NISN..."
+                  class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600 w-full sm:w-56" />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider">
+                    <tr>
+                      ${isRange ? '<th class="px-4 py-3 font-semibold">Tanggal</th>' : ''}
+                      <th class="px-4 py-3 font-semibold">Siswa</th>
+                      <th class="px-4 py-3 font-semibold">Status</th>
+                      <th class="px-4 py-3 font-semibold">Masuk / Pulang</th>
+                      <th class="px-4 py-3 font-semibold">Device Lock</th>
+                      <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${filteredRecords.length === 0 ? `<tr><td colspan="${isRange ? 6 : 5}" class="px-4 py-8 text-center text-slate-400">Tidak ada data absensi pada rentang tanggal ini.</td></tr>` : filteredRecords.map(r => {
+                      const s = r.student;
+                      return `
+                        <tr class="hover:bg-slate-50/60">
+                          ${isRange ? `<td class="px-4 py-3 tabular-nums font-medium text-slate-600 whitespace-nowrap">${escapeHtml(formatShortDate(r.date))}</td>` : ''}
+                          <td class="px-4 py-3">
+                            <p class="font-semibold text-slate-900">${escapeHtml(s.name)}</p>
+                            <p class="font-mono text-[11px] text-slate-400">${escapeHtml(s.nisn)}</p>
+                          </td>
+                          <td class="px-4 py-3">${statusBadge(r.statusIn)}${r.note ? `<p class="text-[10px] text-slate-500 mt-1 max-w-[160px] truncate" title="${escapeHtml(r.note)}">${escapeHtml(r.note)}</p>` : ''}</td>
+                          <td class="px-4 py-3 tabular-nums text-slate-700">${escapeHtml(r.timeIn)} / ${escapeHtml(r.timeOut)}</td>
+                          <td class="px-4 py-3">
+                            ${s.deviceId
+                              ? `<span class="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${escapeHtml(s.deviceId)}</span>`
+                              : `<span class="text-[11px] text-slate-400">Belum terikat</span>`}
+                          </td>
+                          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button" data-manual-nisn="${escapeHtml(s.nisn)}" data-manual-date="${escapeHtml(r.date)}" class="btn-open-manual px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold">Izin/Sakit</button>
+                            ${s.deviceId ? `<button type="button" data-reset-nisn="${escapeHtml(s.nisn)}" class="btn-reset-device px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold">Reset HP</button>` : ''}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : `
+            <div class="max-w-md mx-auto">
+              ${buildQrPosterHtml(cls)}
+              <div class="no-print mt-4 text-center">
+                <button type="button" id="btn-print-wali-qr" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-sm font-semibold inline-flex items-center gap-2">
+                  <i data-lucide="printer" class="w-4 h-4"></i> Cetak Poster QR
+                </button>
+              </div>
+            </div>
+          `}
+        `;
+
+        document.getElementById('wali-logout').addEventListener('click', () => { waliSession = null; renderWaliView(); });
+        document.getElementById('wali-tab-rekap').addEventListener('click', () => { waliTab = 'rekap'; renderWaliView(); });
+        document.getElementById('wali-tab-qr').addEventListener('click', () => { waliTab = 'qr'; renderWaliView(); });
+        document.getElementById('wali-export-csv').addEventListener('click', () => {
+          const rows = [['Tanggal', 'NISN', 'Nama', 'Kelas', 'Status', 'Jam Masuk', 'Jam Pulang', 'Metode', 'Catatan']];
+          filteredRecords.forEach(r => {
+            rows.push([r.date, r.student.nisn, r.student.name, cls ? cls.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut, r.method, r.note]);
+          });
+          exportCsv(`Rekap_${cls ? cls.id : 'Kelas'}_${waliDateFrom}_sd_${waliDateTo}.csv`, rows);
+        });
+        document.getElementById('wali-export-pdf').addEventListener('click', () => {
+          exportPdfReport({
+            title: `LAPORAN ABSENSI KELAS ${cls ? cls.name : waliSession.classId}`,
+            subtitle: `Periode: ${periodLabel}  •  Wali Kelas: ${waliSession.name}`,
+            fileName: `Laporan_Absensi_${cls ? cls.id : 'Kelas'}_${waliDateFrom}_sd_${waliDateTo}.pdf`,
+            stats,
+            isRange,
+            headers: ['Tanggal', 'NISN', 'Nama Siswa', 'Status', 'Masuk', 'Pulang', 'Catatan'],
+            bodyRows: filteredRecords.map(r => [formatShortDate(r.date), r.student.nisn, r.student.name, r.statusIn, r.timeIn, r.timeOut, r.note || '-']),
+            signerLabel: `Wali Kelas ${cls ? cls.name : ''}`,
+            signerName: waliSession.name
+          });
+        });
+
+        if (waliTab === 'rekap') {
+          document.getElementById('wali-date-from').addEventListener('change', (e) => {
+            waliDateFrom = e.target.value || today;
+            if (waliDateFrom > waliDateTo) waliDateTo = waliDateFrom;
+            renderWaliView();
+          });
+          document.getElementById('wali-date-to').addEventListener('change', (e) => {
+            waliDateTo = e.target.value || today;
+            if (waliDateTo < waliDateFrom) waliDateFrom = waliDateTo;
+            renderWaliView();
+          });
+          root.querySelectorAll('.btn-wali-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const p = btn.dataset.wpreset;
+              if (p === 'today') { waliDateFrom = today; waliDateTo = today; }
+              else if (p === '7d') { waliDateFrom = addDaysStr(today, -6); waliDateTo = today; }
+              else if (p === 'month') { waliDateFrom = getMonthStartStr(today); waliDateTo = today; }
+              renderWaliView();
+            });
+          });
+          const sInput = document.getElementById('wali-search-input');
+          sInput.addEventListener('input', (e) => {
+            waliSearch = e.target.value;
+            renderWaliView();
+            const el = document.getElementById('wali-search-input');
+            if (el) { el.focus(); el.setSelectionRange(waliSearch.length, waliSearch.length); }
+          });
+          root.querySelectorAll('.btn-open-manual').forEach(b => b.addEventListener('click', () => openManualModal(b.dataset.manualNisn, b.dataset.manualDate)));
+          root.querySelectorAll('.btn-reset-device').forEach(b => b.addEventListener('click', () => resetStudentDevice(b.dataset.resetNisn)));
+        } else if (cls) {
+          renderQrCanvas(document.getElementById(`qr-container-${cls.id}`), cls.token, 190);
+          document.getElementById('btn-print-wali-qr').addEventListener('click', () => window.print());
+        }
+      }
+
+      // ============================================================
+      // 3. ADMIN VIEW
+      // ============================================================
+      function renderAdminView() {
+        const root = document.getElementById('view-admin');
+        if (!adminSession) {
+          root.innerHTML = `
+            <div class="max-w-md mx-auto">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-gradient-to-br from-slate-800 to-slate-950 p-6 text-white">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider bg-white/15 px-2.5 py-1 rounded-full mb-3">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Portal Admin / Piket
+                  </span>
+                  <h2 class="text-xl font-bold">Login Administrator</h2>
+                  <p class="text-slate-300 text-xs mt-1">Akses penuh seluruh kelas, cetak QR, kelola akun, radius GPS, dan jadwal jam.</p>
+                </div>
+                <form id="admin-login-form" class="p-6 space-y-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+                    <input id="adm-user" type="text" required placeholder="admin"
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+                    <input id="adm-pass" type="password" required placeholder="123"
+                      class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
+                  </div>
+                  <button type="submit" class="w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 text-sm transition">
+                    Masuk Panel Admin
+                  </button>
+                  <button id="quick-adm" type="button" class="w-full rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 text-xs transition">
+                    Isi Akun Demo (admin / 123)
+                  </button>
+                </form>
+              </div>
+            </div>
+          `;
+          document.getElementById('quick-adm').addEventListener('click', () => {
+            document.getElementById('adm-user').value = 'admin';
+            document.getElementById('adm-pass').value = '123';
+          });
+          document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('adm-user').value.trim();
+            const p = document.getElementById('adm-pass').value.trim();
+            const acc = state.accounts.find(a => a.role === 'admin' && a.username === u && a.password === p);
+            if (!acc) return showToast('Username atau password admin salah.', 'error');
+            adminSession = acc;
+            adminTab = 'rekap';
+            showToast('Login Admin berhasil.', 'success');
+            renderAdminView();
+          });
+          return;
+        }
+
+        const today = getTodayStr();
+        const isAdmRange = adminDateFrom !== adminDateTo;
+        const admPeriodLabel = isAdmRange ? `${formatShortDate(adminDateFrom)} s.d. ${formatShortDate(adminDateTo)}` : formatShortDate(adminDateFrom);
+        const classScopedStudents = state.students.filter(s => adminClassFilter === 'ALL' || s.classId === adminClassFilter);
+        const admRecordsAll = getRangeLogRecords(classScopedStudents, adminDateFrom, adminDateTo);
+        const admFilteredRecords = admRecordsAll.filter(r =>
+          r.student.name.toLowerCase().includes(adminSearch.toLowerCase()) || r.student.nisn.includes(adminSearch)
+        );
+        const statsAll = getStatsForRecords(admRecordsAll, classScopedStudents.length);
+        const selectedClassObj = adminClassFilter !== 'ALL' ? getClassById(adminClassFilter) : null;
+
+        root.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-teal-700 uppercase tracking-wide">${escapeHtml(state.settings.schoolName)}</p>
+              <h2 class="text-xl font-bold text-slate-900">Panel Admin &amp; Guru Piket</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="adm-export-pdf" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-4 h-4"></i> Export PDF
+              </button>
+              <button id="adm-export-all" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="download" class="w-4 h-4"></i> Export CSV
+              </button>
+              <button id="adm-logout" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Keluar</button>
+            </div>
+          </div>
+
+          <!-- Subtabs -->
+          <div class="no-print flex items-center gap-5 border-b border-slate-200 px-1 overflow-x-auto">
+            <button type="button" data-atab="rekap" class="btn-atab pb-2.5 text-sm whitespace-nowrap transition ${adminTab === 'rekap' ? 'subtab-active' : 'text-slate-500 hover:text-slate-800'}">Dashboard &amp; Rekap</button>
+            <button type="button" data-atab="qr" class="btn-atab pb-2.5 text-sm whitespace-nowrap transition ${adminTab === 'qr' ? 'subtab-active' : 'text-slate-500 hover:text-slate-800'}">Cetak QR Kelas</button>
+            <button type="button" data-atab="data" class="btn-atab pb-2.5 text-sm whitespace-nowrap transition ${adminTab === 'data' ? 'subtab-active' : 'text-slate-500 hover:text-slate-800'}">Data Siswa &amp; Wali</button>
+            <button type="button" data-atab="settings" class="btn-atab pb-2.5 text-sm whitespace-nowrap transition ${adminTab === 'settings' ? 'subtab-active' : 'text-slate-500 hover:text-slate-800'}">Pengaturan GPS &amp; Jam</button>
+            <button type="button" data-atab="gas" class="btn-atab pb-2.5 text-sm whitespace-nowrap transition ${adminTab === 'gas' ? 'subtab-active' : 'text-slate-500 hover:text-slate-800'}">Kode Apps Script</button>
+          </div>
+
+          ${adminTab === 'rekap' ? `
+            <!-- Filter Rentang Tanggal -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-semibold text-slate-700 flex items-center gap-1.5"><i data-lucide="calendar-range" class="w-4 h-4 text-teal-700"></i> Rentang Tanggal:</span>
+                <input id="adm-date-from" type="date" value="${escapeHtml(adminDateFrom)}" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+                <span class="text-slate-400">s.d.</span>
+                <input id="adm-date-to" type="date" value="${escapeHtml(adminDateTo)}" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+              </div>
+              <div class="flex items-center gap-1.5 text-xs">
+                <button type="button" data-apreset="today" class="btn-adm-preset px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-teal-50 hover:border-teal-300 font-medium ${adminDateFrom === today && adminDateTo === today ? 'bg-teal-50 border-teal-400 text-teal-800' : 'text-slate-600'}">Hari Ini</button>
+                <button type="button" data-apreset="7d" class="btn-adm-preset px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-teal-50 hover:border-teal-300 font-medium ${adminDateFrom === addDaysStr(today, -6) && adminDateTo === today ? 'bg-teal-50 border-teal-400 text-teal-800' : 'text-slate-600'}">7 Hari</button>
+                <button type="button" data-apreset="month" class="btn-adm-preset px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-teal-50 hover:border-teal-300 font-medium ${adminDateFrom === getMonthStartStr(today) && adminDateTo === today ? 'bg-teal-50 border-teal-400 text-teal-800' : 'text-slate-600'}">Bulan Ini</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+              <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">${isAdmRange ? 'Total Catatan' : 'Total Siswa'}</p><p class="text-2xl font-bold text-slate-900 mt-1">${isAdmRange ? statsAll.records : statsAll.total}</p></div>
+              <div class="bg-white rounded-xl border border-emerald-200 p-4"><p class="text-xs text-emerald-700">Hadir</p><p class="text-2xl font-bold text-emerald-700 mt-1">${statsAll.hadir}</p></div>
+              <div class="bg-white rounded-xl border border-amber-200 p-4"><p class="text-xs text-amber-700">Terlambat</p><p class="text-2xl font-bold text-amber-700 mt-1">${statsAll.terlambat}</p></div>
+              <div class="bg-white rounded-xl border border-sky-200 p-4"><p class="text-xs text-sky-700">Izin / Sakit</p><p class="text-2xl font-bold text-sky-700 mt-1">${statsAll.izinSakit}</p></div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">${isAdmRange ? 'Alpa' : 'Belum Absen'}</p><p class="text-2xl font-bold text-slate-600 mt-1">${isAdmRange ? statsAll.alpa : statsAll.belum}</p></div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <h3 class="text-sm font-bold text-slate-900 mb-3">Ringkasan Kehadiran per Kelas (${escapeHtml(admPeriodLabel)})</h3>
+              <div class="relative h-60">
+                <canvas id="admin-class-chart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <select id="adm-class-filter" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-medium bg-white">
+                    <option value="ALL" ${adminClassFilter === 'ALL' ? 'selected' : ''}>Semua Kelas</option>
+                    ${state.classes.map(c => `<option value="${escapeHtml(c.id)}" ${adminClassFilter === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <input id="adm-search-input" type="text" value="${escapeHtml(adminSearch)}" placeholder="Cari siswa / NISN..."
+                  class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs w-full sm:w-56" />
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider">
+                    <tr>
+                      ${isAdmRange ? '<th class="px-4 py-3 font-semibold">Tanggal</th>' : ''}
+                      <th class="px-4 py-3 font-semibold">Siswa</th>
+                      <th class="px-4 py-3 font-semibold">Kelas</th>
+                      <th class="px-4 py-3 font-semibold">Status</th>
+                      <th class="px-4 py-3 font-semibold">Masuk / Pulang</th>
+                      <th class="px-4 py-3 font-semibold">Jarak GPS</th>
+                      <th class="px-4 py-3 font-semibold text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${admFilteredRecords.length === 0 ? `<tr><td colspan="${isAdmRange ? 7 : 6}" class="px-4 py-8 text-center text-slate-400">Tidak ada data absensi pada rentang tanggal ini.</td></tr>` : admFilteredRecords.map(r => {
+                      const s = r.student;
+                      const c = getClassById(s.classId);
+                      return `
+                        <tr class="hover:bg-slate-50/60">
+                          ${isAdmRange ? `<td class="px-4 py-3 tabular-nums font-medium text-slate-600 whitespace-nowrap">${escapeHtml(formatShortDate(r.date))}</td>` : ''}
+                          <td class="px-4 py-3"><p class="font-semibold text-slate-900">${escapeHtml(s.name)}</p><p class="font-mono text-[11px] text-slate-400">${escapeHtml(s.nisn)}</p></td>
+                          <td class="px-4 py-3 font-medium text-slate-700">${escapeHtml(c ? c.name : s.classId)}</td>
+                          <td class="px-4 py-3">${statusBadge(r.statusIn)}${r.note ? `<p class="text-[10px] text-slate-500 mt-1 max-w-[160px] truncate" title="${escapeHtml(r.note)}">${escapeHtml(r.note)}</p>` : ''}</td>
+                          <td class="px-4 py-3 tabular-nums">${escapeHtml(r.timeIn)} / ${escapeHtml(r.timeOut)}</td>
+                          <td class="px-4 py-3 text-slate-600">${r.distanceIn != null ? `${r.distanceIn} m` : '-'}</td>
+                          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                            <button type="button" data-manual-nisn="${escapeHtml(s.nisn)}" data-manual-date="${escapeHtml(r.date)}" class="btn-open-manual px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold">Status</button>
+                            ${s.deviceId ? `<button type="button" data-reset-nisn="${escapeHtml(s.nisn)}" class="btn-reset-device px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold">Reset HP</button>` : ''}
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+
+          ${adminTab === 'qr' ? `
+            <div class="no-print flex items-center justify-between">
+              <p class="text-xs text-slate-600">Cetak poster QR statis di bawah ini lalu tempel di masing-masing ruang kelas.</p>
+              <button id="btn-print-all-qr" type="button" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="printer" class="w-4 h-4"></i> Cetak Semua
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              ${state.classes.map(c => buildQrPosterHtml(c)).join('')}
+            </div>
+          ` : ''}
+
+          ${adminTab === 'data' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <h3 class="text-sm font-bold text-slate-900">Tambah Siswa Baru</h3>
+                <form id="add-student-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input id="new-stu-nisn" type="text" required placeholder="NISN" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+                  <input id="new-stu-name" type="text" required placeholder="Nama Lengkap" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+                  <select id="new-stu-class" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                    ${state.classes.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}
+                  </select>
+                  <input id="new-stu-pin" type="text" value="1234" placeholder="PIN Login" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+                  <button type="submit" class="sm:col-span-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white py-2 text-xs font-semibold">Tambah ke Database</button>
+                </form>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                <h3 class="text-sm font-bold text-slate-900">Daftar Akun Wali Kelas (Demo)</h3>
+                <div class="space-y-2 text-xs">
+                  ${state.accounts.filter(a => a.role === 'walikelas').map(a => {
+                    const c = getClassById(a.classId);
+                    return `
+                      <div class="rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+                        <div>
+                          <p class="font-semibold text-slate-900">${escapeHtml(a.name)}</p>
+                          <p class="text-slate-500">Kelas: ${escapeHtml(c ? c.name : a.classId)}</p>
+                        </div>
+                        <span class="font-mono bg-slate-100 px-2.5 py-1 rounded text-slate-700">${escapeHtml(a.username)} / ${escapeHtml(a.password)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          ` : ''}
+
+          ${adminTab === 'settings' ? `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 max-w-2xl space-y-5">
+              <h3 class="text-sm font-bold text-slate-900">Konfigurasi Radius GPS &amp; Jadwal Absensi</h3>
+              <form id="settings-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div class="sm:col-span-2">
+                  <label class="block font-semibold text-slate-700 mb-1">Nama Sekolah</label>
+                  <input id="set-school" type="text" value="${escapeHtml(state.settings.schoolName)}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Latitude Titik Sekolah</label>
+                  <input id="set-lat" type="number" step="any" value="${state.settings.lat}" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Longitude Titik Sekolah</label>
+                  <input id="set-lng" type="number" step="any" value="${state.settings.lng}" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Radius Maksimal (meter)</label>
+                  <input id="set-radius" type="number" min="10" max="1000" value="${state.settings.radiusMeters}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Batas Tepat Waktu (HH:MM)</label>
+                  <input id="set-batas" type="time" value="${escapeHtml(state.settings.jamBatasTepat)}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Jam Pulang Senin–Kamis</label>
+                  <input id="set-pulang-normal" type="time" value="${escapeHtml(state.settings.jamPulangNormal)}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Jam Pulang Khusus Jumat</label>
+                  <input id="set-pulang-jumat" type="time" value="${escapeHtml(state.settings.jamPulangJumat)}" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+                </div>
+                <div class="sm:col-span-2 flex items-center gap-2 pt-1">
+                  <input id="set-jumat-toggle" type="checkbox" ${state.settings.gunakanJadwalJumat ? 'checked' : ''} class="rounded border-slate-300 text-teal-700" />
+                  <label for="set-jumat-toggle" class="text-slate-700 font-medium">Aktifkan jam pulang khusus hari Jumat</label>
+                </div>
+                <div class="sm:col-span-2 flex flex-wrap gap-2 pt-2">
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold">Simpan Pengaturan</button>
+                  <button type="button" id="btn-reset-demo" class="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold">Reset Data Demo</button>
+                </div>
+              </form>
+            </div>
+          ` : ''}
+
+          ${adminTab === 'gas' ? `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900">Kode Backend Google Apps Script (Code.gs)</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">Siap copas — sudah mendukung tab log otomatis per bulan, CacheService, LockService (aman untuk 1.000+ siswa), dan filter rentang tanggal.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="btn-copy-gas" type="button" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-4 h-4"></i> Salin Kode
+                  </button>
+                  <button id="btn-download-gas" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-4 h-4"></i> Unduh Code.gs
+                  </button>
+                </div>
+              </div>
+              <div class="p-5 bg-slate-50 border-b border-slate-100 grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                <div class="bg-white rounded-xl border border-slate-200 p-3"><strong class="text-teal-700">1. Buat Sheet</strong><p class="text-slate-600 mt-0.5">Buat Google Spreadsheet kosong baru.</p></div>
+                <div class="bg-white rounded-xl border border-slate-200 p-3"><strong class="text-teal-700">2. Paste Kode</strong><p class="text-slate-600 mt-0.5">Menu Ekstensi → Apps Script → tempel &amp; simpan.</p></div>
+                <div class="bg-white rounded-xl border border-slate-200 p-3"><strong class="text-teal-700">3. Jalankan Setup</strong><p class="text-slate-600 mt-0.5">Pilih fungsi <code>setupDatabase</code> lalu klik Jalankan.</p></div>
+                <div class="bg-white rounded-xl border border-slate-200 p-3"><strong class="text-teal-700">4. Deploy Web App</strong><p class="text-slate-600 mt-0.5">Akses: <strong>Siapa saja (Anyone)</strong> → salin URL.</p></div>
+              </div>
+              <div class="p-4 bg-slate-950 overflow-x-auto max-h-[520px]">
+                <pre id="gas-code-preview" class="text-[11px] sm:text-xs font-mono text-emerald-300 leading-relaxed whitespace-pre"></pre>
+              </div>
+            </div>
+          ` : ''}
+        `;
+
+        // Wire Admin Events
+        document.getElementById('adm-logout').addEventListener('click', () => { adminSession = null; renderAdminView(); });
+        document.getElementById('adm-export-all').addEventListener('click', () => {
+          const rows = [['Tanggal', 'NISN', 'Nama', 'Kelas', 'Status', 'Jam Masuk', 'Jam Pulang', 'Jarak (m)', 'Metode', 'Catatan']];
+          admFilteredRecords.forEach(r => {
+            const c = getClassById(r.student.classId);
+            rows.push([r.date, r.student.nisn, r.student.name, c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut, r.distanceIn != null ? r.distanceIn : '', r.method, r.note]);
+          });
+          exportCsv(`Rekap_${selectedClassObj ? selectedClassObj.id : 'Semua_Kelas'}_${adminDateFrom}_sd_${adminDateTo}.csv`, rows);
+        });
+        document.getElementById('adm-export-pdf').addEventListener('click', () => {
+          exportPdfReport({
+            title: `LAPORAN REKAP ABSENSI ${selectedClassObj ? 'KELAS ' + selectedClassObj.name : 'SELURUH KELAS'}`,
+            subtitle: `Periode: ${admPeriodLabel}`,
+            fileName: `Laporan_Absensi_${selectedClassObj ? selectedClassObj.id : 'Semua_Kelas'}_${adminDateFrom}_sd_${adminDateTo}.pdf`,
+            stats: statsAll,
+            isRange: isAdmRange,
+            headers: ['Tanggal', 'NISN', 'Nama Siswa', 'Kelas', 'Status', 'Masuk', 'Pulang'],
+            bodyRows: admFilteredRecords.map(r => {
+              const c = getClassById(r.student.classId);
+              return [formatShortDate(r.date), r.student.nisn, r.student.name, c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut];
+            }),
+            signerLabel: 'Admin / Guru Piket',
+            signerName: adminSession.name
+          });
+        });
+
+        root.querySelectorAll('.btn-atab').forEach(b => {
+          b.addEventListener('click', () => { adminTab = b.dataset.atab; renderAdminView(); });
+        });
+
+        if (adminTab === 'rekap') {
+          document.getElementById('adm-date-from').addEventListener('change', (e) => {
+            adminDateFrom = e.target.value || today;
+            if (adminDateFrom > adminDateTo) adminDateTo = adminDateFrom;
+            renderAdminView();
+          });
+          document.getElementById('adm-date-to').addEventListener('change', (e) => {
+            adminDateTo = e.target.value || today;
+            if (adminDateTo < adminDateFrom) adminDateFrom = adminDateTo;
+            renderAdminView();
+          });
+          root.querySelectorAll('.btn-adm-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const p = btn.dataset.apreset;
+              if (p === 'today') { adminDateFrom = today; adminDateTo = today; }
+              else if (p === '7d') { adminDateFrom = addDaysStr(today, -6); adminDateTo = today; }
+              else if (p === 'month') { adminDateFrom = getMonthStartStr(today); adminDateTo = today; }
+              renderAdminView();
+            });
+          });
+          document.getElementById('adm-class-filter').addEventListener('change', (e) => { adminClassFilter = e.target.value; renderAdminView(); });
+          document.getElementById('adm-search-input').addEventListener('input', (e) => {
+            adminSearch = e.target.value;
+            renderAdminView();
+            const el = document.getElementById('adm-search-input');
+            if (el) { el.focus(); el.setSelectionRange(adminSearch.length, adminSearch.length); }
+          });
+          root.querySelectorAll('.btn-open-manual').forEach(b => b.addEventListener('click', () => openManualModal(b.dataset.manualNisn, b.dataset.manualDate)));
+          root.querySelectorAll('.btn-reset-device').forEach(b => b.addEventListener('click', () => resetStudentDevice(b.dataset.resetNisn)));
+          renderAdminChart();
+        } else if (adminTab === 'qr') {
+          state.classes.forEach(c => renderQrCanvas(document.getElementById(`qr-container-${c.id}`), c.token, 165));
+          document.getElementById('btn-print-all-qr').addEventListener('click', () => window.print());
+        } else if (adminTab === 'data') {
+          document.getElementById('add-student-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nisn = document.getElementById('new-stu-nisn').value.trim();
+            const name = document.getElementById('new-stu-name').value.trim();
+            const classId = document.getElementById('new-stu-class').value;
+            const pin = document.getElementById('new-stu-pin').value.trim() || '1234';
+            if (getStudentByNisn(nisn)) return showToast('NISN sudah terdaftar.', 'error');
+            state.students.push({ nisn, name, classId, pin, deviceId: '' });
+            saveState();
+            showToast(`Siswa ${name} berhasil ditambahkan.`, 'success');
+            renderAdminView();
+          });
+        } else if (adminTab === 'settings') {
+          document.getElementById('settings-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            state.settings.schoolName = document.getElementById('set-school').value.trim() || state.settings.schoolName;
+            state.settings.lat = parseFloat(document.getElementById('set-lat').value) || state.settings.lat;
+            state.settings.lng = parseFloat(document.getElementById('set-lng').value) || state.settings.lng;
+            state.settings.radiusMeters = parseInt(document.getElementById('set-radius').value, 10) || 100;
+            state.settings.jamBatasTepat = document.getElementById('set-batas').value || '07:00';
+            state.settings.jamPulangNormal = document.getElementById('set-pulang-normal').value || '15:00';
+            state.settings.jamPulangJumat = document.getElementById('set-pulang-jumat').value || '11:30';
+            state.settings.gunakanJadwalJumat = document.getElementById('set-jumat-toggle').checked;
+            saveState();
+            showToast('Pengaturan GPS & jadwal berhasil disimpan.', 'success');
+          });
+          document.getElementById('btn-reset-demo').addEventListener('click', () => {
+            const fresh = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            seedTodayDemoLogs(fresh);
+            state = fresh;
+            saveState();
+            studentSessionNisn = null;
+            showToast('Data demo berhasil direset ke kondisi awal.', 'info');
+            renderAdminView();
+          });
+        } else if (adminTab === 'gas') {
+          const pre = document.getElementById('gas-code-preview');
+          if (pre) pre.textContent = APPS_SCRIPT_CODE;
+          document.getElementById('btn-copy-gas').addEventListener('click', () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(() => {
+                showToast('Kode Code.gs berhasil disalin ke clipboard!', 'success');
+              }).catch(() => fallbackCopyText(APPS_SCRIPT_CODE));
+            } else {
+              fallbackCopyText(APPS_SCRIPT_CODE);
+            }
+          });
+          document.getElementById('btn-download-gas').addEventListener('click', () => {
+            const blob = new Blob([APPS_SCRIPT_CODE], { type: 'text/plain;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Code.gs';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('File Code.gs berhasil diunduh.', 'success');
+          });
+        }
+      }
+
+      function fallbackCopyText(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Kode Code.gs berhasil disalin ke clipboard!', 'success');
+        } catch (e) {
+          showToast('Gagal menyalin otomatis. Gunakan tombol Unduh Code.gs.', 'warning');
+        }
+        ta.remove();
+      }
+
+      function renderAdminChart() {
+        const canvas = document.getElementById('admin-class-chart');
+        if (!canvas || !window.Chart) return;
+        if (classChartInstance) { classChartInstance.destroy(); classChartInstance = null; }
+
+        const labels = state.classes.map(c => c.name);
+        const hadir = [];
+        const terlambat = [];
+        const izinSakit = [];
+        const belum = [];
+
+        const isAdmRange = adminDateFrom !== adminDateTo;
+        state.classes.forEach(c => {
+          const clsStu = state.students.filter(s => s.classId === c.id);
+          const recs = getRangeLogRecords(clsStu, adminDateFrom, adminDateTo);
+          const st = getStatsForRecords(recs, clsStu.length);
+          hadir.push(st.hadir);
+          terlambat.push(st.terlambat);
+          izinSakit.push(st.izinSakit);
+          belum.push(isAdmRange ? st.alpa : st.belum);
+        });
+
+        classChartInstance = new Chart(canvas, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Hadir', data: hadir, backgroundColor: '#0f766e', borderRadius: 4 },
+              { label: 'Terlambat', data: terlambat, backgroundColor: '#d97706', borderRadius: 4 },
+              { label: 'Izin/Sakit', data: izinSakit, backgroundColor: '#0284c7', borderRadius: 4 },
+              { label: isAdmRange ? 'Alpa' : 'Belum Absen', data: belum, backgroundColor: '#cbd5e1', borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { display: false } },
+              y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+            },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+          }
+        });
+      }
+
+      function buildQrPosterHtml(cls) {
+        if (!cls) return '';
+        return `
+          <div class="print-area bg-white rounded-2xl border-2 border-slate-200 p-6 text-center shadow-sm flex flex-col justify-between">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-widest text-teal-700">${escapeHtml(state.settings.schoolName)}</p>
+              <h3 class="text-xl font-extrabold text-slate-900 mt-1">ABSENSI ${escapeHtml(cls.name)}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Wali Kelas: ${escapeHtml(cls.waliName)}</p>
+            </div>
+            <div class="my-5 flex justify-center">
+              <div id="qr-container-${escapeHtml(cls.id)}" class="qr-box p-3 bg-white border border-slate-200 rounded-xl inline-block"></div>
+            </div>
+            <div class="text-left bg-slate-50 rounded-xl p-3 text-[11px] text-slate-600 space-y-1">
+              <p class="font-semibold text-slate-800">Petunjuk Scan:</p>
+              <p>1. Pastikan GPS HP aktif &amp; di area sekolah.</p>
+              <p>2. Login menggunakan NISN Anda (1 HP = 1 NISN).</p>
+              <p>3. Arahkan kamera ke QR kelas ini.</p>
+            </div>
+            <p class="mt-3 font-mono text-[10px] text-slate-400 break-all">${escapeHtml(cls.token)}</p>
+          </div>
+        `;
+      }
+
+      function resetStudentDevice(nisn) {
+        const s = getStudentByNisn(nisn);
+        if (!s) return;
+        s.deviceId = '';
+        saveState();
+        showToast(`Device Lock untuk ${s.name} berhasil direset.`, 'success');
+        renderCurrentView();
+      }
+
+      function openManualModal(nisn, targetDate) {
+        const s = getStudentByNisn(nisn);
+        if (!s) return;
+        const isWali = currentRole === 'walikelas';
+        const allowedStatuses = isWali ? ['Izin', 'Sakit'] : ['Hadir', 'Terlambat', 'Izin', 'Sakit', 'Alpa'];
+        const today = targetDate || getTodayStr();
+        const existing = getLogFor(today, nisn);
+        const rawStatus = existing ? existing.statusIn : allowedStatuses[0];
+        const curStatus = allowedStatuses.includes(rawStatus) ? rawStatus : allowedStatuses[0];
+        const curNote = existing ? existing.note || '' : '';
+
+        openModal(`
+          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">${isWali ? 'Koreksi Izin / Sakit' : 'Koreksi Status Kehadiran (Admin)'}</h3>
+              <p class="text-xs text-slate-500">${escapeHtml(s.name)} (${escapeHtml(s.nisn)}) • ${formatShortDate(today)}</p>
+            </div>
+            <button type="button" id="modal-close-x" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="manual-status-form" class="p-5 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Status Kehadiran</label>
+              <select id="man-status" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                ${allowedStatuses.map(st => `<option value="${st}" ${curStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
+              </select>
+              ${isWali ? '<p class="text-[11px] text-slate-500 mt-1">Wali Kelas hanya dapat mengoreksi ke status <strong>Izin</strong> atau <strong>Sakit</strong>. Untuk Hadir/Terlambat/Alpa hubungi Admin.</p>' : ''}
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan (opsional)</label>
+              <input id="man-note" type="text" value="${escapeHtml(curNote)}" placeholder="Misal: Lupa bawa HP / Surat dokter"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" id="modal-cancel" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-xs font-semibold text-white">Simpan Status</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('modal-close-x').addEventListener('click', closeModal);
+        document.getElementById('modal-cancel').addEventListener('click', closeModal);
+        document.getElementById('manual-status-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const stVal = document.getElementById('man-status').value;
+          const noteVal = document.getElementById('man-note').value.trim();
+          const key = `${today}_${s.nisn}`;
+          const nowT = getActiveTimeHHMM();
+          state.logs[key] = {
+            date: today,
+            nisn: s.nisn,
+            classId: s.classId,
+            timeIn: (stVal === 'Hadir' || stVal === 'Terlambat') ? (existing && existing.timeIn && existing.timeIn !== '-' ? existing.timeIn : nowT) : '-',
+            statusIn: stVal,
+            timeOut: existing && existing.timeOut && existing.timeOut !== '-' ? existing.timeOut : '',
+            distanceIn: existing ? existing.distanceIn : null,
+            distanceOut: existing ? existing.distanceOut : null,
+            method: 'Manual',
+            note: noteVal
+          };
+          saveState();
+          closeModal();
+          showToast(`Status ${s.name} diperbarui menjadi ${stVal}.`, 'success');
+          renderCurrentView();
+        });
+      }
+
+      // Boot
+      renderCurrentView();
+    })();
+  </script>
+</body>
+</html>
