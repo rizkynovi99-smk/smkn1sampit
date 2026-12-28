@@ -10,6 +10,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -167,7 +168,7 @@
         logs: {} // key: `${date}_${nisn}` => { date, nisn, classId, timeIn, statusIn, timeOut, distanceIn, distanceOut, method, note }
       };
 
-      const APPS_SCRIPT_CODE = '/**\n * ============================================================\n * BACKEND GOOGLE APPS SCRIPT — SISTEM ABSENSI QR & GPS\n * SMK Negeri 1 Sampit (Skala 1.000+ Siswa / Tab Log Per Bulan)\n * ============================================================\n * CARA PAKAI:\n * 1. Buat Google Spreadsheet baru.\n * 2. Klik menu: Ekstensi -> Apps Script.\n * 3. Hapus semua kode bawaan, tempel seluruh kode ini, lalu Simpan.\n * 4. Pilih fungsi "setupDatabase" di dropdown atas -> klik Jalankan.\n * 5. Klik Terapkan -> Deployment baru -> Aplikasi Web:\n *    - Jalankan sebagai: Saya\n *    - Yang memiliki akses: Siapa saja (Anyone)\n * 6. Salin URL Web App untuk dihubungkan ke frontend HTML.\n */\n\nconst CACHE_TTL = 300; // 5 menit cache RAM untuk hemat pembacaan sheet\n\nfunction setupDatabase() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n  // 1. Tab Data_Siswa (NISN & Tgl Lahir dipaksa format Plain Text)\n  const shSiswa = getOrCreateSheet(ss, \'Data_Siswa\', [\'NISN\', \'Nama\', \'Kelas_ID\', \'Tanggal_Lahir\', \'PIN\', \'Device_ID\', \'Status\']);\n  shSiswa.getRange(\'A:A\').setNumberFormat(\'@\');\n  shSiswa.getRange(\'D:D\').setNumberFormat(\'@\');\n  if (shSiswa.getLastRow() === 1) {\n    shSiswa.appendRow([\'0071234561\', \'Aulia Rahma\', \'XIAK2\', \'2009-05-14\', \'1234\', \'\', \'Aktif\']);\n    shSiswa.appendRow([\'0071234562\', \'Dimas Saputra\', \'XIAK2\', \'2009-08-21\', \'1234\', \'\', \'Aktif\']);\n    shSiswa.appendRow([\'0081112201\', \'Nadia Putri\', \'XPPLG1\', \'2010-01-09\', \'1234\', \'\', \'Aktif\']);\n  }\n\n  // 2. Tab Data_Kelas_QR\n  const shKelas = getOrCreateSheet(ss, \'Data_Kelas_QR\', [\'Kelas_ID\', \'Nama_Kelas\', \'Token_QR\', \'Wali_Kelas\']);\n  if (shKelas.getLastRow() === 1) {\n    shKelas.appendRow([\'XIAK2\', \'XI AK 2\', \'ABSEN|SMK1SPT|XIAK2|QR2026\', \'Rizky Novikusyandi, S.Kom\']);\n    shKelas.appendRow([\'XPPLG1\', \'X PPLG 1\', \'ABSEN|SMK1SPT|XPPLG1|QR2026\', \'Annisa Yuniar, S.Pd\']);\n    shKelas.appendRow([\'XIITJKT1\', \'XII TJKT 1\', \'ABSEN|SMK1SPT|XIITJKT1|QR2026\', \'Budi Hartono, S.T\']);\n  }\n\n  // 3. Tab Akun_Pengelola\n  const shAkun = getOrCreateSheet(ss, \'Akun_Pengelola\', [\'Username\', \'Password\', \'Role\', \'Nama\', \'Kelas_ID\']);\n  if (shAkun.getLastRow() === 1) {\n    shAkun.appendRow([\'admin\', \'123\', \'admin\', \'Admin / Guru Piket\', \'\']);\n    shAkun.appendRow([\'wali_ak2\', \'123\', \'walikelas\', \'Rizky Novikusyandi, S.Kom\', \'XIAK2\']);\n  }\n\n  // 4. Tab Pengaturan\n  const shSet = getOrCreateSheet(ss, \'Pengaturan\', [\'Key\', \'Value\']);\n  if (shSet.getLastRow() === 1) {\n    shSet.getRange(2, 1, 8, 2).setValues([\n      [\'schoolName\', \'SMK Negeri 1 Sampit\'],\n      [\'lat\', \'-2.5315\'],\n      [\'lng\', \'112.9547\'],\n      [\'radiusMeters\', \'100\'],\n      [\'jamBatasTepat\', \'07:00\'],\n      [\'jamPulangNormal\', \'15:00\'],\n      [\'jamPulangJumat\', \'11:30\'],\n      [\'gunakanJadwalJumat\', \'true\']\n    ]);\n  }\n\n  // 5. Buat tab log bulan ini secara otomatis\n  getOrCreateMonthlyLogSheet(formatDate_(new Date()));\n  clearAppCache();\n}\n\nfunction getOrCreateSheet(ss, name, headers) {\n  let sh = ss.getSheetByName(name);\n  if (!sh) {\n    sh = ss.insertSheet(name);\n    sh.appendRow(headers);\n    sh.getRange(1, 1, 1, headers.length).setFontWeight(\'bold\').setBackground(\'#0f766e\').setFontColor(\'#ffffff\');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreateMonthlyLogSheet(dateStr) {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const ym = dateStr.slice(0, 7).replace(\'-\', \'_\');\n  const name = \'Log_\' + ym;\n  const sh = getOrCreateSheet(ss, name, [\n    \'Tanggal\', \'NISN\', \'Nama\', \'Kelas_ID\', \'Jam_Masuk\', \'Status\', \'Jam_Pulang\', \'Jarak_M\', \'Metode\', \'Catatan\'\n  ]);\n  sh.getRange(\'A:B\').setNumberFormat(\'@\');\n  return sh;\n}\n\nfunction clearAppCache() {\n  CacheService.getScriptCache().removeAll([\'settings\', \'classes\', \'students\']);\n}\n\nfunction getCachedTable_(sheetName, cacheKey) {\n  const cache = CacheService.getScriptCache();\n  const cached = cache.get(cacheKey);\n  if (cached) return JSON.parse(cached);\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);\n  if (!sh || sh.getLastRow() < 2) return [];\n  const data = sh.getDataRange().getDisplayValues();\n  const headers = data[0];\n  const rows = data.slice(1).map(r => {\n    const obj = {};\n    headers.forEach((h, i) => obj[h] = r[i]);\n    return obj;\n  });\n  cache.put(cacheKey, JSON.stringify(rows), CACHE_TTL);\n  return rows;\n}\n\nfunction getSettingsMap_() {\n  const cache = CacheService.getScriptCache();\n  const cached = cache.get(\'settings\');\n  if (cached) return JSON.parse(cached);\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Pengaturan\');\n  const map = {};\n  if (sh && sh.getLastRow() > 1) {\n    sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(r => map[r[0]] = r[1]);\n  }\n  cache.put(\'settings\', JSON.stringify(map), CACHE_TTL);\n  return map;\n}\n\nfunction doGet(e) {\n  if (e && e.parameter && e.parameter.action === \'getPublicConfig\') {\n    return jsonOut_(handleGetPublicConfig_());\n  }\n  return jsonOut_({ ok: true, message: \'API Absensi QR & GPS aktif.\', time: new Date().toISOString() });\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || \'{}\');\n    const action = body.action || \'\';\n\n    if (action === \'getPublicConfig\') return jsonOut_(handleGetPublicConfig_());\n    if (action === \'loginStudent\') return jsonOut_(handleLoginStudent_(body));\n    if (action === \'scan\') return jsonOut_(handleScan_(body));\n    if (action === \'loginManager\') return jsonOut_(handleLoginManager_(body));\n    if (action === \'checkByParent\') return jsonOut_(handleCheckByParent_(body));\n    if (action === \'getLogs\') return jsonOut_(handleGetLogs_(body));\n    if (action === \'updateManualStatus\') return jsonOut_(handleManualStatus_(body));\n    if (action === \'resetDevice\') return jsonOut_(handleResetDevice_(body));\n    if (action === \'addStudent\') return jsonOut_(handleAddStudent_(body));\n    if (action === \'saveSettings\') return jsonOut_(handleSaveSettings_(body));\n\n    return jsonOut_({ ok: false, message: \'Action tidak dikenali: \' + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, message: \'Server error: \' + err.message });\n  }\n}\n\nfunction handleGetPublicConfig_() {\n  const set = getSettingsMap_();\n  const classes = getCachedTable_(\'Data_Kelas_QR\', \'classes\').map(c => ({ id: c.Kelas_ID, name: c.Nama_Kelas }));\n  return {\n    ok: true,\n    config: {\n      schoolName: set.schoolName || \'SMK Negeri 1 Sampit\',\n      lat: Number(set.lat || -2.5315),\n      lng: Number(set.lng || 112.9547),\n      radiusMeters: Number(set.radiusMeters || 100),\n      jamBatasTepat: set.jamBatasTepat || \'07:00\',\n      jamPulangNormal: set.jamPulangNormal || \'15:00\',\n      jamPulangJumat: set.jamPulangJumat || \'11:30\',\n      gunakanJadwalJumat: set.gunakanJadwalJumat !== \'false\'\n    },\n    classes\n  };\n}\n\nfunction handleLoginStudent_(b) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(10000);\n  try {\n    const nisn = String(b.nisn || \'\').trim();\n    const tglLahir = String(b.tanggalLahir || \'\').trim();\n    const kelasId = String(b.classId || \'\').trim();\n    const deviceId = String(b.deviceId || \'\').trim();\n    const pin = String(b.pin || \'\').trim();\n\n    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n    const values = sh.getDataRange().getDisplayValues();\n    let rowIdx = -1, student = null, otherOwner = null;\n\n    for (let i = 1; i < values.length; i++) {\n      const r = values[i];\n      if (r[5] && r[5] === deviceId && r[0] !== nisn) otherOwner = r[1] + \' (\' + r[0] + \')\';\n      if (r[0] === nisn) { rowIdx = i + 1; student = r; }\n    }\n    if (!student) return { ok: false, message: \'NISN tidak ditemukan.\' };\n    if (kelasId && student[2] !== kelasId) return { ok: false, message: \'Kelas tidak sesuai dengan data siswa.\' };\n    if (tglLahir && student[3] !== tglLahir) return { ok: false, message: \'Tanggal lahir tidak sesuai.\' };\n    if (pin && student[4] && student[4] !== pin) return { ok: false, message: \'PIN tidak sesuai.\' };\n    if (otherOwner) return { ok: false, message: \'HP ini sudah terkunci untuk \' + otherOwner + \'.\' };\n    if (student[5] && student[5] !== deviceId) return { ok: false, message: \'Akun sudah terkunci di HP lain. Minta Wali Kelas/Admin Reset HP.\' };\n\n    if (!student[5] && deviceId) {\n      sh.getRange(rowIdx, 6).setValue(deviceId);\n      clearAppCache();\n    }\n    return { ok: true, student: { nisn: student[0], name: student[1], classId: student[2], deviceId: deviceId } };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleScan_(b) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try {\n    const nisn = String(b.nisn || \'\').trim();\n    const token = String(b.token || \'\').trim();\n    const deviceId = String(b.deviceId || \'\').trim();\n    const lat = Number(b.lat);\n    const lng = Number(b.lng);\n\n    const students = getCachedTable_(\'Data_Siswa\', \'students\');\n    const classes = getCachedTable_(\'Data_Kelas_QR\', \'classes\');\n    const set = getSettingsMap_();\n\n    const stu = students.find(s => s.NISN === nisn);\n    if (!stu) return { ok: false, message: \'Data siswa tidak ditemukan.\' };\n    if (stu.Device_ID && stu.Device_ID !== deviceId) return { ok: false, message: \'Device tidak cocok! Hubungi Wali Kelas.\' };\n\n    const cls = classes.find(c => c.Kelas_ID === stu.Kelas_ID);\n    if (!cls || cls.Token_QR !== token) return { ok: false, message: \'QR tidak cocok dengan kelas \' + (cls ? cls.Nama_Kelas : stu.Kelas_ID) };\n\n    const dist = haversine_(lat, lng, Number(set.lat), Number(set.lng));\n    const maxR = Number(set.radiusMeters || 100);\n    if (dist > maxR) return { ok: false, message: \'Di luar radius sekolah (\' + dist + \'m, maks \' + maxR + \'m).\' };\n\n    const now = new Date();\n    const today = formatDate_(now);\n    const hhmm = formatTime_(now);\n    const sh = getOrCreateMonthlyLogSheet(today);\n    const vals = sh.getDataRange().getDisplayValues();\n    let foundRow = -1;\n    for (let i = 1; i < vals.length; i++) {\n      if (vals[i][0] === today && vals[i][1] === nisn) { foundRow = i + 1; break; }\n    }\n\n    const jamPulang = (set.gunakanJadwalJumat === \'true\' && now.getDay() === 5) ? set.jamPulangJumat : set.jamPulangNormal;\n\n    if (foundRow === -1) {\n      const status = hhmm > (set.jamBatasTepat || \'07:00\') ? \'Terlambat\' : \'Hadir\';\n      sh.appendRow([today, nisn, stu.Nama, stu.Kelas_ID, hhmm, status, \'\', dist, \'QR+GPS\', \'\']);\n      return { ok: true, mode: \'MASUK\', status, time: hhmm, distance: dist };\n    } else {\n      const curStatus = vals[foundRow - 1][5];\n      const curOut = vals[foundRow - 1][6];\n      if (curStatus === \'Izin\' || curStatus === \'Sakit\') return { ok: false, message: \'Status hari ini sudah \' + curStatus + \'.\' };\n      if (curOut) return { ok: false, message: \'Absensi masuk & pulang hari ini sudah lengkap.\' };\n      if (hhmm < jamPulang) return { ok: false, message: \'Belum jam pulang (mulai \' + jamPulang + \').\' };\n      sh.getRange(foundRow, 7).setValue(hhmm);\n      return { ok: true, mode: \'PULANG\', status: curStatus, time: hhmm, distance: dist };\n    }\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleCheckByParent_(b) {\n  const nisn = String(b.nisn || \'\').trim();\n  const dob = String(b.tanggalLahir || \'\').trim();\n  const stu = getCachedTable_(\'Data_Siswa\', \'students\').find(s => s.NISN === nisn);\n  if (!stu || (stu.Tanggal_Lahir && stu.Tanggal_Lahir !== dob)) {\n    return { ok: false, message: \'NISN atau Tanggal Lahir tidak cocok.\' };\n  }\n  const from = b.from || formatDate_(new Date());\n  const to = b.to || from;\n  const logsRes = handleGetLogs_({ from, to, classId: stu.Kelas_ID });\n  return { ok: true, student: { nisn: stu.NISN, name: stu.Nama, classId: stu.Kelas_ID }, logs: logsRes.logs.filter(l => l.nisn === nisn) };\n}\n\nfunction handleLoginManager_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Akun_Pengelola\');\n  const vals = sh.getDataRange().getDisplayValues();\n  for (let i = 1; i < vals.length; i++) {\n    if (vals[i][0] === b.username && vals[i][1] === b.password) {\n      return { ok: true, user: { username: vals[i][0], role: vals[i][2], name: vals[i][3], classId: vals[i][4] } };\n    }\n  }\n  return { ok: false, message: \'Username atau password salah.\' };\n}\n\nfunction handleGetLogs_(b) {\n  const from = b.from || formatDate_(new Date());\n  const to = b.to || from;\n  const classId = b.classId || \'ALL\';\n  const months = getMonthsBetween_(from, to);\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const results = [];\n\n  months.forEach(ym => {\n    const sh = ss.getSheetByName(\'Log_\' + ym);\n    if (!sh || sh.getLastRow() < 2) return;\n    const vals = sh.getDataRange().getDisplayValues();\n    for (let i = 1; i < vals.length; i++) {\n      const r = vals[i];\n      if (r[0] >= from && r[0] <= to && (classId === \'ALL\' || r[3] === classId)) {\n        results.push({ date: r[0], nisn: r[1], name: r[2], classId: r[3], timeIn: r[4], statusIn: r[5], timeOut: r[6], distanceIn: r[7], method: r[8], note: r[9] });\n      }\n    }\n  });\n  return { ok: true, logs: results };\n}\n\nfunction handleManualStatus_(b) {\n  const role = String(b.role || \'\');\n  const allowed = role === \'admin\' ? [\'Hadir\', \'Terlambat\', \'Izin\', \'Sakit\', \'Alpa\'] : role === \'walikelas\' ? [\'Izin\', \'Sakit\'] : [];\n  if (allowed.indexOf(b.status) === -1) {\n    return { ok: false, message: \'Akses ditolak: role \' + role + \' tidak boleh mengubah ke status \' + b.status };\n  }\n  const lock = LockService.getScriptLock();\n  lock.waitLock(10000);\n  try {\n    const date = b.date || formatDate_(new Date());\n    const sh = getOrCreateMonthlyLogSheet(date);\n    const vals = sh.getDataRange().getDisplayValues();\n    for (let i = 1; i < vals.length; i++) {\n      if (vals[i][0] === date && vals[i][1] === b.nisn) {\n        sh.getRange(i + 1, 6).setValue(b.status);\n        sh.getRange(i + 1, 9).setValue(\'Manual\');\n        sh.getRange(i + 1, 10).setValue(b.note || \'\');\n        return { ok: true };\n      }\n    }\n    const stu = getCachedTable_(\'Data_Siswa\', \'students\').find(s => s.NISN === b.nisn);\n    sh.appendRow([date, b.nisn, stu ? stu.Nama : \'\', stu ? stu.Kelas_ID : \'\', (b.status === \'Hadir\' || b.status === \'Terlambat\') ? formatTime_(new Date()) : \'-\', b.status, \'-\', \'\', \'Manual\', b.note || \'\']);\n    return { ok: true };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleResetDevice_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n  const vals = sh.getDataRange().getDisplayValues();\n  for (let i = 1; i < vals.length; i++) {\n    if (vals[i][0] === b.nisn) {\n      sh.getRange(i + 1, 6).setValue(\'\');\n      clearAppCache();\n      return { ok: true };\n    }\n  }\n  return { ok: false, message: \'NISN tidak ditemukan.\' };\n}\n\nfunction handleAddStudent_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n  sh.appendRow([String(b.nisn), b.name, b.classId, String(b.tanggalLahir || \'\'), String(b.pin || \'1234\'), \'\', \'Aktif\']);\n  clearAppCache();\n  return { ok: true };\n}\n\nfunction handleSaveSettings_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Pengaturan\');\n  const keys = Object.keys(b.settings || {});\n  const rows = keys.map(k => [k, String(b.settings[k])]);\n  if (rows.length) {\n    sh.getRange(2, 1, Math.max(sh.getLastRow(), rows.length), 2).clearContent();\n    sh.getRange(2, 1, rows.length, 2).setValues(rows);\n  }\n  clearAppCache();\n  return { ok: true };\n}\n\nfunction haversine_(lat1, lon1, lat2, lon2) {\n  const R = 6371000, rad = x => x * Math.PI / 180;\n  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);\n  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;\n  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));\n}\n\nfunction getMonthsBetween_(from, to) {\n  const list = [];\n  let [y, m] = from.slice(0, 7).split(\'-\').map(Number);\n  const [ey, em] = to.slice(0, 7).split(\'-\').map(Number);\n  while (y < ey || (y === ey && m <= em)) {\n    list.push(y + \'_\' + String(m).padStart(2, \'0\'));\n    m++; if (m > 12) { m = 1; y++; }\n  }\n  return list;\n}\n\nfunction formatDate_(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), \'yyyy-MM-dd\'); }\nfunction formatTime_(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), \'HH:mm\'); }\nfunction jsonOut_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }';
+      const APPS_SCRIPT_CODE = '/**\n * ============================================================\n * BACKEND GOOGLE APPS SCRIPT — SISTEM ABSENSI QR & GPS\n * SMK Negeri 1 Sampit (Skala 1.000+ Siswa / Tab Log Per Bulan)\n * ============================================================\n * CARA PAKAI:\n * 1. Buat Google Spreadsheet baru.\n * 2. Klik menu: Ekstensi -> Apps Script.\n * 3. Hapus semua kode bawaan, tempel seluruh kode ini, lalu Simpan.\n * 4. Pilih fungsi "setupDatabase" di dropdown atas -> klik Jalankan.\n * 5. Klik Terapkan -> Deployment baru -> Aplikasi Web:\n *    - Jalankan sebagai: Saya\n *    - Yang memiliki akses: Siapa saja (Anyone)\n * 6. Salin URL Web App untuk dihubungkan ke frontend HTML.\n */\n\nconst CACHE_TTL = 300; // 5 menit cache RAM untuk hemat pembacaan sheet\n\nfunction setupDatabase() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n\n  // 1. Tab Data_Siswa (NISN & Tgl Lahir dipaksa format Plain Text)\n  const shSiswa = getOrCreateSheet(ss, \'Data_Siswa\', [\'NISN\', \'Nama\', \'Kelas_ID\', \'Tanggal_Lahir\', \'PIN\', \'Device_ID\', \'Status\']);\n  shSiswa.getRange(\'A:A\').setNumberFormat(\'@\');\n  shSiswa.getRange(\'D:D\').setNumberFormat(\'@\');\n  if (shSiswa.getLastRow() === 1) {\n    shSiswa.appendRow([\'0071234561\', \'Aulia Rahma\', \'XIAK2\', \'2009-05-14\', \'1234\', \'\', \'Aktif\']);\n    shSiswa.appendRow([\'0071234562\', \'Dimas Saputra\', \'XIAK2\', \'2009-08-21\', \'1234\', \'\', \'Aktif\']);\n    shSiswa.appendRow([\'0081112201\', \'Nadia Putri\', \'XPPLG1\', \'2010-01-09\', \'1234\', \'\', \'Aktif\']);\n  }\n\n  // 2. Tab Data_Kelas_QR\n  const shKelas = getOrCreateSheet(ss, \'Data_Kelas_QR\', [\'Kelas_ID\', \'Nama_Kelas\', \'Token_QR\', \'Wali_Kelas\']);\n  if (shKelas.getLastRow() === 1) {\n    shKelas.appendRow([\'XIAK2\', \'XI AK 2\', \'ABSEN|SMK1SPT|XIAK2|QR2026\', \'Rizky Novikusyandi, S.Kom\']);\n    shKelas.appendRow([\'XPPLG1\', \'X PPLG 1\', \'ABSEN|SMK1SPT|XPPLG1|QR2026\', \'Annisa Yuniar, S.Pd\']);\n    shKelas.appendRow([\'XIITJKT1\', \'XII TJKT 1\', \'ABSEN|SMK1SPT|XIITJKT1|QR2026\', \'Budi Hartono, S.T\']);\n  }\n\n  // 3. Tab Akun_Pengelola\n  const shAkun = getOrCreateSheet(ss, \'Akun_Pengelola\', [\'Username\', \'Password\', \'Role\', \'Nama\', \'Kelas_ID\']);\n  if (shAkun.getLastRow() === 1) {\n    shAkun.appendRow([\'admin\', \'123\', \'admin\', \'Admin / Guru Piket\', \'\']);\n    shAkun.appendRow([\'wali_ak2\', \'123\', \'walikelas\', \'Rizky Novikusyandi, S.Kom\', \'XIAK2\']);\n  }\n\n  // 4. Tab Pengaturan\n  const shSet = getOrCreateSheet(ss, \'Pengaturan\', [\'Key\', \'Value\']);\n  if (shSet.getLastRow() === 1) {\n    shSet.getRange(2, 1, 8, 2).setValues([\n      [\'schoolName\', \'SMK Negeri 1 Sampit\'],\n      [\'lat\', \'-2.5315\'],\n      [\'lng\', \'112.9547\'],\n      [\'radiusMeters\', \'100\'],\n      [\'jamBatasTepat\', \'07:00\'],\n      [\'jamPulangNormal\', \'15:00\'],\n      [\'jamPulangJumat\', \'11:30\'],\n      [\'gunakanJadwalJumat\', \'true\']\n    ]);\n  }\n\n  // 5. Buat tab log bulan ini secara otomatis\n  getOrCreateMonthlyLogSheet(formatDate_(new Date()));\n  clearAppCache();\n}\n\nfunction getOrCreateSheet(ss, name, headers) {\n  let sh = ss.getSheetByName(name);\n  if (!sh) {\n    sh = ss.insertSheet(name);\n    sh.appendRow(headers);\n    sh.getRange(1, 1, 1, headers.length).setFontWeight(\'bold\').setBackground(\'#0f766e\').setFontColor(\'#ffffff\');\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreateMonthlyLogSheet(dateStr) {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const ym = dateStr.slice(0, 7).replace(\'-\', \'_\');\n  const name = \'Log_\' + ym;\n  const sh = getOrCreateSheet(ss, name, [\n    \'Tanggal\', \'NISN\', \'Nama\', \'Kelas_ID\', \'Jam_Masuk\', \'Status\', \'Jam_Pulang\', \'Jarak_M\', \'Metode\', \'Catatan\'\n  ]);\n  sh.getRange(\'A:B\').setNumberFormat(\'@\');\n  return sh;\n}\n\nfunction clearAppCache() {\n  CacheService.getScriptCache().removeAll([\'settings\', \'classes\', \'students\']);\n}\n\nfunction getCachedTable_(sheetName, cacheKey) {\n  const cache = CacheService.getScriptCache();\n  const cached = cache.get(cacheKey);\n  if (cached) return JSON.parse(cached);\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);\n  if (!sh || sh.getLastRow() < 2) return [];\n  const data = sh.getDataRange().getDisplayValues();\n  const headers = data[0];\n  const rows = data.slice(1).map(r => {\n    const obj = {};\n    headers.forEach((h, i) => obj[h] = r[i]);\n    return obj;\n  });\n  cache.put(cacheKey, JSON.stringify(rows), CACHE_TTL);\n  return rows;\n}\n\nfunction getSettingsMap_() {\n  const cache = CacheService.getScriptCache();\n  const cached = cache.get(\'settings\');\n  if (cached) return JSON.parse(cached);\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Pengaturan\');\n  const map = {};\n  if (sh && sh.getLastRow() > 1) {\n    sh.getRange(2, 1, sh.getLastRow() - 1, 2).getDisplayValues().forEach(r => map[r[0]] = r[1]);\n  }\n  cache.put(\'settings\', JSON.stringify(map), CACHE_TTL);\n  return map;\n}\n\nfunction doGet(e) {\n  if (e && e.parameter && e.parameter.action === \'getPublicConfig\') {\n    return jsonOut_(handleGetPublicConfig_());\n  }\n  return jsonOut_({ ok: true, message: \'API Absensi QR & GPS aktif.\', time: new Date().toISOString() });\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || \'{}\');\n    const action = body.action || \'\';\n\n    if (action === \'getPublicConfig\') return jsonOut_(handleGetPublicConfig_());\n    if (action === \'loginStudent\') return jsonOut_(handleLoginStudent_(body));\n    if (action === \'scan\') return jsonOut_(handleScan_(body));\n    if (action === \'loginManager\') return jsonOut_(handleLoginManager_(body));\n    if (action === \'checkByParent\') return jsonOut_(handleCheckByParent_(body));\n    if (action === \'getLogs\') return jsonOut_(handleGetLogs_(body));\n    if (action === \'updateManualStatus\') return jsonOut_(handleManualStatus_(body));\n    if (action === \'resetDevice\') return jsonOut_(handleResetDevice_(body));\n    if (action === \'addStudent\') return jsonOut_(handleAddStudent_(body));\n    if (action === \'saveSettings\') return jsonOut_(handleSaveSettings_(body));\n    if (action === \'updateAccount\') return jsonOut_(handleUpdateAccount_(body));\n\n    return jsonOut_({ ok: false, message: \'Action tidak dikenali: \' + action });\n  } catch (err) {\n    return jsonOut_({ ok: false, message: \'Server error: \' + err.message });\n  }\n}\n\nfunction handleGetPublicConfig_() {\n  const set = getSettingsMap_();\n  const classes = getCachedTable_(\'Data_Kelas_QR\', \'classes\').map(c => ({ id: c.Kelas_ID, name: c.Nama_Kelas }));\n  return {\n    ok: true,\n    config: {\n      schoolName: set.schoolName || \'SMK Negeri 1 Sampit\',\n      lat: Number(set.lat || -2.5315),\n      lng: Number(set.lng || 112.9547),\n      radiusMeters: Number(set.radiusMeters || 100),\n      jamBatasTepat: set.jamBatasTepat || \'07:00\',\n      jamPulangNormal: set.jamPulangNormal || \'15:00\',\n      jamPulangJumat: set.jamPulangJumat || \'11:30\',\n      gunakanJadwalJumat: set.gunakanJadwalJumat !== \'false\'\n    },\n    classes\n  };\n}\n\nfunction handleLoginStudent_(b) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(10000);\n  try {\n    const nisn = String(b.nisn || \'\').trim();\n    const tglLahir = String(b.tanggalLahir || \'\').trim();\n    const kelasId = String(b.classId || \'\').trim();\n    const deviceId = String(b.deviceId || \'\').trim();\n    const pin = String(b.pin || \'\').trim();\n\n    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n    const values = sh.getDataRange().getDisplayValues();\n    let rowIdx = -1, student = null, otherOwner = null;\n\n    for (let i = 1; i < values.length; i++) {\n      const r = values[i];\n      if (r[5] && r[5] === deviceId && r[0] !== nisn) otherOwner = r[1] + \' (\' + r[0] + \')\';\n      if (r[0] === nisn) { rowIdx = i + 1; student = r; }\n    }\n    if (!student) return { ok: false, message: \'NISN tidak ditemukan.\' };\n    if (kelasId && student[2] !== kelasId) return { ok: false, message: \'Kelas tidak sesuai dengan data siswa.\' };\n    if (tglLahir && student[3] !== tglLahir) return { ok: false, message: \'Tanggal lahir tidak sesuai.\' };\n    if (pin && student[4] && student[4] !== pin) return { ok: false, message: \'PIN tidak sesuai.\' };\n    if (otherOwner) return { ok: false, message: \'HP ini sudah terkunci untuk \' + otherOwner + \'.\' };\n    if (student[5] && student[5] !== deviceId) return { ok: false, message: \'Akun sudah terkunci di HP lain. Minta Wali Kelas/Admin Reset HP.\' };\n\n    if (!student[5] && deviceId) {\n      sh.getRange(rowIdx, 6).setValue(deviceId);\n      clearAppCache();\n    }\n    return { ok: true, student: { nisn: student[0], name: student[1], classId: student[2], deviceId: deviceId } };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleScan_(b) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(15000);\n  try {\n    const nisn = String(b.nisn || \'\').trim();\n    const token = String(b.token || \'\').trim();\n    const deviceId = String(b.deviceId || \'\').trim();\n    const lat = Number(b.lat);\n    const lng = Number(b.lng);\n\n    const students = getCachedTable_(\'Data_Siswa\', \'students\');\n    const classes = getCachedTable_(\'Data_Kelas_QR\', \'classes\');\n    const set = getSettingsMap_();\n\n    const stu = students.find(s => s.NISN === nisn);\n    if (!stu) return { ok: false, message: \'Data siswa tidak ditemukan.\' };\n    if (stu.Device_ID && stu.Device_ID !== deviceId) return { ok: false, message: \'Device tidak cocok! Hubungi Wali Kelas.\' };\n\n    const cls = classes.find(c => c.Kelas_ID === stu.Kelas_ID);\n    if (!cls || cls.Token_QR !== token) return { ok: false, message: \'QR tidak cocok dengan kelas \' + (cls ? cls.Nama_Kelas : stu.Kelas_ID) };\n\n    const dist = haversine_(lat, lng, Number(set.lat), Number(set.lng));\n    const maxR = Number(set.radiusMeters || 100);\n    if (dist > maxR) return { ok: false, message: \'Di luar radius sekolah (\' + dist + \'m, maks \' + maxR + \'m).\' };\n\n    const now = new Date();\n    const today = formatDate_(now);\n    const hhmm = formatTime_(now);\n    const sh = getOrCreateMonthlyLogSheet(today);\n    const vals = sh.getDataRange().getDisplayValues();\n    let foundRow = -1;\n    for (let i = 1; i < vals.length; i++) {\n      if (vals[i][0] === today && vals[i][1] === nisn) { foundRow = i + 1; break; }\n    }\n\n    const jamPulang = (set.gunakanJadwalJumat === \'true\' && now.getDay() === 5) ? set.jamPulangJumat : set.jamPulangNormal;\n\n    if (foundRow === -1) {\n      const status = hhmm > (set.jamBatasTepat || \'07:00\') ? \'Terlambat\' : \'Hadir\';\n      sh.appendRow([today, nisn, stu.Nama, stu.Kelas_ID, hhmm, status, \'\', dist, \'QR+GPS\', \'\']);\n      return { ok: true, mode: \'MASUK\', status, time: hhmm, distance: dist };\n    } else {\n      const curStatus = vals[foundRow - 1][5];\n      const curOut = vals[foundRow - 1][6];\n      if (curStatus === \'Izin\' || curStatus === \'Sakit\') return { ok: false, message: \'Status hari ini sudah \' + curStatus + \'.\' };\n      if (curOut) return { ok: false, message: \'Absensi masuk & pulang hari ini sudah lengkap.\' };\n      if (hhmm < jamPulang) return { ok: false, message: \'Belum jam pulang (mulai \' + jamPulang + \').\' };\n      sh.getRange(foundRow, 7).setValue(hhmm);\n      return { ok: true, mode: \'PULANG\', status: curStatus, time: hhmm, distance: dist };\n    }\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleCheckByParent_(b) {\n  const nisn = String(b.nisn || \'\').trim();\n  const dob = String(b.tanggalLahir || \'\').trim();\n  const stu = getCachedTable_(\'Data_Siswa\', \'students\').find(s => s.NISN === nisn);\n  if (!stu || (stu.Tanggal_Lahir && stu.Tanggal_Lahir !== dob)) {\n    return { ok: false, message: \'NISN atau Tanggal Lahir tidak cocok.\' };\n  }\n  const from = b.from || formatDate_(new Date());\n  const to = b.to || from;\n  const logsRes = handleGetLogs_({ from, to, classId: stu.Kelas_ID });\n  return { ok: true, student: { nisn: stu.NISN, name: stu.Nama, classId: stu.Kelas_ID }, logs: logsRes.logs.filter(l => l.nisn === nisn) };\n}\n\nfunction handleLoginManager_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Akun_Pengelola\');\n  const vals = sh.getDataRange().getDisplayValues();\n  for (let i = 1; i < vals.length; i++) {\n    if (vals[i][0] === b.username && vals[i][1] === b.password) {\n      return { ok: true, user: { username: vals[i][0], role: vals[i][2], name: vals[i][3], classId: vals[i][4] } };\n    }\n  }\n  return { ok: false, message: \'Username atau password salah.\' };\n}\n\nfunction handleGetLogs_(b) {\n  const from = b.from || formatDate_(new Date());\n  const to = b.to || from;\n  const classId = b.classId || \'ALL\';\n  const months = getMonthsBetween_(from, to);\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const results = [];\n\n  months.forEach(ym => {\n    const sh = ss.getSheetByName(\'Log_\' + ym);\n    if (!sh || sh.getLastRow() < 2) return;\n    const vals = sh.getDataRange().getDisplayValues();\n    for (let i = 1; i < vals.length; i++) {\n      const r = vals[i];\n      if (r[0] >= from && r[0] <= to && (classId === \'ALL\' || r[3] === classId)) {\n        results.push({ date: r[0], nisn: r[1], name: r[2], classId: r[3], timeIn: r[4], statusIn: r[5], timeOut: r[6], distanceIn: r[7], method: r[8], note: r[9] });\n      }\n    }\n  });\n  return { ok: true, logs: results };\n}\n\nfunction handleManualStatus_(b) {\n  const role = String(b.role || \'\');\n  const allowed = role === \'admin\' ? [\'Hadir\', \'Terlambat\', \'Izin\', \'Sakit\', \'Alpa\'] : role === \'walikelas\' ? [\'Izin\', \'Sakit\'] : [];\n  if (allowed.indexOf(b.status) === -1) {\n    return { ok: false, message: \'Akses ditolak: role \' + role + \' tidak boleh mengubah ke status \' + b.status };\n  }\n  const lock = LockService.getScriptLock();\n  lock.waitLock(10000);\n  try {\n    const date = b.date || formatDate_(new Date());\n    const sh = getOrCreateMonthlyLogSheet(date);\n    const vals = sh.getDataRange().getDisplayValues();\n    for (let i = 1; i < vals.length; i++) {\n      if (vals[i][0] === date && vals[i][1] === b.nisn) {\n        sh.getRange(i + 1, 6).setValue(b.status);\n        sh.getRange(i + 1, 9).setValue(\'Manual\');\n        sh.getRange(i + 1, 10).setValue(b.note || \'\');\n        return { ok: true };\n      }\n    }\n    const stu = getCachedTable_(\'Data_Siswa\', \'students\').find(s => s.NISN === b.nisn);\n    sh.appendRow([date, b.nisn, stu ? stu.Nama : \'\', stu ? stu.Kelas_ID : \'\', (b.status === \'Hadir\' || b.status === \'Terlambat\') ? formatTime_(new Date()) : \'-\', b.status, \'-\', \'\', \'Manual\', b.note || \'\']);\n    return { ok: true };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleResetDevice_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n  const vals = sh.getDataRange().getDisplayValues();\n  for (let i = 1; i < vals.length; i++) {\n    if (vals[i][0] === b.nisn) {\n      sh.getRange(i + 1, 6).setValue(\'\');\n      clearAppCache();\n      return { ok: true };\n    }\n  }\n  return { ok: false, message: \'NISN tidak ditemukan.\' };\n}\n\nfunction handleAddStudent_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Data_Siswa\');\n  sh.appendRow([String(b.nisn), b.name, b.classId, String(b.tanggalLahir || \'\'), String(b.pin || \'1234\'), \'\', \'Aktif\']);\n  clearAppCache();\n  return { ok: true };\n}\n\nfunction handleUpdateAccount_(b) {\n  const lock = LockService.getScriptLock();\n  lock.waitLock(10000);\n  try {\n    const oldUser = String(b.oldUsername || \'\').trim();\n    const newUser = String(b.newUsername || \'\').trim();\n    const newPass = String(b.newPassword || \'\').trim();\n    const newName = String(b.name || \'\').trim();\n    if (!newUser || !newPass) return { ok: false, message: \'Username dan password wajib diisi.\' };\n\n    const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Akun_Pengelola\');\n    const vals = sh.getDataRange().getDisplayValues();\n    let rowIdx = -1;\n    for (let i = 1; i < vals.length; i++) {\n      if (vals[i][0] === newUser && vals[i][0] !== oldUser) {\n        return { ok: false, message: \'Username sudah dipakai akun lain.\' };\n      }\n      if (vals[i][0] === oldUser) rowIdx = i + 1;\n    }\n    if (rowIdx === -1) return { ok: false, message: \'Akun tidak ditemukan.\' };\n    sh.getRange(rowIdx, 1).setValue(newUser);\n    sh.getRange(rowIdx, 2).setValue(newPass);\n    if (newName) sh.getRange(rowIdx, 4).setValue(newName);\n    return { ok: true, user: { username: newUser, role: vals[rowIdx - 1][2], name: newName || vals[rowIdx - 1][3], classId: vals[rowIdx - 1][4] } };\n  } finally {\n    lock.releaseLock();\n  }\n}\n\nfunction handleSaveSettings_(b) {\n  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(\'Pengaturan\');\n  const keys = Object.keys(b.settings || {});\n  const rows = keys.map(k => [k, String(b.settings[k])]);\n  if (rows.length) {\n    sh.getRange(2, 1, Math.max(sh.getLastRow(), rows.length), 2).clearContent();\n    sh.getRange(2, 1, rows.length, 2).setValues(rows);\n  }\n  clearAppCache();\n  return { ok: true };\n}\n\nfunction haversine_(lat1, lon1, lat2, lon2) {\n  const R = 6371000, rad = x => x * Math.PI / 180;\n  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);\n  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;\n  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));\n}\n\nfunction getMonthsBetween_(from, to) {\n  const list = [];\n  let [y, m] = from.slice(0, 7).split(\'-\').map(Number);\n  const [ey, em] = to.slice(0, 7).split(\'-\').map(Number);\n  while (y < ey || (y === ey && m <= em)) {\n    list.push(y + \'_\' + String(m).padStart(2, \'0\'));\n    m++; if (m > 12) { m = 1; y++; }\n  }\n  return list;\n}\n\nfunction formatDate_(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), \'yyyy-MM-dd\'); }\nfunction formatTime_(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), \'HH:mm\'); }\nfunction jsonOut_(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }';
 
       function getTodayStr() {
         const d = new Date();
@@ -1318,6 +1319,9 @@
               <h2 class="text-xl font-bold text-slate-900">${escapeHtml(waliSession.name)}</h2>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <button id="wali-edit-account" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-4 h-4"></i> Akun
+              </button>
               <button id="wali-export-pdf" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5">
                 <i data-lucide="file-text" class="w-4 h-4"></i> Export PDF
               </button>
@@ -1420,6 +1424,7 @@
           `}
         `;
 
+        document.getElementById('wali-edit-account').addEventListener('click', () => openAccountModal(waliSession.username));
         document.getElementById('wali-logout').addEventListener('click', () => { waliSession = null; renderWaliView(); });
         document.getElementById('wali-tab-rekap').addEventListener('click', () => { waliTab = 'rekap'; renderWaliView(); });
         document.getElementById('wali-tab-qr').addEventListener('click', () => { waliTab = 'qr'; renderWaliView(); });
@@ -1666,29 +1671,65 @@
           ${adminTab === 'data' ? `
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-                <h3 class="text-sm font-bold text-slate-900">Tambah Siswa Baru</h3>
-                <form id="add-student-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input id="new-stu-nisn" type="text" required placeholder="NISN" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-                  <input id="new-stu-name" type="text" required placeholder="Nama Lengkap" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-                  <select id="new-stu-class" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
-                    ${state.classes.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}
-                  </select>
-                  <input id="new-stu-pin" type="text" value="1234" placeholder="PIN Login" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
-                  <button type="submit" class="sm:col-span-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white py-2 text-xs font-semibold">Tambah ke Database</button>
-                </form>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-slate-900">Import Massal Data Siswa</h3>
+                  <button id="btn-dl-tpl-siswa" type="button" class="px-3 py-1.5 rounded-lg border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-semibold flex items-center gap-1">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Template (.xlsx)
+                  </button>
+                </div>
+                <p class="text-[11px] text-slate-500">Kolom template: <code>NISN</code>, <code>Nama</code>, <code>Kelas_ID</code>, <code>Tanggal_Lahir</code> (format <code>YYYY-MM-DD</code> atau <code>DD/MM/YYYY</code>). Angka nol di depan NISN tetap terjaga.</p>
+                <label class="block w-full cursor-pointer rounded-xl border-2 border-dashed border-slate-300 hover:border-teal-500 hover:bg-teal-50/40 p-4 text-center transition">
+                  <input id="inp-import-siswa" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+                  <i data-lucide="upload-cloud" class="w-5 h-5 mx-auto text-teal-700 mb-1"></i>
+                  <span class="block text-xs font-semibold text-slate-700">Pilih File Excel / CSV Siswa</span>
+                  <span class="block text-[10px] text-slate-400 mt-0.5">Otomatis tambah baru / perbarui berdasarkan NISN</span>
+                </label>
+
+                <div class="pt-3 border-t border-slate-100 space-y-3">
+                  <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wide">Tambah Satuan</h4>
+                  <form id="add-student-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input id="new-stu-nisn" type="text" required placeholder="NISN" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+                    <input id="new-stu-name" type="text" required placeholder="Nama Lengkap" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+                    <select id="new-stu-class" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                      ${state.classes.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}
+                    </select>
+                    <input id="new-stu-dob" type="date" required value="2009-05-14" class="rounded-xl border border-slate-300 px-3 py-2 text-xs" />
+                    <button type="submit" class="sm:col-span-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white py-2 text-xs font-semibold">Tambah ke Database</button>
+                  </form>
+                </div>
               </div>
               <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
-                <h3 class="text-sm font-bold text-slate-900">Daftar Akun Wali Kelas (Demo)</h3>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Kelola &amp; Import Akun Admin / Wali</h3>
+                    <span class="text-[10px] text-slate-500">Tab: <code>Akun_Pengelola</code></span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button id="btn-dl-tpl-wali" type="button" class="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-[11px] font-semibold flex items-center gap-1">
+                      <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Template Wali
+                    </button>
+                    <label class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center gap-1">
+                      <input id="inp-import-wali" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+                      <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Wali
+                    </label>
+                  </div>
+                </div>
                 <div class="space-y-2 text-xs">
-                  ${state.accounts.filter(a => a.role === 'walikelas').map(a => {
-                    const c = getClassById(a.classId);
+                  ${state.accounts.map(a => {
+                    const c = a.classId ? getClassById(a.classId) : null;
+                    const roleBadge = a.role === 'admin'
+                      ? '<span class="px-2 py-0.5 rounded-full bg-slate-900 text-white text-[10px] font-semibold">Admin</span>'
+                      : `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-semibold">Wali • ${escapeHtml(c ? c.name : a.classId)}</span>`;
                     return `
-                      <div class="rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+                      <div class="rounded-xl border border-slate-200 p-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p class="font-semibold text-slate-900">${escapeHtml(a.name)}</p>
-                          <p class="text-slate-500">Kelas: ${escapeHtml(c ? c.name : a.classId)}</p>
+                          <div class="flex items-center gap-1.5">
+                            <p class="font-semibold text-slate-900">${escapeHtml(a.name)}</p>
+                            ${roleBadge}
+                          </div>
+                          <p class="font-mono text-[11px] text-slate-500 mt-0.5">${escapeHtml(a.username)} / ${escapeHtml(a.password)}</p>
                         </div>
-                        <span class="font-mono bg-slate-100 px-2.5 py-1 rounded text-slate-700">${escapeHtml(a.username)} / ${escapeHtml(a.password)}</span>
+                        <button type="button" data-edit-user="${escapeHtml(a.username)}" class="btn-edit-account px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold">Edit Akun</button>
                       </div>
                     `;
                   }).join('')}
@@ -1835,17 +1876,30 @@
           state.classes.forEach(c => renderQrCanvas(document.getElementById(`qr-container-${c.id}`), c.token, 165));
           document.getElementById('btn-print-all-qr').addEventListener('click', () => window.print());
         } else if (adminTab === 'data') {
+          document.getElementById('btn-dl-tpl-siswa').addEventListener('click', downloadTemplateSiswa);
+          document.getElementById('btn-dl-tpl-wali').addEventListener('click', downloadTemplateWali);
+          document.getElementById('inp-import-siswa').addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) handleImportSiswaFile(e.target.files[0]);
+            e.target.value = '';
+          });
+          document.getElementById('inp-import-wali').addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) handleImportWaliFile(e.target.files[0]);
+            e.target.value = '';
+          });
           document.getElementById('add-student-form').addEventListener('submit', (e) => {
             e.preventDefault();
             const nisn = document.getElementById('new-stu-nisn').value.trim();
             const name = document.getElementById('new-stu-name').value.trim();
             const classId = document.getElementById('new-stu-class').value;
-            const pin = document.getElementById('new-stu-pin').value.trim() || '1234';
+            const birthDate = document.getElementById('new-stu-dob').value || '2009-01-01';
             if (getStudentByNisn(nisn)) return showToast('NISN sudah terdaftar.', 'error');
-            state.students.push({ nisn, name, classId, pin, deviceId: '' });
+            state.students.push({ nisn, name, classId, birthDate, pin: '1234', deviceId: '' });
             saveState();
             showToast(`Siswa ${name} berhasil ditambahkan.`, 'success');
             renderAdminView();
+          });
+          root.querySelectorAll('.btn-edit-account').forEach(btn => {
+            btn.addEventListener('click', () => openAccountModal(btn.dataset.editUser));
           });
         } else if (adminTab === 'settings') {
           document.getElementById('settings-form').addEventListener('submit', (e) => {
@@ -2052,6 +2106,216 @@
           saveState();
           closeModal();
           showToast(`Status ${s.name} diperbarui menjadi ${stVal}.`, 'success');
+          renderCurrentView();
+        });
+      }
+
+      function normalizeDateInput(val) {
+        if (!val) return '';
+        const str = String(val).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+        const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (m) {
+          return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        }
+        return str;
+      }
+
+      function downloadTemplateSiswa() {
+        const headers = ['NISN', 'Nama', 'Kelas_ID', 'Tanggal_Lahir'];
+        const sample = [
+          ['0075551101', 'Contoh Siswa Satu', 'XIAK2', '2009-05-14'],
+          ['0075551102', 'Contoh Siswa Dua', 'XPPLG1', '2010-01-20']
+        ];
+        if (window.XLSX) {
+          const ws = XLSX.utils.aoa_to_sheet([headers, ...sample]);
+          ws['!cols'] = [{ wch: 16 }, { wch: 28 }, { wch: 14 }, { wch: 16 }];
+          // Force text format for NISN & Tanggal_Lahir
+          [2, 3].forEach(r => {
+            if (ws['A' + r]) ws['A' + r].t = 's';
+            if (ws['D' + r]) ws['D' + r].t = 's';
+          });
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa');
+          XLSX.writeFile(wb, 'Template_Import_Siswa.xlsx');
+          showToast('Template_Import_Siswa.xlsx berhasil diunduh.', 'success');
+        } else {
+          exportCsv('Template_Import_Siswa.csv', [headers, ...sample]);
+        }
+      }
+
+      function downloadTemplateWali() {
+        const headers = ['Username', 'Password', 'Nama', 'Kelas_ID', 'Nama_Kelas'];
+        const sample = [
+          ['wali_ak1', '123', 'Nama Wali Kelas AK 1', 'XIAK1', 'XI AK 1'],
+          ['wali_pplg2', '123', 'Nama Wali Kelas PPLG 2', 'XPPLG2', 'X PPLG 2']
+        ];
+        if (window.XLSX) {
+          const ws = XLSX.utils.aoa_to_sheet([headers, ...sample]);
+          ws['!cols'] = [{ wch: 16 }, { wch: 14 }, { wch: 28 }, { wch: 14 }, { wch: 16 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Template_Wali');
+          XLSX.writeFile(wb, 'Template_Import_Wali.xlsx');
+          showToast('Template_Import_Wali.xlsx berhasil diunduh.', 'success');
+        } else {
+          exportCsv('Template_Import_Wali.csv', [headers, ...sample]);
+        }
+      }
+
+      function readSpreadsheetFile(file, callback) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            if (window.XLSX) {
+              const wb = XLSX.read(ev.target.result, { type: 'array', raw: false });
+              const sheet = wb.Sheets[wb.SheetNames[0]];
+              const rows = XLSX.utils.sheet_to_json(sheet, { defval: '', raw: false });
+              callback(rows);
+            } else {
+              const text = new TextDecoder().decode(ev.target.result);
+              const lines = text.split(/\r?\n/).filter(Boolean);
+              const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim());
+              const rows = lines.slice(1).map(ln => {
+                const vals = ln.split(',').map(v => v.replace(/^"|"$/g, '').trim());
+                const obj = {};
+                headers.forEach((h, i) => obj[h] = vals[i] || '');
+                return obj;
+              });
+              callback(rows);
+            }
+          } catch (err) {
+            showToast('Gagal membaca file. Pastikan format .xlsx atau .csv sesuai template.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function handleImportSiswaFile(file) {
+        readSpreadsheetFile(file, (rows) => {
+          let added = 0, updated = 0;
+          rows.forEach(r => {
+            const nisn = String(r.NISN || r.nisn || '').trim();
+            const name = String(r.Nama || r.nama || r.Name || '').trim();
+            const classIdRaw = String(r.Kelas_ID || r.kelas_id || r.Kelas || '').trim().toUpperCase().replace(/\s+/g, '');
+            const birthDate = normalizeDateInput(r.Tanggal_Lahir || r.tanggal_lahir || r.DOB || '2009-01-01');
+            if (!nisn || !name || !classIdRaw) return;
+
+            if (!getClassById(classIdRaw)) {
+              state.classes.push({
+                id: classIdRaw,
+                name: String(r.Kelas_ID || r.Kelas || classIdRaw).trim(),
+                token: `ABSEN|SMK1SPT|${classIdRaw}|QR2026`,
+                waliName: '-'
+              });
+            }
+            const existing = getStudentByNisn(nisn);
+            if (existing) {
+              existing.name = name;
+              existing.classId = classIdRaw;
+              if (birthDate) existing.birthDate = birthDate;
+              updated++;
+            } else {
+              state.students.push({ nisn, name, classId: classIdRaw, birthDate, pin: '1234', deviceId: '' });
+              added++;
+            }
+          });
+          saveState();
+          showToast(`Import siswa selesai: ${added} baru, ${updated} diperbarui.`, 'success');
+          renderAdminView();
+        });
+      }
+
+      function handleImportWaliFile(file) {
+        readSpreadsheetFile(file, (rows) => {
+          let added = 0, updated = 0;
+          rows.forEach(r => {
+            const username = String(r.Username || r.username || '').trim();
+            const password = String(r.Password || r.password || '123').trim();
+            const name = String(r.Nama || r.nama || '').trim();
+            const classId = String(r.Kelas_ID || r.kelas_id || '').trim().toUpperCase().replace(/\s+/g, '');
+            const className = String(r.Nama_Kelas || r.nama_kelas || classId).trim();
+            if (!username || !name || !classId) return;
+
+            let cls = getClassById(classId);
+            if (!cls) {
+              cls = { id: classId, name: className, token: `ABSEN|SMK1SPT|${classId}|QR2026`, waliName: name };
+              state.classes.push(cls);
+            } else {
+              cls.waliName = name;
+            }
+            const ex = state.accounts.find(a => a.username === username);
+            if (ex) {
+              ex.password = password;
+              ex.name = name;
+              ex.classId = classId;
+              updated++;
+            } else {
+              state.accounts.push({ username, password, role: 'walikelas', name, classId });
+              added++;
+            }
+          });
+          saveState();
+          showToast(`Import wali kelas selesai: ${added} baru, ${updated} diperbarui.`, 'success');
+          renderAdminView();
+        });
+      }
+
+      function openAccountModal(targetUsername) {
+        const acc = state.accounts.find(a => a.username === targetUsername);
+        if (!acc) return;
+        const isSelfWali = currentRole === 'walikelas' && waliSession && waliSession.username === acc.username;
+        const isSelfAdmin = currentRole === 'admin' && adminSession && adminSession.username === acc.username;
+
+        openModal(`
+          <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Perbarui Akun ${acc.role === 'admin' ? 'Admin' : 'Wali Kelas'}</h3>
+              <p class="text-xs text-slate-500">Perubahan tersimpan ke basis data tab <code>Akun_Pengelola</code>.</p>
+            </div>
+            <button type="button" id="modal-close-x" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form id="edit-account-form" class="p-5 space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Lengkap</label>
+              <input id="acc-name" type="text" required value="${escapeHtml(acc.name)}"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
+              <input id="acc-user" type="text" required value="${escapeHtml(acc.username)}"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password Baru</label>
+              <input id="acc-pass" type="text" required value="${escapeHtml(acc.password)}"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono" />
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="button" id="modal-cancel" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-xs font-semibold text-white">Simpan Akun</button>
+            </div>
+          </form>
+        `);
+
+        document.getElementById('modal-close-x').addEventListener('click', closeModal);
+        document.getElementById('modal-cancel').addEventListener('click', closeModal);
+        document.getElementById('edit-account-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const newName = document.getElementById('acc-name').value.trim();
+          const newUser = document.getElementById('acc-user').value.trim();
+          const newPass = document.getElementById('acc-pass').value.trim();
+          if (!newUser || !newPass) return showToast('Username dan password wajib diisi.', 'warning');
+          const dup = state.accounts.find(a => a.username === newUser && a !== acc);
+          if (dup) return showToast(`Username "${newUser}" sudah dipakai akun lain.`, 'error');
+
+          acc.name = newName || acc.name;
+          acc.username = newUser;
+          acc.password = newPass;
+          if (isSelfWali) waliSession = acc;
+          if (isSelfAdmin) adminSession = acc;
+          saveState();
+          closeModal();
+          showToast(`Akun "${acc.username}" berhasil diperbarui.`, 'success');
           renderCurrentView();
         });
       }
