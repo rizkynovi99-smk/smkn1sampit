@@ -1,1 +1,889 @@
 
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Portal Absensi Siswa — SMKN 1 Sampit</title>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --ok-bg: #ecfdf5;
+      --ok-bd: #a7f3d0;
+      --ok-tx: #065f46;
+      --err-bg: #fff1f2;
+      --err-bd: #fecdd3;
+      --err-tx: #9f1239;
+      --warn-bg: #fffbeb;
+      --warn-bd: #fde68a;
+      --warn-tx: #92400e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+    }
+    .wrap { width: 100%; max-width: 440px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0f766e, #134e4a);
+      color: #fff;
+      padding: 20px;
+    }
+    .badge-top {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(255,255,255,0.18);
+      padding: 4px 10px;
+      border-radius: 99px;
+      margin-bottom: 8px;
+    }
+    .hero h1 { font-size: 19px; font-weight: 800; line-height: 1.25; }
+    .hero p { font-size: 12px; color: #ccfbf1; margin-top: 4px; }
+    .pad { padding: 18px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15,118,110,0.15); }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-outline { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-danger { background: #e11d48; color: #fff; }
+    .btn-sm { padding: 8px 11px; font-size: 12px; border-radius: 10px; width: auto; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+    .mini-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .mini-box .lbl { font-size: 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .mini-box .val { font-size: 14px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .device-bar {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 11px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .alert {
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      border: 1px solid;
+      margin-top: 12px;
+      line-height: 1.45;
+    }
+    .alert-ok { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok-tx); }
+    .alert-err { background: var(--err-bg); border-color: var(--err-bd); color: var(--err-tx); }
+    .alert-warn { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn-tx); }
+    .cam-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #0f172a;
+      aspect-ratio: 4 / 3;
+      margin-bottom: 10px;
+    }
+    #cam-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .scan-frame {
+      position: absolute;
+      inset: 18% 20%;
+      border: 2.5px solid rgba(45, 212, 191, 0.92);
+      border-radius: 14px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.42);
+      pointer-events: none;
+    }
+    .scan-hint {
+      position: absolute;
+      bottom: 8px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 11px;
+      color: #fff;
+      font-weight: 600;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    .chip-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .chip {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chip:hover { background: #f0fdfa; border-color: #5eead4; }
+    .hidden { display: none !important; }
+    .lock-icon {
+      width: 60px; height: 60px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      background: var(--err-bg);
+      color: var(--err-tx);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      border: 1px solid var(--err-bd);
+    }
+    .footer-note { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+      z-index: 999;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.ok { background: #065f46; }
+    .toast.err { background: #9f1239; }
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .pill-ok { background: #d1fae5; color: #065f46; }
+    .pill-warn { background: #fef3c7; color: #92400e; }
+    .pill-idle { background: #e2e8f0; color: #475569; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .demo-tag {
+      font-size: 10px;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- LOCK SCREEN: NON-CHROME / NON-SAFARI -->
+    <section id="browser-lock-screen" class="card hidden">
+      <div class="pad" style="text-align:center; padding: 28px 22px;">
+        <div class="lock-icon">⛔</div>
+        <h2 style="font-size:18px; font-weight:800; color:#9f1239;">Browser Tidak Diizinkan</h2>
+        <p style="font-size:13px; color:#475569; margin-top:8px; line-height:1.5;">
+          Portal Absensi Siswa <strong>wajib</strong> dibuka menggunakan <strong>Google Chrome</strong> atau <strong>Apple Safari</strong> saja.
+        </p>
+        <div id="detected-browser-info" class="alert alert-err" style="text-align:left; margin-top:14px;"></div>
+        <div style="margin-top:16px; display:flex; flex-direction:column; gap:8px;">
+          <button id="btn-copy-url" type="button" class="btn btn-primary">Salin Link Portal</button>
+          <a id="btn-open-chrome" href="#" class="btn btn-dark hidden" style="text-decoration:none;">Buka di Google Chrome</a>
+        </div>
+        <p style="font-size:11px; color:#64748b; margin-top:14px;">
+          Jika link ini terbuka dari WhatsApp/Instagram/TikTok, klik menu titik tiga (⋮) lalu pilih <strong>Buka di Browser / Chrome / Safari</strong>.
+        </p>
+      </div>
+    </section>
+
+    <!-- MAIN APP (ONLY RENDERED IF CHROME OR SAFARI) -->
+    <div id="app-main" class="hidden">
+      <!-- LOGIN CARD -->
+      <section id="screen-login" class="card">
+        <div class="hero">
+          <span class="badge-top">SMK Negeri 1 Sampit <span id="mode-badge" class="demo-tag">DEMO LOKAL</span></span>
+          <h1>Portal Absensi Siswa</h1>
+          <p>Login sekali dengan NISN, Kelas, dan Tanggal Lahir. 1 HP otomatis terkunci untuk 1 siswa.</p>
+        </div>
+        <div class="pad">
+          <form id="login-form">
+            <div class="field">
+              <label for="inp-nisn">NISN</label>
+              <input id="inp-nisn" type="text" inputmode="numeric" placeholder="Contoh: 0071234561" required />
+            </div>
+            <div class="field">
+              <label for="inp-class">Kelas</label>
+              <select id="inp-class" required>
+                <option value="XIAK2">XI AK 2</option>
+                <option value="XPPLG1">X PPLG 1</option>
+                <option value="XIITJKT1">XII TJKT 1</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inp-dob">Tanggal Lahir</label>
+              <input id="inp-dob" type="date" required />
+            </div>
+            <div class="device-bar">
+              <span style="color:#64748b;">Device ID HP ini</span>
+              <strong id="txt-device-id" class="mono">-</strong>
+            </div>
+            <button id="btn-login-submit" type="submit" class="btn btn-primary">Masuk &amp; Kunci Perangkat</button>
+          </form>
+
+          <div id="demo-login-box">
+            <div class="divider"></div>
+            <p style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Akun Demo Cepat:</p>
+            <div class="chip-list">
+              <button type="button" class="chip" data-nisn="0071234561" data-cls="XIAK2" data-dob="2009-05-14">
+                <span><strong>Aulia Rahma</strong> • XI AK 2</span>
+                <span style="color:#065f46; font-weight:700;">Siap</span>
+              </button>
+              <button type="button" class="chip" data-nisn="0081112201" data-cls="XPPLG1" data-dob="2010-01-09">
+                <span><strong>Nadia Putri</strong> • X PPLG 1</span>
+                <span style="color:#065f46; font-weight:700;">Siap</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DASHBOARD SCAN CARD -->
+      <section id="screen-scan" class="hidden">
+        <div class="card">
+          <div class="hero" style="padding:16px 18px;">
+            <div class="row">
+              <div>
+                <p id="txt-student-class" style="font-size:11px; color:#ccfbf1; font-weight:700; margin:0;">-</p>
+                <h1 id="txt-student-name" style="font-size:18px; margin-top:2px;">-</h1>
+                <p id="txt-student-nisn" class="mono" style="font-size:11px; margin-top:2px;">-</p>
+              </div>
+              <button id="btn-logout" type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.2); color:#fff;">Keluar</button>
+            </div>
+            <div class="grid-3">
+              <div class="mini-box" style="background:rgba(255,255,255,0.14); border-color:rgba(255,255,255,0.2);">
+                <div class="lbl" style="color:#ccfbf1;">Masuk</div>
+                <div id="txt-time-in" class="val" style="color:#fff;">--:--</div>
+              </div>
+              <div class="mini-box" style="background:rgba(255,255,255,0.14); border-color:rgba(255,255,255,0.2);">
+                <div class="lbl" style="color:#ccfbf1;">Status</div>
+                <div id="txt-status" class="val" style="font-size:12px; color:#fff;">Belum</div>
+              </div>
+              <div class="mini-box" style="background:rgba(255,255,255,0.14); border-color:rgba(255,255,255,0.2);">
+                <div class="lbl" style="color:#ccfbf1;">Pulang</div>
+                <div id="txt-time-out" class="val" style="color:#fff;">--:--</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pad">
+            <!-- GPS Status Row -->
+            <div class="device-bar" style="margin-bottom:12px;">
+              <span>Jarak GPS: <strong id="txt-gps-dist">Belum dicek</strong></span>
+              <button id="btn-check-gps" type="button" class="btn btn-outline btn-sm">Cek Lokasi</button>
+            </div>
+
+            <!-- Lightweight Camera Viewfinder -->
+            <div id="cam-container" class="hidden">
+              <div class="cam-wrap">
+                <video id="cam-video" playsinline muted autoplay></video>
+                <div class="scan-frame"></div>
+                <div id="cam-engine-label" class="scan-hint">Arahkan ke QR statis kelas Anda...</div>
+              </div>
+              <div class="row" style="margin-bottom:10px;">
+                <button id="btn-stop-cam" type="button" class="btn btn-danger btn-sm" style="flex:1;">Tutup Kamera</button>
+              </div>
+            </div>
+
+            <button id="btn-start-cam" type="button" class="btn btn-primary">
+              <span>📷</span> Buka Kamera &amp; Scan QR Kelas
+            </button>
+
+            <!-- Fallback manual token input -->
+            <div style="display:flex; gap:8px; margin-top:10px;">
+              <input id="inp-manual-qr" type="text" placeholder="Atau tempel token QR kelas..." style="font-size:12px; padding:9px 10px;" />
+              <button id="btn-manual-submit" type="button" class="btn btn-dark btn-sm">Kirim</button>
+            </div>
+
+            <div id="scan-result-box" class="hidden"></div>
+
+            <!-- Quick demo scan buttons (only in Demo Mode) -->
+            <div id="demo-scan-box">
+              <div class="divider"></div>
+              <p style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:6px;">Uji Cepat (Mode Demo Tanpa Kamera):</p>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" id="btn-demo-own-qr" class="btn btn-outline btn-sm">Scan QR Kelas Sendiri</button>
+                <button type="button" id="btn-demo-other-qr" class="btn btn-outline btn-sm">Uji QR Kelas Lain</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="footer-note">
+        Terverifikasi: <strong id="txt-browser-name">-</strong> • Scanner Ringan (Native BarcodeDetector)
+      </p>
+    </div>
+  </div>
+
+  <!-- Hidden canvas for lightweight fallback frame decode -->
+  <canvas id="scan-canvas" class="hidden"></canvas>
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // KONFIGURASI BACKEND (ISI URL WEB APP APPS SCRIPT DI SINI)
+      // Kosongkan '' jika masih ingin berjalan dalam Mode Demo Lokal.
+      // ============================================================
+      const GAS_URL = '';
+
+      const SCHOOL_CONFIG = {
+        lat: -2.5315,
+        lng: 112.9547,
+        radiusMeters: 100,
+        jamBatasTepat: '07:00',
+        jamPulangNormal: '15:00',
+        jamPulangJumat: '11:30',
+        gunakanJadwalJumat: true
+      };
+
+      const DEMO_CLASSES = {
+        XIAK2: { name: 'XI AK 2', token: 'ABSEN|SMK1SPT|XIAK2|QR2026' },
+        XPPLG1: { name: 'X PPLG 1', token: 'ABSEN|SMK1SPT|XPPLG1|QR2026' },
+        XIITJKT1: { name: 'XII TJKT 1', token: 'ABSEN|SMK1SPT|XIITJKT1|QR2026' }
+      };
+
+      const DEMO_STUDENTS = [
+        { nisn: '0071234561', name: 'Aulia Rahma', classId: 'XIAK2', birthDate: '2009-05-14' },
+        { nisn: '0081112201', name: 'Nadia Putri', classId: 'XPPLG1', birthDate: '2010-01-09' },
+        { nisn: '0069988701', name: 'Bagas Kurniawan', classId: 'XIITJKT1', birthDate: '2008-03-11' }
+      ];
+
+      const STORAGE_DEVICE = 'absensi_siswa_device_id';
+      const STORAGE_SESSION = 'absensi_siswa_session';
+      const STORAGE_DEMO_LOG = 'absensi_siswa_demo_log';
+
+      // ============================================================
+      // 1. STRICT BROWSER LOCK: HANYA GOOGLE CHROME & APPLE SAFARI
+      // ============================================================
+      function detectAllowedBrowser() {
+        const ua = navigator.userAgent || '';
+        const isInApp = /(FBAN|FBAV|Instagram|WhatsApp|Line\/|TikTok|BytedanceWebview|Telegram|; wv\)|WebView)/i.test(ua);
+        const isBlockedOther = /(Edg\/|EdgA\/|EdgiOS\/|OPR\/|OPiOS\/|Opera|Firefox\/|FxiOS\/|SamsungBrowser|UCBrowser|MiuiBrowser|DuckDuckGo|Vivaldi|YaBrowser|Puffin|Maxthon|QQBrowser)/i.test(ua);
+
+        const isChromeAndroidOrDesktop = /Chrome\/\d+/i.test(ua) && !isBlockedOther && !isInApp;
+        const isChromeIOS = /CriOS\/\d+/i.test(ua) && !isInApp;
+        const isSafari = /Safari\/\d+/i.test(ua) && /Version\/\d+/i.test(ua) && !/Chrome|CriOS|Chromium/i.test(ua) && !isBlockedOther && !isInApp;
+
+        if (isChromeIOS) return { allowed: true, name: 'Google Chrome (iOS)', reason: '' };
+        if (isChromeAndroidOrDesktop) return { allowed: true, name: 'Google Chrome', reason: '' };
+        if (isSafari) return { allowed: true, name: 'Apple Safari', reason: '' };
+
+        let reason = 'Browser yang terdeteksi bukan Google Chrome atau Apple Safari.';
+        if (isInApp) reason = 'Terdeteksi browser bawaan aplikasi (WhatsApp/Instagram/TikTok/WebView). Buka langsung di Chrome atau Safari.';
+        else if (/Edg/i.test(ua)) reason = 'Microsoft Edge tidak diizinkan. Gunakan Google Chrome atau Safari.';
+        else if (/Firefox|FxiOS/i.test(ua)) reason = 'Mozilla Firefox tidak diizinkan. Gunakan Google Chrome atau Safari.';
+        else if (/SamsungBrowser/i.test(ua)) reason = 'Samsung Internet tidak diizinkan. Gunakan Google Chrome atau Safari.';
+        else if (/OPR|Opera/i.test(ua)) reason = 'Opera tidak diizinkan. Gunakan Google Chrome atau Safari.';
+        return { allowed: false, name: 'Browser Tidak Didukung', reason };
+      }
+
+      const browserCheck = detectAllowedBrowser();
+      if (!browserCheck.allowed) {
+        document.getElementById('browser-lock-screen').classList.remove('hidden');
+        document.getElementById('detected-browser-info').innerHTML =
+          '<strong>Alasan terkunci:</strong> ' + escapeHtml(browserCheck.reason);
+
+        const isAndroid = /Android/i.test(navigator.userAgent || '');
+        if (isAndroid && location.protocol.startsWith('http')) {
+          const intentUrl = 'intent://' + location.href.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end';
+          const openBtn = document.getElementById('btn-open-chrome');
+          openBtn.href = intentUrl;
+          openBtn.classList.remove('hidden');
+        }
+        document.getElementById('btn-copy-url').addEventListener('click', () => copyText(location.href));
+        return; // STOP SEMUA EKSEKUSI APLIKASI!
+      }
+
+      document.getElementById('app-main').classList.remove('hidden');
+      document.getElementById('txt-browser-name').textContent = browserCheck.name;
+      if (GAS_URL) {
+        document.getElementById('mode-badge').textContent = 'ONLINE';
+        document.getElementById('demo-login-box').classList.add('hidden');
+        document.getElementById('demo-scan-box').classList.add('hidden');
+      }
+
+      // ============================================================
+      // 2. HELPERS & STATE
+      // ============================================================
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg, type = 'info') {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'toast ' + (type === 'ok' ? 'ok' : type === 'err' ? 'err' : '');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Link disalin! Buka di Chrome/Safari.', 'ok'))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('Link disalin!', 'ok'); } catch (e) {}
+        ta.remove();
+      }
+
+      function getDeviceId() {
+        try {
+          let id = localStorage.getItem(STORAGE_DEVICE);
+          if (!id) {
+            id = 'DEV-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+            localStorage.setItem(STORAGE_DEVICE, id);
+          }
+          return id;
+        } catch (e) {
+          return 'DEV-TMP01';
+        }
+      }
+
+      function getSession() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_SESSION) || 'null'); } catch (e) { return null; }
+      }
+
+      function setSession(obj) {
+        try {
+          if (obj) localStorage.setItem(STORAGE_SESSION, JSON.stringify(obj));
+          else localStorage.removeItem(STORAGE_SESSION);
+        } catch (e) {}
+      }
+
+      function getTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getNowHHMM() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000, rad = x => x * Math.PI / 180;
+        const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      }
+
+      const deviceId = getDeviceId();
+      document.getElementById('txt-device-id').textContent = deviceId;
+
+      let currentStudent = getSession();
+      let lastGps = null; // { lat, lng, dist, acc }
+      let camStream = null;
+      let scanTimer = null;
+      let detector = null;
+      let isDecoding = false;
+
+      // ============================================================
+      // 3. GPS CHECK (HEMAT BATERAI, ON-DEMAND)
+      // ============================================================
+      function readGpsPosition() {
+        return new Promise((resolve, reject) => {
+          if (!navigator.geolocation) {
+            return reject(new Error('GPS tidak didukung di perangkat ini.'));
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              const { latitude, longitude, accuracy } = pos.coords;
+              const dist = haversineMeters(latitude, longitude, SCHOOL_CONFIG.lat, SCHOOL_CONFIG.lng);
+              resolve({ lat: latitude, lng: longitude, dist, acc: Math.round(accuracy) });
+            },
+            (err) => {
+              reject(new Error(err.code === 1 ? 'Izin lokasi GPS ditolak.' : 'Gagal mendapatkan sinyal GPS.'));
+            },
+            { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
+          );
+        });
+      }
+
+      document.getElementById('btn-check-gps').addEventListener('click', async () => {
+        const lbl = document.getElementById('txt-gps-dist');
+        lbl.textContent = 'Mencari...';
+        try {
+          lastGps = await readGpsPosition();
+          const ok = lastGps.dist <= SCHOOL_CONFIG.radiusMeters;
+          lbl.textContent = `${lastGps.dist}m (${ok ? 'Valid' : 'Luar radius'})`;
+          lbl.style.color = ok ? '#065f46' : '#9f1239';
+        } catch (err) {
+          lbl.textContent = err.message;
+          lbl.style.color = '#9f1239';
+        }
+      });
+
+      // ============================================================
+      // 4. ULTRA-LIGHTWEIGHT CAMERA BARCODE SCANNER
+      //    Prioritas: Native BarcodeDetector (0 KB, hardware accel)
+      //    Resolusi hemat: 640x480, interval 220ms agar tidak panas
+      // ============================================================
+      async function startCameraScanner() {
+        if (camStream) return;
+        const container = document.getElementById('cam-container');
+        const video = document.getElementById('cam-video');
+        const hint = document.getElementById('cam-engine-label');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Kamera tidak tersedia di konteks ini. Gunakan input manual.', 'err');
+          return;
+        }
+
+        try {
+          camStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+              facingMode: { ideal: 'environment' },
+              width: { ideal: 640 },
+              height: { ideal: 480 }
+            },
+            audio: false
+          });
+          video.srcObject = camStream;
+          await video.play();
+          container.classList.remove('hidden');
+          document.getElementById('btn-start-cam').classList.add('hidden');
+
+          if ('BarcodeDetector' in window) {
+            if (!detector) detector = new BarcodeDetector({ formats: ['qr_code'] });
+            hint.textContent = 'Arahkan ke QR kelas (Mode Ringan Native)';
+            startDecodeLoop(video);
+          } else {
+            // Lazy-load jsQR only if browser lacks native BarcodeDetector (e.g. older Safari)
+            hint.textContent = 'Memuat pembaca QR ringan...';
+            await loadJsQrFallback();
+            hint.textContent = 'Arahkan ke QR kelas Anda...';
+            startJsQrLoop(video);
+          }
+        } catch (err) {
+          stopCameraScanner();
+          showToast('Izin kamera ditolak atau sedang dipakai aplikasi lain.', 'err');
+        }
+      }
+
+      function startDecodeLoop(video) {
+        clearInterval(scanTimer);
+        scanTimer = setInterval(async () => {
+          if (!camStream || isDecoding || video.readyState < 2) return;
+          isDecoding = true;
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              const token = codes[0].rawValue.trim();
+              stopCameraScanner();
+              handleQrScanned(token);
+            }
+          } catch (e) {}
+          isDecoding = false;
+        }, 220);
+      }
+
+      function loadJsQrFallback() {
+        return new Promise((resolve, reject) => {
+          if (window.jsQR) return resolve();
+          const sc = document.createElement('script');
+          sc.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+          sc.onload = resolve;
+          sc.onerror = reject;
+          document.head.appendChild(sc);
+        });
+      }
+
+      function startJsQrLoop(video) {
+        const canvas = document.getElementById('scan-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        clearInterval(scanTimer);
+        scanTimer = setInterval(() => {
+          if (!camStream || !window.jsQR || video.readyState < 2) return;
+          const w = Math.min(360, video.videoWidth || 360);
+          const h = Math.round(w * ((video.videoHeight || 270) / (video.videoWidth || 360)));
+          canvas.width = w;
+          canvas.height = h;
+          ctx.drawImage(video, 0, 0, w, h);
+          const img = ctx.getImageData(0, 0, w, h);
+          const qr = window.jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
+          if (qr && qr.data) {
+            stopCameraScanner();
+            handleQrScanned(qr.data.trim());
+          }
+        }, 260);
+      }
+
+      function stopCameraScanner() {
+        clearInterval(scanTimer);
+        scanTimer = null;
+        isDecoding = false;
+        if (camStream) {
+          camStream.getTracks().forEach(t => t.stop());
+          camStream = null;
+        }
+        const video = document.getElementById('cam-video');
+        if (video) video.srcObject = null;
+        document.getElementById('cam-container').classList.add('hidden');
+        document.getElementById('btn-start-cam').classList.remove('hidden');
+      }
+
+      document.getElementById('btn-start-cam').addEventListener('click', startCameraScanner);
+      document.getElementById('btn-stop-cam').addEventListener('click', stopCameraScanner);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && camStream) stopCameraScanner();
+      });
+
+      // ============================================================
+      // 5. LOGIN & SUBMIT ABSENSI
+      // ============================================================
+      function showResultBox(ok, title, detail) {
+        const box = document.getElementById('scan-result-box');
+        box.className = 'alert ' + (ok ? 'alert-ok' : 'alert-err');
+        box.innerHTML = '<strong>' + escapeHtml(title) + '</strong><br>' + escapeHtml(detail);
+        box.classList.remove('hidden');
+      }
+
+      function updateDashboardUI() {
+        if (!currentStudent) {
+          document.getElementById('screen-login').classList.remove('hidden');
+          document.getElementById('screen-scan').classList.add('hidden');
+          return;
+        }
+        document.getElementById('screen-login').classList.add('hidden');
+        document.getElementById('screen-scan').classList.remove('hidden');
+        const clsInfo = DEMO_CLASSES[currentStudent.classId];
+        document.getElementById('txt-student-class').textContent = clsInfo ? clsInfo.name : currentStudent.classId;
+        document.getElementById('txt-student-name').textContent = currentStudent.name;
+        document.getElementById('txt-student-nisn').textContent = 'NISN: ' + currentStudent.nisn;
+
+        try {
+          const allDemo = JSON.parse(localStorage.getItem(STORAGE_DEMO_LOG) || '{}');
+          const rec = allDemo[getTodayStr() + '_' + currentStudent.nisn];
+          document.getElementById('txt-time-in').textContent = rec && rec.timeIn ? rec.timeIn : '--:--';
+          document.getElementById('txt-status').textContent = rec ? rec.status : 'Belum';
+          document.getElementById('txt-time-out').textContent = rec && rec.timeOut ? rec.timeOut : '--:--';
+        } catch (e) {}
+      }
+
+      // Demo quick fill
+      document.querySelectorAll('.chip[data-nisn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('inp-nisn').value = btn.dataset.nisn;
+          document.getElementById('inp-class').value = btn.dataset.cls;
+          document.getElementById('inp-dob').value = btn.dataset.dob;
+        });
+      });
+
+      document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nisn = document.getElementById('inp-nisn').value.trim();
+        const classId = document.getElementById('inp-class').value;
+        const tanggalLahir = document.getElementById('inp-dob').value;
+
+        if (GAS_URL) {
+          try {
+            const res = await fetch(GAS_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'loginStudent', nisn, classId, tanggalLahir, deviceId })
+            });
+            const data = await res.json();
+            if (!data.ok) return showToast(data.message || 'Login gagal.', 'err');
+            currentStudent = data.student;
+            setSession(currentStudent);
+            showToast('Login berhasil & HP terkunci.', 'ok');
+            updateDashboardUI();
+          } catch (err) {
+            showToast('Gagal menghubungi server sekolah.', 'err');
+          }
+          return;
+        }
+
+        // Mode Demo Lokal
+        const found = DEMO_STUDENTS.find(s => s.nisn === nisn && s.classId === classId && s.birthDate === tanggalLahir);
+        if (!found) return showToast('NISN, Kelas, atau Tanggal Lahir tidak cocok.', 'err');
+        currentStudent = { ...found, deviceId };
+        setSession(currentStudent);
+        showToast('Login demo berhasil & perangkat dikunci.', 'ok');
+        updateDashboardUI();
+      });
+
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        stopCameraScanner();
+        currentStudent = null;
+        setSession(null);
+        document.getElementById('scan-result-box').classList.add('hidden');
+        updateDashboardUI();
+      });
+
+      async function handleQrScanned(token, forcedDemoDist) {
+        if (!currentStudent) return;
+        const today = getTodayStr();
+        const nowHHMM = getNowHHMM();
+
+        // Try reading live GPS unless demo override passed
+        let dist = typeof forcedDemoDist === 'number' ? forcedDemoDist : null;
+        let lat = SCHOOL_CONFIG.lat, lng = SCHOOL_CONFIG.lng;
+        if (dist === null) {
+          try {
+            lastGps = await readGpsPosition();
+            dist = lastGps.dist;
+            lat = lastGps.lat;
+            lng = lastGps.lng;
+            document.getElementById('txt-gps-dist').textContent = `${dist}m`;
+          } catch (err) {
+            return showResultBox(false, 'GPS Diperlukan', err.message + ' Pastikan izin lokasi aktif.');
+          }
+        }
+
+        if (GAS_URL) {
+          try {
+            const res = await fetch(GAS_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'scan', nisn: currentStudent.nisn, token, deviceId, lat, lng })
+            });
+            const data = await res.json();
+            if (!data.ok) return showResultBox(false, 'Absensi Ditolak', data.message);
+            showResultBox(true, `Absen ${data.mode} Berhasil (${data.status})`, `Pukul ${data.time} • Jarak ${data.distance}m`);
+            showToast(`Berhasil tercatat (${data.status})!`, 'ok');
+          } catch (err) {
+            showResultBox(false, 'Koneksi Bermasalah', 'Coba ulangi scan beberapa detik lagi.');
+          }
+          return;
+        }
+
+        // Mode Demo Lokal
+        const clsInfo = DEMO_CLASSES[currentStudent.classId];
+        if (!clsInfo || token !== clsInfo.token) {
+          return showResultBox(false, 'QR Tidak Cocok', `Wajib scan QR milik kelas ${clsInfo ? clsInfo.name : currentStudent.classId}.`);
+        }
+        if (dist > SCHOOL_CONFIG.radiusMeters) {
+          return showResultBox(false, 'Di Luar Radius Sekolah', `Jarak Anda ${dist}m (maksimal ${SCHOOL_CONFIG.radiusMeters}m).`);
+        }
+
+        const key = today + '_' + currentStudent.nisn;
+        const allDemo = JSON.parse(localStorage.getItem(STORAGE_DEMO_LOG) || '{}');
+        const ex = allDemo[key];
+        const jamPulang = (SCHOOL_CONFIG.gunakanJadwalJumat && new Date().getDay() === 5)
+          ? SCHOOL_CONFIG.jamPulangJumat : SCHOOL_CONFIG.jamPulangNormal;
+
+        if (!ex) {
+          const status = nowHHMM > SCHOOL_CONFIG.jamBatasTepat ? 'Terlambat' : 'Hadir';
+          allDemo[key] = { timeIn: nowHHMM, status, timeOut: '' };
+          try { localStorage.setItem(STORAGE_DEMO_LOG, JSON.stringify(allDemo)); } catch (e) {}
+          showResultBox(true, `Absen Masuk Berhasil (${status})`, `Pukul ${nowHHMM} • Jarak ${dist}m • Device Lock Valid`);
+          showToast(`Masuk tercatat (${status})`, 'ok');
+        } else if (!ex.timeOut) {
+          if (nowHHMM < jamPulang) {
+            showResultBox(false, 'Belum Jam Pulang', `Anda sudah absen masuk (${ex.timeIn}). Pulang dibuka pukul ${jamPulang}.`);
+          } else {
+            ex.timeOut = nowHHMM;
+            try { localStorage.setItem(STORAGE_DEMO_LOG, JSON.stringify(allDemo)); } catch (e) {}
+            showResultBox(true, 'Absen Pulang Berhasil', `Pukul ${nowHHMM} • Jarak ${dist}m`);
+            showToast('Absen pulang berhasil!', 'ok');
+          }
+        } else {
+          showResultBox(false, 'Sudah Lengkap', 'Anda sudah absen Masuk dan Pulang hari ini.');
+        }
+        updateDashboardUI();
+      }
+
+      document.getElementById('btn-manual-submit').addEventListener('click', () => {
+        const val = document.getElementById('inp-manual-qr').value.trim();
+        if (!val) return showToast('Masukkan kode token QR dulu.', 'err');
+        handleQrScanned(val, GAS_URL ? null : 22);
+      });
+
+      document.getElementById('btn-demo-own-qr').addEventListener('click', () => {
+        if (!currentStudent) return;
+        const own = DEMO_CLASSES[currentStudent.classId];
+        handleQrScanned(own ? own.token : '', 18);
+      });
+
+      document.getElementById('btn-demo-other-qr').addEventListener('click', () => {
+        if (!currentStudent) return;
+        const otherKey = Object.keys(DEMO_CLASSES).find(k => k !== currentStudent.classId);
+        handleQrScanned(DEMO_CLASSES[otherKey].token, 18);
+      });
+
+      // Boot
+      updateDashboardUI();
+    })();
+  </script>
+</body>
+</html>
