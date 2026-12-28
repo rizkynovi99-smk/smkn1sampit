@@ -129,6 +129,10 @@
           { nisn: '0069988701', name: 'Bagas Kurniawan', gender: 'L', classId: 'XIITJKT1', birthDate: '2008-03-11', deviceId: '' },
           { nisn: '0069988702', name: 'Citra Lestari', gender: 'P', classId: 'XIITJKT1', birthDate: '2008-09-28', deviceId: '' }
         ],
+        calendarEvents: [
+          { date: addDaysStr(getTodayStr(), 3), type: 'libur', jamPulang: '', note: 'Contoh: Libur Kegiatan Sekolah' },
+          { date: addDaysStr(getTodayStr(), 1), type: 'pulang_cepat', jamPulang: '11:30', note: 'Contoh: Rapat Dewan Guru' }
+        ],
         logs: {}
       };
 
@@ -187,6 +191,7 @@ function setupDatabase() {
       ['jamPulangJumat', '11:30'], ['gunakanJadwalJumat', 'true']
     ]);
   }
+  getOrCreateSheet(ss, 'Kalender_Sekolah', ['Tanggal', 'Jenis', 'Jam_Pulang', 'Keterangan']).getRange('A:A').setNumberFormat('@');
   getOrCreateMonthlyLogSheet(formatDate_(new Date()));
   clearAppCache();
 }
@@ -261,6 +266,8 @@ function doPost(e) {
     if (a === 'importWali') return jsonOut_(handleImportWali_(b));
     if (a === 'updateAccount') return jsonOut_(handleUpdateAccount_(b));
     if (a === 'saveSettings') return jsonOut_(handleSaveSettings_(b));
+    if (a === 'saveCalendarEvent') return jsonOut_(handleSaveCalEvent_(b));
+    if (a === 'deleteCalendarEvent') return jsonOut_(handleDelCalEvent_(b));
     return jsonOut_({ ok: false, message: 'Action tidak dikenali: ' + a });
   } catch (err) {
     return jsonOut_({ ok: false, message: 'Server error: ' + err.message });
@@ -317,10 +324,21 @@ function handleScan_(b) {
     const dist = haversine_(Number(b.lat), Number(b.lng), Number(set.lat), Number(set.lng));
     if (dist > Number(set.radiusMeters || 100)) return { ok: false, message: 'Di luar radius sekolah (' + dist + 'm).' };
     const now = new Date(), today = formatDate_(now), hhmm = formatTime_(now);
+    const shCal = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Kalender_Sekolah');
+    let specialOut = '';
+    if (shCal && shCal.getLastRow() > 1) {
+      const cVals = shCal.getDataRange().getDisplayValues();
+      for (let i = 1; i < cVals.length; i++) {
+        if (cVals[i][0] === today) {
+          if (cVals[i][1] === 'libur') return { ok: false, message: 'Hari ini LIBUR (' + (cVals[i][3] || 'Kalender Sekolah') + ').' };
+          if (cVals[i][1] === 'pulang_cepat' && cVals[i][2]) specialOut = cVals[i][2];
+        }
+      }
+    }
     const sh = getOrCreateMonthlyLogSheet(today), vals = sh.getDataRange().getDisplayValues();
     let foundRow = -1;
     for (let i = 1; i < vals.length; i++) if (vals[i][0] === today && vals[i][1] === String(b.nisn)) { foundRow = i + 1; break; }
-    const jamPulang = (set.gunakanJadwalJumat !== 'false' && now.getDay() === 5) ? set.jamPulangJumat : set.jamPulangNormal;
+    const jamPulang = specialOut || ((set.gunakanJadwalJumat !== 'false' && now.getDay() === 5) ? set.jamPulangJumat : set.jamPulangNormal);
     if (foundRow === -1) {
       const status = hhmm > (set.jamBatasTepat || '07:00') ? 'Terlambat' : 'Hadir';
       sh.appendRow([today, String(b.nisn), stu.Nama, stu.Kelas_ID, hhmm, status, '', dist, 'QR+GPS', '']);
@@ -426,6 +444,26 @@ function handleUpdateAccount_(b) {
   } finally { lock.releaseLock(); }
 }
 
+function handleSaveCalEvent_(b) {
+  const ev = b.event || {};
+  const sh = getOrCreateSheet(SpreadsheetApp.getActiveSpreadsheet(), 'Kalender_Sekolah', ['Tanggal', 'Jenis', 'Jam_Pulang', 'Keterangan']);
+  const vals = sh.getDataRange().getDisplayValues();
+  for (let i = 1; i < vals.length; i++) {
+    if (vals[i][0] === ev.date) {
+      sh.getRange(i + 1, 2, 1, 3).setValues([[ev.type, ev.jamPulang || '', ev.note || '']]);
+      return { ok: true };
+    }
+  }
+  sh.appendRow([ev.date, ev.type, ev.jamPulang || '', ev.note || '']);
+  return { ok: true };
+}
+function handleDelCalEvent_(b) {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Kalender_Sekolah');
+  if (!sh) return { ok: true };
+  const vals = sh.getDataRange().getDisplayValues();
+  for (let i = vals.length - 1; i >= 1; i--) if (vals[i][0] === b.date) sh.deleteRow(i + 1);
+  return { ok: true };
+}
 function handleSaveSettings_(b) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Pengaturan');
   const rows = Object.keys(b.settings || {}).map(k => [k, String(b.settings[k])]);
@@ -454,6 +492,7 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && parsed.settings && parsed.classes && parsed.students && parsed.accounts) {
+              if (!Array.isArray(parsed.calendarEvents)) parsed.calendarEvents = [];
               parsed.students.forEach(st => {
                 if (typeof st.gender === 'undefined') {
                   const def = DEFAULT_STATE.students.find(d => d.nisn === st.nisn);
@@ -561,15 +600,29 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
       }
 
       function getStats(records, totalStudents) {
-        const st = { total: totalStudents, records: records.length, hadir: 0, terlambat: 0, izinSakit: 0, alpa: 0, belum: 0 };
+        const st = { total: totalStudents, records: records.length, hadir: 0, terlambat: 0, izin: 0, sakit: 0, izinSakit: 0, alpa: 0, belum: 0 };
         records.forEach(r => {
           if (r.statusIn === 'Hadir') st.hadir++;
           else if (r.statusIn === 'Terlambat') st.terlambat++;
-          else if (r.statusIn === 'Izin' || r.statusIn === 'Sakit') st.izinSakit++;
+          else if (r.statusIn === 'Izin') { st.izin++; st.izinSakit++; }
+          else if (r.statusIn === 'Sakit') { st.sakit++; st.izinSakit++; }
           else if (r.statusIn === 'Alpa') st.alpa++;
           else st.belum++;
         });
         return st;
+      }
+
+      function getCalendarEvent(dateStr) {
+        return (state.calendarEvents || []).find(ev => ev.date === dateStr) || null;
+      }
+
+      function buildClassSummaryRows(fromDate, toDate) {
+        return state.classes.map(c => {
+          const stu = state.students.filter(s => s.classId === c.id);
+          const recs = getRangeRecords(stu, fromDate, toDate);
+          const st = getStats(recs, stu.length);
+          return { cls: c, totalSiswa: stu.length, ...st };
+        });
       }
 
       function exportCsv(name, rows) {
@@ -595,7 +648,7 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
           : `Total Siswa: ${stats.total}  |  Hadir: ${stats.hadir}  |  Terlambat: ${stats.terlambat}  |  Izin/Sakit: ${stats.izinSakit}  |  Belum Absen: ${stats.belum}`;
         doc.setFillColor(240, 253, 250); doc.setDrawColor(153, 246, 228); doc.roundedRect(14, 34, pw - 28, 9, 2, 2, 'FD');
         doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5); doc.setTextColor(17, 94, 89); doc.text(kpi, pw / 2, 39.8, { align: 'center' });
-        doc.autoTable({ startY: 47, head: [headers], body: bodyRows.length ? bodyRows : [['-', 'Tidak ada data', '-', '-', '-', '-', '-']], theme: 'striped', styles: { fontSize: 8, cellPadding: 2.5 }, headStyles: { fillColor: [15, 118, 110], textColor: 255 }, margin: { left: 14, right: 14, bottom: 20 } });
+        doc.autoTable({ startY: 47, head: [headers], body: bodyRows.length ? bodyRows : [['-', 'Tidak ada data', '-', '-', '-', '-', '-']], theme: 'striped', styles: { fontSize: 8, cellPadding: 2.5 }, headStyles: { fillColor: [15, 118, 110], textColor: 255 }, columnStyles: { 0: { cellWidth: 9, halign: 'center' } }, margin: { left: 14, right: 14, bottom: 20 } });
         let y = doc.lastAutoTable ? doc.lastAutoTable.finalY + 12 : 80;
         if (y > 250) { doc.addPage(); y = 24; }
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(30, 41, 59);
@@ -747,7 +800,64 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
               <div class="bg-white rounded-xl border border-slate-200 p-4"><p class="text-xs text-slate-500">${isRange ? 'Alpa' : 'Belum Absen'}</p><p class="text-2xl font-bold text-slate-600 mt-1">${isRange ? stats.alpa : stats.belum}</p></div>
             </div>
 
-            ${isAdmin ? `<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5"><h3 class="text-sm font-bold mb-3">Ringkasan per Kelas (${escapeHtml(periodLabel)})</h3><div class="relative h-56"><canvas id="cls-chart"></canvas></div></div>` : ''}
+            ${(() => {
+              if (isRange) return '';
+              const ev = getCalendarEvent(dateFrom);
+              if (!ev) return '';
+              return ev.type === 'libur'
+                ? `<div class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900 flex items-center gap-2"><i data-lucide="calendar-off" class="w-4 h-4 text-rose-600 shrink-0"></i><span>Tanggal <strong>${escapeHtml(formatShortDate(ev.date))}</strong> disetel sebagai <strong>HARI LIBUR</strong>${ev.note ? ' — ' + escapeHtml(ev.note) : ''}. Siswa tidak dapat melakukan scan absensi.</span></div>`
+                : `<div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex items-center gap-2"><i data-lucide="clock" class="w-4 h-4 text-amber-600 shrink-0"></i><span>Tanggal <strong>${escapeHtml(formatShortDate(ev.date))}</strong> disetel <strong>PULANG CEPAT pukul ${escapeHtml(ev.jamPulang || '11:30')}</strong>${ev.note ? ' — ' + escapeHtml(ev.note) : ''}.</span></div>`;
+            })()}
+
+            ${isAdmin ? (() => {
+              const clsSummary = buildClassSummaryRows(dateFrom, dateTo);
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900">Rekap Data Absen per Kelas (${escapeHtml(periodLabel)})</h3>
+                      <p class="text-[11px] text-slate-500">Klik tombol <strong>Lihat</strong> untuk menyaring daftar siswa kelas tersebut.</p>
+                    </div>
+                    <button id="btn-exp-pdf-kelas" type="button" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold flex items-center gap-1.5">
+                      <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF Ringkasan Kelas
+                    </button>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                      <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider">
+                        <tr>
+                          <th class="px-3 py-2.5 text-center w-10">No</th>
+                          <th class="px-4 py-2.5">Kelas</th>
+                          <th class="px-3 py-2.5 text-center">Siswa</th>
+                          <th class="px-3 py-2.5 text-center text-emerald-700">Hadir</th>
+                          <th class="px-3 py-2.5 text-center text-amber-700">Terlambat</th>
+                          <th class="px-3 py-2.5 text-center text-sky-700">Izin</th>
+                          <th class="px-3 py-2.5 text-center text-rose-700">Sakit</th>
+                          <th class="px-3 py-2.5 text-center text-slate-600">${isRange ? 'Alpa' : 'Belum'}</th>
+                          <th class="px-4 py-2.5 text-right">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        ${clsSummary.map((row, idx) => `
+                          <tr class="hover:bg-slate-50/70">
+                            <td class="px-3 py-2.5 text-center text-slate-500 tabular-nums">${idx + 1}</td>
+                            <td class="px-4 py-2.5"><p class="font-bold text-slate-900">${escapeHtml(row.cls.name)}</p><p class="text-[10px] text-slate-400">${escapeHtml(row.cls.waliName)}</p></td>
+                            <td class="px-3 py-2.5 text-center font-semibold tabular-nums">${row.totalSiswa}</td>
+                            <td class="px-3 py-2.5 text-center font-bold text-emerald-700 tabular-nums">${row.hadir}</td>
+                            <td class="px-3 py-2.5 text-center font-bold text-amber-700 tabular-nums">${row.terlambat}</td>
+                            <td class="px-3 py-2.5 text-center font-bold text-sky-700 tabular-nums">${row.izin}</td>
+                            <td class="px-3 py-2.5 text-center font-bold text-rose-700 tabular-nums">${row.sakit}</td>
+                            <td class="px-3 py-2.5 text-center font-semibold text-slate-600 tabular-nums">${isRange ? row.alpa : row.belum}</td>
+                            <td class="px-4 py-2.5 text-right"><button type="button" data-pick-cls="${escapeHtml(row.cls.id)}" class="btn-pick-cls px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold">Lihat</button></td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5"><h3 class="text-sm font-bold mb-3">Grafik Kehadiran per Kelas (${escapeHtml(periodLabel)})</h3><div class="relative h-56"><canvas id="cls-chart"></canvas></div></div>
+              `;
+            })() : ''}
 
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
               <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
@@ -757,12 +867,13 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                   <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider">
-                    <tr>${isRange ? '<th class="px-4 py-3">Tanggal</th>' : ''}<th class="px-4 py-3">Siswa</th><th class="px-3 py-3 text-center">JK</th>${isAdmin ? '<th class="px-4 py-3">Kelas</th>' : ''}<th class="px-4 py-3">Status</th><th class="px-4 py-3">Masuk / Pulang</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                    <tr><th class="px-3 py-3 text-center w-10">No</th>${isRange ? '<th class="px-4 py-3">Tanggal</th>' : ''}<th class="px-4 py-3">Siswa</th><th class="px-3 py-3 text-center">JK</th>${isAdmin ? '<th class="px-4 py-3">Kelas</th>' : ''}<th class="px-4 py-3">Status</th><th class="px-4 py-3">Masuk / Pulang</th><th class="px-4 py-3 text-right">Aksi</th></tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
-                    ${filtered.length === 0 ? `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada data.</td></tr>` : filtered.map(r => {
+                    ${filtered.length === 0 ? `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tidak ada data.</td></tr>` : filtered.map((r, idx) => {
                       const s = r.student, c = getClassById(s.classId);
                       return `<tr class="hover:bg-slate-50/60">
+                        <td class="px-3 py-3 text-center tabular-nums text-slate-500">${idx + 1}</td>
                         ${isRange ? `<td class="px-4 py-3 tabular-nums whitespace-nowrap">${escapeHtml(formatShortDate(r.date))}</td>` : ''}
                         <td class="px-4 py-3"><p class="font-semibold">${escapeHtml(s.name)}</p><p class="font-mono text-[11px] text-slate-400">${escapeHtml(s.nisn)}</p></td>
                         <td class="px-3 py-3 text-center"><span class="inline-flex w-6 h-6 items-center justify-center rounded-full text-[11px] font-bold ${s.gender === 'P' ? 'bg-pink-100 text-pink-700' : 'bg-blue-100 text-blue-700'}">${escapeHtml(s.gender || '-')}</span></td>
@@ -821,19 +932,49 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
           ` : ''}
 
           ${activeTab === 'settings' && isAdmin ? `
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 max-w-2xl">
-              <h3 class="text-sm font-bold mb-4">Pengaturan Radius GPS &amp; Jadwal Sekolah</h3>
-              <form id="form-settings" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div class="sm:col-span-2"><label class="block font-semibold mb-1">Nama Sekolah</label><input id="s-school" value="${escapeHtml(state.settings.schoolName)}" class="w-full rounded-xl border px-3 py-2" /></div>
-                <div><label class="block font-semibold mb-1">Latitude</label><input id="s-lat" type="number" step="any" value="${state.settings.lat}" class="w-full rounded-xl border px-3 py-2 font-mono" /></div>
-                <div><label class="block font-semibold mb-1">Longitude</label><input id="s-lng" type="number" step="any" value="${state.settings.lng}" class="w-full rounded-xl border px-3 py-2 font-mono" /></div>
-                <div><label class="block font-semibold mb-1">Radius Maksimal (meter)</label><input id="s-rad" type="number" value="${state.settings.radiusMeters}" class="w-full rounded-xl border px-3 py-2" /></div>
-                <div><label class="block font-semibold mb-1">Batas Tepat Waktu</label><input id="s-batas" type="time" value="${escapeHtml(state.settings.jamBatasTepat)}" class="w-full rounded-xl border px-3 py-2" /></div>
-                <div><label class="block font-semibold mb-1">Jam Pulang Senin–Kamis</label><input id="s-pn" type="time" value="${escapeHtml(state.settings.jamPulangNormal)}" class="w-full rounded-xl border px-3 py-2" /></div>
-                <div><label class="block font-semibold mb-1">Jam Pulang Jumat</label><input id="s-pj" type="time" value="${escapeHtml(state.settings.jamPulangJumat)}" class="w-full rounded-xl border px-3 py-2" /></div>
-                <div class="sm:col-span-2 flex items-center gap-2"><input id="s-jt" type="checkbox" ${state.settings.gunakanJadwalJumat ? 'checked' : ''} /><label for="s-jt">Aktifkan jam pulang khusus hari Jumat</label></div>
-                <div class="sm:col-span-2"><button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 text-white font-semibold">Simpan Pengaturan</button></div>
-              </form>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <h3 class="text-sm font-bold mb-4">Pengaturan Radius GPS &amp; Jadwal Sekolah</h3>
+                <form id="form-settings" class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div class="sm:col-span-2"><label class="block font-semibold mb-1">Nama Sekolah</label><input id="s-school" value="${escapeHtml(state.settings.schoolName)}" class="w-full rounded-xl border px-3 py-2" /></div>
+                  <div><label class="block font-semibold mb-1">Latitude</label><input id="s-lat" type="number" step="any" value="${state.settings.lat}" class="w-full rounded-xl border px-3 py-2 font-mono" /></div>
+                  <div><label class="block font-semibold mb-1">Longitude</label><input id="s-lng" type="number" step="any" value="${state.settings.lng}" class="w-full rounded-xl border px-3 py-2 font-mono" /></div>
+                  <div><label class="block font-semibold mb-1">Radius Maksimal (meter)</label><input id="s-rad" type="number" value="${state.settings.radiusMeters}" class="w-full rounded-xl border px-3 py-2" /></div>
+                  <div><label class="block font-semibold mb-1">Batas Tepat Waktu</label><input id="s-batas" type="time" value="${escapeHtml(state.settings.jamBatasTepat)}" class="w-full rounded-xl border px-3 py-2" /></div>
+                  <div><label class="block font-semibold mb-1">Jam Pulang Senin–Kamis</label><input id="s-pn" type="time" value="${escapeHtml(state.settings.jamPulangNormal)}" class="w-full rounded-xl border px-3 py-2" /></div>
+                  <div><label class="block font-semibold mb-1">Jam Pulang Jumat</label><input id="s-pj" type="time" value="${escapeHtml(state.settings.jamPulangJumat)}" class="w-full rounded-xl border px-3 py-2" /></div>
+                  <div class="sm:col-span-2 flex items-center gap-2"><input id="s-jt" type="checkbox" ${state.settings.gunakanJadwalJumat ? 'checked' : ''} /><label for="s-jt">Aktifkan jam pulang khusus hari Jumat</label></div>
+                  <div class="sm:col-span-2"><button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 text-white font-semibold">Simpan Pengaturan</button></div>
+                </form>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <div>
+                  <h3 class="text-sm font-bold">Setel Hari Libur &amp; Pulang Cepat</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Tab: <code>Kalender_Sekolah</code>. Siswa otomatis tidak bisa scan saat Libur, dan jam pulang berubah otomatis saat Pulang Cepat.</p>
+                </div>
+                <form id="form-cal-event" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div><label class="block font-semibold mb-1">Tanggal</label><input id="ev-date" type="date" required value="${escapeHtml(getTodayStr())}" class="w-full rounded-xl border px-3 py-2" /></div>
+                  <div><label class="block font-semibold mb-1">Jenis Jadwal</label><select id="ev-type" class="w-full rounded-xl border px-3 py-2 bg-white"><option value="libur">Hari Libur</option><option value="pulang_cepat">Pulang Cepat</option></select></div>
+                  <div id="ev-time-wrap" class="hidden"><label class="block font-semibold mb-1">Jam Pulang Khusus</label><input id="ev-time" type="time" value="11:30" class="w-full rounded-xl border px-3 py-2" /></div>
+                  <div class="sm:col-span-2"><label class="block font-semibold mb-1">Keterangan</label><input id="ev-note" type="text" placeholder="Contoh: Libur Nasional / Rapat Guru" class="w-full rounded-xl border px-3 py-2" /></div>
+                  <div class="sm:col-span-2"><button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold">Simpan Jadwal Khusus</button></div>
+                </form>
+                <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
+                  ${(state.calendarEvents || []).length === 0 ? '<p class="text-slate-400">Belum ada jadwal libur atau pulang cepat.</p>' : [...state.calendarEvents].sort((a, b) => a.date.localeCompare(b.date)).map(ev => `
+                    <div class="rounded-xl border border-slate-200 p-3 flex items-center justify-between gap-2">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="font-bold tabular-nums">${escapeHtml(formatShortDate(ev.date))}</span>
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.type === 'libur' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${ev.type === 'libur' ? 'LIBUR' : 'PULANG CEPAT ' + escapeHtml(ev.jamPulang || '')}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(ev.note || '-')}</p>
+                      </div>
+                      <button type="button" data-del-date="${escapeHtml(ev.date)}" class="btn-del-ev px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold">Hapus</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
             </div>
           ` : ''}
 
@@ -859,15 +1000,15 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
         document.getElementById('btn-logout').addEventListener('click', () => { session = null; render(); });
         document.getElementById('btn-edit-self').addEventListener('click', () => openAccountModal(session.username));
         document.getElementById('btn-exp-csv').addEventListener('click', () => {
-          const rows = [['Tanggal', 'NISN', 'Nama', 'JK', 'Kelas', 'Status', 'Masuk', 'Pulang', 'Catatan']];
-          filtered.forEach(r => { const c = getClassById(r.student.classId); rows.push([r.date, r.student.nisn, r.student.name, r.student.gender || '-', c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut, r.note]); });
+          const rows = [['No', 'Tanggal', 'NISN', 'Nama', 'JK', 'Kelas', 'Status', 'Masuk', 'Pulang', 'Catatan']];
+          filtered.forEach((r, idx) => { const c = getClassById(r.student.classId); rows.push([idx + 1, r.date, r.student.nisn, r.student.name, r.student.gender || '-', c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut, r.note]); });
           exportCsv(`Rekap_${dateFrom}_sd_${dateTo}.csv`, rows);
         });
         document.getElementById('btn-exp-pdf').addEventListener('click', () => exportPdf({
           title: isAdmin ? `LAPORAN ABSENSI ${clsObj ? 'KELAS ' + clsObj.name : 'SELURUH KELAS'}` : `LAPORAN ABSENSI KELAS ${clsObj ? clsObj.name : session.classId}`,
           subtitle: `Periode: ${periodLabel}`, fileName: `Laporan_${dateFrom}_sd_${dateTo}.pdf`, stats, isRange,
-          headers: ['Tanggal', 'NISN', 'Nama', 'JK', 'Kelas', 'Status', 'Masuk', 'Pulang'],
-          bodyRows: filtered.map(r => { const c = getClassById(r.student.classId); return [formatShortDate(r.date), r.student.nisn, r.student.name, r.student.gender || '-', c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut]; }),
+          headers: ['No', 'Tanggal', 'NISN', 'Nama', 'JK', 'Kelas', 'Status', 'Masuk', 'Pulang'],
+          bodyRows: filtered.map((r, idx) => { const c = getClassById(r.student.classId); return [idx + 1, formatShortDate(r.date), r.student.nisn, r.student.name, r.student.gender || '-', c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut]; }),
           signerLabel: isAdmin ? 'Admin / Guru Piket' : `Wali Kelas ${clsObj ? clsObj.name : ''}`, signerName: session.name
         }));
         root.querySelectorAll('.btn-tab').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.tab; render(); }));
@@ -883,6 +1024,22 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
           }));
           if (isAdmin) {
             document.getElementById('sel-class').addEventListener('change', e => { classFilter = e.target.value; render(); });
+            root.querySelectorAll('.btn-pick-cls').forEach(b => b.addEventListener('click', () => { classFilter = b.dataset.pickCls; render(); }));
+            const pdfClsBtn = document.getElementById('btn-exp-pdf-kelas');
+            if (pdfClsBtn) pdfClsBtn.addEventListener('click', () => {
+              const clsSum = buildClassSummaryRows(dateFrom, dateTo);
+              exportPdf({
+                title: 'RINGKASAN ABSENSI PER KELAS',
+                subtitle: `Periode: ${periodLabel}`,
+                fileName: `Ringkasan_Per_Kelas_${dateFrom}_sd_${dateTo}.pdf`,
+                stats,
+                isRange,
+                headers: ['No', 'Kelas', 'Wali Kelas', 'Siswa', 'Hadir', 'Terlambat', 'Izin', 'Sakit', isRange ? 'Alpa' : 'Belum'],
+                bodyRows: clsSum.map((r, i) => [i + 1, r.cls.name, r.cls.waliName, r.totalSiswa, r.hadir, r.terlambat, r.izin, r.sakit, isRange ? r.alpa : r.belum]),
+                signerLabel: 'Admin / Guru Piket',
+                signerName: session.name
+              });
+            });
             renderChart();
           }
           document.getElementById('inp-search').addEventListener('input', e => { searchQ = e.target.value; render(); const el = document.getElementById('inp-search'); if (el) { el.focus(); el.setSelectionRange(searchQ.length, searchQ.length); } });
@@ -925,6 +1082,32 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
             if (getActiveGasUrl()) await apiPost({ action: 'saveSettings', settings: state.settings });
             showToast('Pengaturan disimpan.', 'success');
           });
+          const evTypeSel = document.getElementById('ev-type');
+          const evTimeWrap = document.getElementById('ev-time-wrap');
+          evTypeSel.addEventListener('change', () => { evTimeWrap.classList.toggle('hidden', evTypeSel.value !== 'pulang_cepat'); });
+          document.getElementById('form-cal-event').addEventListener('submit', async e => {
+            e.preventDefault();
+            const ev = {
+              date: document.getElementById('ev-date').value,
+              type: evTypeSel.value,
+              jamPulang: evTypeSel.value === 'pulang_cepat' ? (document.getElementById('ev-time').value || '11:30') : '',
+              note: document.getElementById('ev-note').value.trim()
+            };
+            state.calendarEvents = (state.calendarEvents || []).filter(x => x.date !== ev.date);
+            state.calendarEvents.push(ev);
+            saveState();
+            if (getActiveGasUrl()) await apiPost({ action: 'saveCalendarEvent', event: ev });
+            showToast(`Jadwal ${formatShortDate(ev.date)} disimpan.`, 'success');
+            render();
+          });
+          root.querySelectorAll('.btn-del-ev').forEach(b => b.addEventListener('click', async () => {
+            const dt = b.dataset.delDate;
+            state.calendarEvents = (state.calendarEvents || []).filter(x => x.date !== dt);
+            saveState();
+            if (getActiveGasUrl()) await apiPost({ action: 'deleteCalendarEvent', date: dt });
+            showToast(`Jadwal ${formatShortDate(dt)} dihapus.`, 'info');
+            render();
+          }));
         } else if (activeTab === 'gas' && isAdmin) {
           document.getElementById('gas-pre').textContent = APPS_SCRIPT_CODE;
           document.getElementById('btn-copy-gas').addEventListener('click', () => {
