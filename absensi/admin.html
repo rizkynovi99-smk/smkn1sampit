@@ -120,14 +120,14 @@
           { username: 'wali_tjkt1', password: '123', role: 'walikelas', name: 'Budi Hartono, S.T', classId: 'XIITJKT1' }
         ],
         students: [
-          { nisn: '0071234561', name: 'Aulia Rahma', classId: 'XIAK2', birthDate: '2009-05-14', deviceId: '' },
-          { nisn: '0071234562', name: 'Dimas Saputra', classId: 'XIAK2', birthDate: '2009-08-21', deviceId: 'DEV-OTHER-99X' },
-          { nisn: '0071234563', name: 'Fitri Handayani', classId: 'XIAK2', birthDate: '2009-11-03', deviceId: '' },
-          { nisn: '0071234564', name: 'Raka Pratama', classId: 'XIAK2', birthDate: '2009-02-19', deviceId: '' },
-          { nisn: '0081112201', name: 'Nadia Putri', classId: 'XPPLG1', birthDate: '2010-01-09', deviceId: '' },
-          { nisn: '0081112202', name: 'Fajar Hidayat', classId: 'XPPLG1', birthDate: '2010-04-27', deviceId: '' },
-          { nisn: '0069988701', name: 'Bagas Kurniawan', classId: 'XIITJKT1', birthDate: '2008-03-11', deviceId: '' },
-          { nisn: '0069988702', name: 'Citra Lestari', classId: 'XIITJKT1', birthDate: '2008-09-28', deviceId: '' }
+          { nisn: '0071234561', name: 'Aulia Rahma', gender: 'P', classId: 'XIAK2', birthDate: '2009-05-14', deviceId: '' },
+          { nisn: '0071234562', name: 'Dimas Saputra', gender: 'L', classId: 'XIAK2', birthDate: '2009-08-21', deviceId: 'DEV-OTHER-99X' },
+          { nisn: '0071234563', name: 'Fitri Handayani', gender: 'P', classId: 'XIAK2', birthDate: '2009-11-03', deviceId: '' },
+          { nisn: '0071234564', name: 'Raka Pratama', gender: 'L', classId: 'XIAK2', birthDate: '2009-02-19', deviceId: '' },
+          { nisn: '0081112201', name: 'Nadia Putri', gender: 'P', classId: 'XPPLG1', birthDate: '2010-01-09', deviceId: '' },
+          { nisn: '0081112202', name: 'Fajar Hidayat', gender: 'L', classId: 'XPPLG1', birthDate: '2010-04-27', deviceId: '' },
+          { nisn: '0069988701', name: 'Bagas Kurniawan', gender: 'L', classId: 'XIITJKT1', birthDate: '2008-03-11', deviceId: '' },
+          { nisn: '0069988702', name: 'Citra Lestari', gender: 'P', classId: 'XIITJKT1', birthDate: '2008-09-28', deviceId: '' }
         ],
         logs: {}
       };
@@ -161,13 +161,13 @@ const CACHE_TTL = 300;
 
 function setupDatabase() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const shSiswa = getOrCreateSheet(ss, 'Data_Siswa', ['NISN', 'Nama', 'Kelas_ID', 'Tanggal_Lahir', 'PIN', 'Device_ID', 'Status']);
+  const shSiswa = getOrCreateSheet(ss, 'Data_Siswa', ['NISN', 'Nama', 'JK', 'Kelas_ID', 'Tanggal_Lahir', 'PIN', 'Device_ID', 'Status']);
   shSiswa.getRange('A:A').setNumberFormat('@');
-  shSiswa.getRange('D:D').setNumberFormat('@');
+  shSiswa.getRange('E:E').setNumberFormat('@');
   if (shSiswa.getLastRow() === 1) {
-    shSiswa.appendRow(['0071234561', 'Aulia Rahma', 'XIAK2', '2009-05-14', '1234', '', 'Aktif']);
-    shSiswa.appendRow(['0071234562', 'Dimas Saputra', 'XIAK2', '2009-08-21', '1234', '', 'Aktif']);
-    shSiswa.appendRow(['0081112201', 'Nadia Putri', 'XPPLG1', '2010-01-09', '1234', '', 'Aktif']);
+    shSiswa.appendRow(['0071234561', 'Aulia Rahma', 'P', 'XIAK2', '2009-05-14', '1234', '', 'Aktif']);
+    shSiswa.appendRow(['0071234562', 'Dimas Saputra', 'L', 'XIAK2', '2009-08-21', '1234', '', 'Aktif']);
+    shSiswa.appendRow(['0081112201', 'Nadia Putri', 'P', 'XPPLG1', '2010-01-09', '1234', '', 'Aktif']);
   }
   const shKelas = getOrCreateSheet(ss, 'Data_Kelas_QR', ['Kelas_ID', 'Nama_Kelas', 'Token_QR', 'Wali_Kelas']);
   if (shKelas.getLastRow() === 1) {
@@ -276,7 +276,7 @@ function handleGetPublicConfig_() {
 function handleBootstrap_(b) {
   const set = getSettingsMap_();
   const classes = getCachedTable_('Data_Kelas_QR', 'classes').map(c => ({ id: c.Kelas_ID, name: c.Nama_Kelas, token: c.Token_QR, waliName: c.Wali_Kelas }));
-  const students = getCachedTable_('Data_Siswa', 'students').map(s => ({ nisn: s.NISN, name: s.Nama, classId: s.Kelas_ID, birthDate: s.Tanggal_Lahir, deviceId: s.Device_ID || '' }));
+  const students = getCachedTable_('Data_Siswa', 'students').map(s => ({ nisn: s.NISN, name: s.Nama, gender: s.JK || '', classId: s.Kelas_ID, birthDate: s.Tanggal_Lahir, deviceId: s.Device_ID || '' }));
   const shAkun = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Akun_Pengelola');
   const akunVals = shAkun.getDataRange().getDisplayValues().slice(1);
   const accounts = akunVals.map(r => ({ username: r[0], password: r[1], role: r[2], name: r[3], classId: r[4] }));
@@ -292,16 +292,16 @@ function handleLoginStudent_(b) {
     let rowIdx = -1, stu = null, other = null;
     for (let i = 1; i < vals.length; i++) {
       const r = vals[i];
-      if (r[5] && r[5] === b.deviceId && r[0] !== String(b.nisn)) other = r[1];
+      if (r[6] && r[6] === b.deviceId && r[0] !== String(b.nisn)) other = r[1];
       if (r[0] === String(b.nisn)) { rowIdx = i + 1; stu = r; }
     }
     if (!stu) return { ok: false, message: 'NISN tidak ditemukan.' };
-    if (b.classId && stu[2] !== b.classId) return { ok: false, message: 'Kelas tidak sesuai.' };
-    if (b.tanggalLahir && stu[3] !== b.tanggalLahir) return { ok: false, message: 'Tanggal lahir tidak sesuai.' };
+    if (b.classId && stu[3] !== b.classId) return { ok: false, message: 'Kelas tidak sesuai.' };
+    if (b.tanggalLahir && stu[4] !== b.tanggalLahir) return { ok: false, message: 'Tanggal lahir tidak sesuai.' };
     if (other) return { ok: false, message: 'HP ini sudah terkunci untuk ' + other };
-    if (stu[5] && stu[5] !== b.deviceId) return { ok: false, message: 'Akun sudah terkunci di HP lain. Minta Wali Kelas/Admin Reset HP.' };
-    if (!stu[5] && b.deviceId) { sh.getRange(rowIdx, 6).setValue(b.deviceId); clearAppCache(); }
-    return { ok: true, student: { nisn: stu[0], name: stu[1], classId: stu[2], deviceId: b.deviceId } };
+    if (stu[6] && stu[6] !== b.deviceId) return { ok: false, message: 'Akun sudah terkunci di HP lain. Minta Wali Kelas/Admin Reset HP.' };
+    if (!stu[6] && b.deviceId) { sh.getRange(rowIdx, 7).setValue(b.deviceId); clearAppCache(); }
+    return { ok: true, student: { nisn: stu[0], name: stu[1], gender: stu[2], classId: stu[3], deviceId: b.deviceId } };
   } finally { lock.releaseLock(); }
 }
 
@@ -385,18 +385,18 @@ function handleManualStatus_(b) {
 
 function handleResetDevice_(b) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Data_Siswa'), vals = sh.getDataRange().getDisplayValues();
-  for (let i = 1; i < vals.length; i++) if (vals[i][0] === String(b.nisn)) { sh.getRange(i + 1, 6).setValue(''); clearAppCache(); return { ok: true }; }
+  for (let i = 1; i < vals.length; i++) if (vals[i][0] === String(b.nisn)) { sh.getRange(i + 1, 7).setValue(''); clearAppCache(); return { ok: true }; }
   return { ok: false, message: 'NISN tidak ditemukan.' };
 }
 
 function handleAddStudent_(b) {
-  SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Data_Siswa').appendRow([String(b.nisn), b.name, b.classId, String(b.birthDate || ''), '1234', '', 'Aktif']);
+  SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Data_Siswa').appendRow([String(b.nisn), b.name, String(b.gender || ''), b.classId, String(b.birthDate || ''), '1234', '', 'Aktif']);
   clearAppCache(); return { ok: true };
 }
 
 function handleImportStudents_(b) {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Data_Siswa');
-  (b.students || []).forEach(s => sh.appendRow([String(s.nisn), s.name, s.classId, String(s.birthDate || ''), '1234', '', 'Aktif']));
+  (b.students || []).forEach(s => sh.appendRow([String(s.nisn), s.name, String(s.gender || ''), s.classId, String(s.birthDate || ''), '1234', '', 'Aktif']));
   clearAppCache(); return { ok: true };
 }
 
@@ -453,7 +453,15 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
           const raw = localStorage.getItem(STORAGE_STATE);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.settings && parsed.classes && parsed.students && parsed.accounts) return parsed;
+            if (parsed && parsed.settings && parsed.classes && parsed.students && parsed.accounts) {
+              parsed.students.forEach(st => {
+                if (typeof st.gender === 'undefined') {
+                  const def = DEFAULT_STATE.students.find(d => d.nisn === st.nisn);
+                  st.gender = def ? def.gender : '';
+                }
+              });
+              return parsed;
+            }
           }
         } catch (e) {}
         const copy = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -749,7 +757,7 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs">
                   <thead class="bg-slate-50 text-slate-500 uppercase tracking-wider">
-                    <tr>${isRange ? '<th class="px-4 py-3">Tanggal</th>' : ''}<th class="px-4 py-3">Siswa</th>${isAdmin ? '<th class="px-4 py-3">Kelas</th>' : ''}<th class="px-4 py-3">Status</th><th class="px-4 py-3">Masuk / Pulang</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+                    <tr>${isRange ? '<th class="px-4 py-3">Tanggal</th>' : ''}<th class="px-4 py-3">Siswa</th><th class="px-3 py-3 text-center">JK</th>${isAdmin ? '<th class="px-4 py-3">Kelas</th>' : ''}<th class="px-4 py-3">Status</th><th class="px-4 py-3">Masuk / Pulang</th><th class="px-4 py-3 text-right">Aksi</th></tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
                     ${filtered.length === 0 ? `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada data.</td></tr>` : filtered.map(r => {
@@ -757,6 +765,7 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
                       return `<tr class="hover:bg-slate-50/60">
                         ${isRange ? `<td class="px-4 py-3 tabular-nums whitespace-nowrap">${escapeHtml(formatShortDate(r.date))}</td>` : ''}
                         <td class="px-4 py-3"><p class="font-semibold">${escapeHtml(s.name)}</p><p class="font-mono text-[11px] text-slate-400">${escapeHtml(s.nisn)}</p></td>
+                        <td class="px-3 py-3 text-center"><span class="inline-flex w-6 h-6 items-center justify-center rounded-full text-[11px] font-bold ${s.gender === 'P' ? 'bg-pink-100 text-pink-700' : 'bg-blue-100 text-blue-700'}">${escapeHtml(s.gender || '-')}</span></td>
                         ${isAdmin ? `<td class="px-4 py-3">${escapeHtml(c ? c.name : s.classId)}</td>` : ''}
                         <td class="px-4 py-3">${statusBadge(r.statusIn)}${r.note ? `<p class="text-[10px] text-slate-500 mt-1 max-w-[160px] truncate">${escapeHtml(r.note)}</p>` : ''}</td>
                         <td class="px-4 py-3 tabular-nums">${escapeHtml(r.timeIn)} / ${escapeHtml(r.timeOut)}</td>
@@ -795,8 +804,9 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
                 <form id="form-add-stu" class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
                   <input id="ns-nisn" required placeholder="NISN" class="rounded-xl border px-3 py-2 text-xs" />
                   <input id="ns-name" required placeholder="Nama Lengkap" class="rounded-xl border px-3 py-2 text-xs" />
+                  <select id="ns-jk" class="rounded-xl border px-3 py-2 text-xs bg-white"><option value="L">Laki-laki (L)</option><option value="P">Perempuan (P)</option></select>
                   <select id="ns-cls" class="rounded-xl border px-3 py-2 text-xs bg-white">${state.classes.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join('')}</select>
-                  <input id="ns-dob" type="date" value="2009-05-14" required class="rounded-xl border px-3 py-2 text-xs" />
+                  <input id="ns-dob" type="date" value="2009-05-14" required class="col-span-2 rounded-xl border px-3 py-2 text-xs" />
                   <button type="submit" class="col-span-2 rounded-xl bg-teal-700 text-white py-2 text-xs font-semibold">Tambah Siswa Satuan</button>
                 </form>
               </div>
@@ -849,15 +859,15 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
         document.getElementById('btn-logout').addEventListener('click', () => { session = null; render(); });
         document.getElementById('btn-edit-self').addEventListener('click', () => openAccountModal(session.username));
         document.getElementById('btn-exp-csv').addEventListener('click', () => {
-          const rows = [['Tanggal', 'NISN', 'Nama', 'Kelas', 'Status', 'Masuk', 'Pulang', 'Catatan']];
-          filtered.forEach(r => { const c = getClassById(r.student.classId); rows.push([r.date, r.student.nisn, r.student.name, c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut, r.note]); });
+          const rows = [['Tanggal', 'NISN', 'Nama', 'JK', 'Kelas', 'Status', 'Masuk', 'Pulang', 'Catatan']];
+          filtered.forEach(r => { const c = getClassById(r.student.classId); rows.push([r.date, r.student.nisn, r.student.name, r.student.gender || '-', c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut, r.note]); });
           exportCsv(`Rekap_${dateFrom}_sd_${dateTo}.csv`, rows);
         });
         document.getElementById('btn-exp-pdf').addEventListener('click', () => exportPdf({
           title: isAdmin ? `LAPORAN ABSENSI ${clsObj ? 'KELAS ' + clsObj.name : 'SELURUH KELAS'}` : `LAPORAN ABSENSI KELAS ${clsObj ? clsObj.name : session.classId}`,
           subtitle: `Periode: ${periodLabel}`, fileName: `Laporan_${dateFrom}_sd_${dateTo}.pdf`, stats, isRange,
-          headers: ['Tanggal', 'NISN', 'Nama', 'Kelas', 'Status', 'Masuk', 'Pulang'],
-          bodyRows: filtered.map(r => { const c = getClassById(r.student.classId); return [formatShortDate(r.date), r.student.nisn, r.student.name, c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut]; }),
+          headers: ['Tanggal', 'NISN', 'Nama', 'JK', 'Kelas', 'Status', 'Masuk', 'Pulang'],
+          bodyRows: filtered.map(r => { const c = getClassById(r.student.classId); return [formatShortDate(r.date), r.student.nisn, r.student.name, r.student.gender || '-', c ? c.name : r.student.classId, r.statusIn, r.timeIn, r.timeOut]; }),
           signerLabel: isAdmin ? 'Admin / Guru Piket' : `Wali Kelas ${clsObj ? clsObj.name : ''}`, signerName: session.name
         }));
         root.querySelectorAll('.btn-tab').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.tab; render(); }));
@@ -885,13 +895,13 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
           });
           document.getElementById('btn-print-qr').addEventListener('click', () => window.print());
         } else if (activeTab === 'data' && isAdmin) {
-          document.getElementById('btn-tpl-siswa').addEventListener('click', () => dlTemplate('Template_Siswa.xlsx', ['NISN', 'Nama', 'Kelas_ID', 'Tanggal_Lahir'], [['0075551101', 'Contoh Siswa', 'XIAK2', '2009-05-14']]));
+          document.getElementById('btn-tpl-siswa').addEventListener('click', () => dlTemplate('Template_Siswa.xlsx', ['NISN', 'Nama', 'JK', 'Kelas_ID', 'Tanggal_Lahir'], [['0075551101', 'Contoh Siswa Satu', 'L', 'XIAK2', '2009-05-14'], ['0075551102', 'Contoh Siswa Dua', 'P', 'XPPLG1', '2010-01-20']]));
           document.getElementById('btn-tpl-wali').addEventListener('click', () => dlTemplate('Template_Wali.xlsx', ['Username', 'Password', 'Nama', 'Kelas_ID', 'Nama_Kelas'], [['wali_ak1', '123', 'Nama Wali', 'XIAK1', 'XI AK 1']]));
           document.getElementById('inp-imp-siswa').addEventListener('change', e => { if (e.target.files[0]) importFile(e.target.files[0], 'siswa'); e.target.value = ''; });
           document.getElementById('inp-imp-wali').addEventListener('change', e => { if (e.target.files[0]) importFile(e.target.files[0], 'wali'); e.target.value = ''; });
           document.getElementById('form-add-stu').addEventListener('submit', async e => {
             e.preventDefault();
-            const s = { nisn: document.getElementById('ns-nisn').value.trim(), name: document.getElementById('ns-name').value.trim(), classId: document.getElementById('ns-cls').value, birthDate: document.getElementById('ns-dob').value, deviceId: '' };
+            const s = { nisn: document.getElementById('ns-nisn').value.trim(), name: document.getElementById('ns-name').value.trim(), gender: document.getElementById('ns-jk').value, classId: document.getElementById('ns-cls').value, birthDate: document.getElementById('ns-dob').value, deviceId: '' };
             if (getStudentByNisn(s.nisn)) return showToast('NISN sudah ada.', 'error');
             state.students.push(s); saveState();
             if (getActiveGasUrl()) await apiPost({ action: 'addStudent', ...s });
@@ -1037,13 +1047,15 @@ function jsonOut_(o) { return ContentService.createTextOutput(JSON.stringify(o))
               const list = [];
               rows.forEach(r => {
                 const nisn = String(r.NISN || r.nisn || '').trim(), name = String(r.Nama || r.nama || '').trim();
+                const rawJk = String(r.JK || r.jk || r.Jenis_Kelamin || r.jenis_kelamin || '').trim().toUpperCase();
+                const gender = rawJk.startsWith('P') ? 'P' : (rawJk.startsWith('L') ? 'L' : '');
                 const classId = String(r.Kelas_ID || r.Kelas || '').trim().toUpperCase().replace(/\s+/g, '');
                 const birthDate = String(r.Tanggal_Lahir || '').trim() || '2009-01-01';
                 if (!nisn || !name || !classId) return;
                 if (!getClassById(classId)) state.classes.push({ id: classId, name: classId, token: `ABSEN|SMK1SPT|${classId}|QR2026`, waliName: '-' });
                 const ex = getStudentByNisn(nisn);
-                if (ex) { ex.name = name; ex.classId = classId; ex.birthDate = birthDate; }
-                else { const obj = { nisn, name, classId, birthDate, deviceId: '' }; state.students.push(obj); list.push(obj); }
+                if (ex) { ex.name = name; if (gender) ex.gender = gender; ex.classId = classId; ex.birthDate = birthDate; }
+                else { const obj = { nisn, name, gender, classId, birthDate, deviceId: '' }; state.students.push(obj); list.push(obj); }
               });
               saveState();
               if (getActiveGasUrl() && list.length) await apiPost({ action: 'importStudents', students: list });
