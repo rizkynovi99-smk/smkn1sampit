@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Print PDF Otomatis — Batch PDF Printer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .drop-active { border-color: #4f46e5 !important; background-color: #eef2ff !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">Print PDF Otomatis By RNv</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Masukkan beberapa PDF, atur urutan &amp; salinan, lalu cetak sekaligus</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnDemo" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg>
+          <span>Coba Contoh PDF</span>
+        </button>
+        <button id="btnClearAll" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M8 6V4h8v2m-9 0v14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V6"/></svg>
+          <span class="hidden sm:inline">Hapus Semua</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Dropzone -->
+    <section>
+      <div id="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret file PDF ke sini"
+        class="border-2 border-dashed border-slate-300 bg-white rounded-2xl p-6 sm:p-10 text-center cursor-pointer hover:border-indigo-400 hover:bg-slate-50/70 transition focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <input id="fileInput" type="file" accept=".pdf,application/pdf" multiple class="hidden" />
+        <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-6m-3 3 3-3 3 3"/></svg>
+        </div>
+        <p class="text-sm sm:text-base font-semibold text-slate-800">
+          Seret &amp; lepas beberapa file PDF di sini
+        </p>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          atau <span class="text-indigo-600 font-medium underline">klik untuk memilih file</span> dari perangkat Anda (100% diproses di browser)
+        </p>
+      </div>
+    </section>
+
+    <!-- Options & Summary Bar -->
+    <section id="controlsBar" class="hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+          <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg">
+            <i data-lucide="files" class="w-4 h-4 text-slate-600"></i>
+            <span><strong id="statFiles">0</strong> File</span>
+          </div>
+          <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg">
+            <i data-lucide="book-open" class="w-4 h-4 text-slate-600"></i>
+            <span><strong id="statPages">0</strong> Total Halaman Cetak</span>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none text-xs sm:text-sm text-slate-700">
+            <input id="chkDuplexPad" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Tambah halaman kosong jika ganjil (untuk cetak bolak-balik)</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnPreview" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+            <i data-lucide="eye" class="w-4 h-4"></i>
+            <span>Pratinjau</span>
+          </button>
+          <button id="btnDownload" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Unduh Gabungan</span>
+          </button>
+          <button id="btnPrintAll" type="button" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Print Semua PDF</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- File Queue -->
+    <section id="queueSection" class="hidden space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-700 uppercase tracking-wider">Antrean Cetak PDF</h2>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+          <span>Salinan semua:</span>
+          <button id="btnGlobalCopyMinus" type="button" class="w-6 h-6 rounded bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center font-bold">-</button>
+          <span id="globalCopyLabel" class="font-semibold text-slate-700 w-4 text-center">1</span>
+          <button id="btnGlobalCopyPlus" type="button" class="w-6 h-6 rounded bg-white border border-slate-200 hover:bg-slate-100 flex items-center justify-center font-bold">+</button>
+        </div>
+      </div>
+      <div id="fileList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- Empty State Hint -->
+    <section id="emptyHint" class="bg-white border border-slate-200 rounded-2xl p-5 text-sm text-slate-600 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 16v-4m0-4h.01"/></svg>
+        <div>
+          <p class="font-medium text-slate-800">Cara kerja otomatis:</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Semua file PDF yang Anda masukkan akan digabung menjadi satu antrean cetak secara instan di perangkat Anda, sehingga Anda cukup menekan <strong>Print</strong> satu kali untuk mencetak seluruh dokumen berurutan.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preview Panel -->
+    <section id="previewSection" class="hidden bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2 text-sm font-semibold text-slate-800">
+          <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600"></i>
+          <span>Pratinjau PDF Gabungan</span>
+        </div>
+        <button id="btnClosePreview" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-200/60 transition">
+          Tutup Pratinjau
+        </button>
+      </div>
+      <div class="h-[520px] w-full bg-slate-200">
+        <iframe id="previewFrame" title="Pratinjau PDF Gabungan" class="w-full h-full border-0"></iframe>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Hidden Print Iframe -->
+  <iframe id="printFrame" title="Print Frame" class="hidden"></iframe>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span id="toastMsg">Siap mencetak</span>
+  </div>
+
+  <script>
+    const state = {
+      files: [],
+      duplexPad: false,
+      globalCopies: 1,
+      mergedUrl: null
+    };
+
+    const el = {
+      dropzone: document.getElementById('dropzone'),
+      fileInput: document.getElementById('fileInput'),
+      controlsBar: document.getElementById('controlsBar'),
+      queueSection: document.getElementById('queueSection'),
+      emptyHint: document.getElementById('emptyHint'),
+      fileList: document.getElementById('fileList'),
+      statFiles: document.getElementById('statFiles'),
+      statPages: document.getElementById('statPages'),
+      chkDuplexPad: document.getElementById('chkDuplexPad'),
+      btnDemo: document.getElementById('btnDemo'),
+      btnClearAll: document.getElementById('btnClearAll'),
+      btnPreview: document.getElementById('btnPreview'),
+      btnDownload: document.getElementById('btnDownload'),
+      btnPrintAll: document.getElementById('btnPrintAll'),
+      btnGlobalCopyMinus: document.getElementById('btnGlobalCopyMinus'),
+      btnGlobalCopyPlus: document.getElementById('btnGlobalCopyPlus'),
+      globalCopyLabel: document.getElementById('globalCopyLabel'),
+      previewSection: document.getElementById('previewSection'),
+      previewFrame: document.getElementById('previewFrame'),
+      btnClosePreview: document.getElementById('btnClosePreview'),
+      printFrame: document.getElementById('printFrame'),
+      toast: document.getElementById('toast'),
+      toastMsg: document.getElementById('toastMsg')
+    };
+
+    let toastTimer = null;
+    function showToast(message, isError = false) {
+      el.toastMsg.textContent = message;
+      el.toast.classList.remove('hidden', 'bg-slate-900', 'bg-rose-700');
+      el.toast.classList.add(isError ? 'bg-rose-700' : 'bg-slate-900');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.add('hidden');
+      }, 3500);
+    }
+
+    async function ensurePdfLib() {
+      if (window.PDFLib) return window.PDFLib;
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+      if (!window.PDFLib) throw new Error('Pustaka PDF gagal dimuat.');
+      return window.PDFLib;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function parsePageRange(rangeStr, maxPages) {
+      if (!rangeStr || !rangeStr.trim()) {
+        return Array.from({ length: maxPages }, (_, i) => i);
+      }
+      const indices = new Set();
+      const parts = rangeStr.split(',');
+      for (const raw of parts) {
+        const part = raw.trim();
+        if (!part) continue;
+        if (part.includes('-')) {
+          const [aStr, bStr] = part.split('-');
+          const a = parseInt(aStr, 10);
+          const b = parseInt(bStr, 10);
+          if (!isNaN(a) && !isNaN(b)) {
+            const start = Math.max(1, Math.min(a, b));
+            const end = Math.min(maxPages, Math.max(a, b));
+            for (let p = start; p <= end; p++) indices.add(p - 1);
+          }
+        } else {
+          const p = parseInt(part, 10);
+          if (!isNaN(p) && p >= 1 && p <= maxPages) indices.add(p - 1);
+        }
+      }
+      return indices.size > 0
+        ? Array.from(indices).sort((a, b) => a - b)
+        : Array.from({ length: maxPages }, (_, i) => i);
+    }
+
+    function calcTotalPages() {
+      let total = 0;
+      for (const f of state.files) {
+        const selectedCount = parsePageRange(f.pageRange, f.pageCount).length;
+        const perCopy = state.duplexPad && selectedCount % 2 === 1 ? selectedCount + 1 : selectedCount;
+        total += perCopy * f.copies;
+      }
+      return total;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function render() {
+      const hasFiles = state.files.length > 0;
+      el.controlsBar.classList.toggle('hidden', !hasFiles);
+      el.queueSection.classList.toggle('hidden', !hasFiles);
+      el.btnClearAll.classList.toggle('hidden', !hasFiles);
+      el.emptyHint.classList.toggle('hidden', hasFiles);
+
+      el.statFiles.textContent = state.files.length;
+      el.statPages.textContent = calcTotalPages();
+      el.globalCopyLabel.textContent = state.globalCopies;
+
+      el.fileList.innerHTML = '';
+      state.files.forEach((f, idx) => {
+        const selectedCount = parsePageRange(f.pageRange, f.pageCount).length;
+        const card = document.createElement('div');
+        card.className = 'bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm';
+        card.innerHTML = `
+          <div class="flex items-start sm:items-center gap-3 min-w-0">
+            <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
+              ${idx + 1}
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-slate-800 truncate" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${f.pageCount} hal (${selectedCount} dipilih) • ${formatBytes(f.size)}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3 justify-end">
+            <div class="flex items-center gap-1.5">
+              <label class="text-xs text-slate-500">Hal:</label>
+              <input type="text" data-action="range" data-id="${f.id}" value="${escapeHtml(f.pageRange)}" placeholder="Semua"
+                class="w-20 px-2 py-1 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-0.5">
+              <button type="button" data-action="copy-minus" data-id="${f.id}" class="w-6 h-6 text-slate-600 hover:text-slate-900 font-bold">-</button>
+              <span class="text-xs font-semibold w-8 text-center">${f.copies}x</span>
+              <button type="button" data-action="copy-plus" data-id="${f.id}" class="w-6 h-6 text-slate-600 hover:text-slate-900 font-bold">+</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-action="up" data-id="${f.id}" ${idx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30" title="Naik">
+                <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-action="down" data-id="${f.id}" ${idx === state.files.length - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-30" title="Turun">
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" data-action="remove" data-id="${f.id}" class="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50" title="Hapus">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        `;
+        el.fileList.appendChild(card);
+      });
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    async function addPdfFiles(fileList) {
+      const pdfs = Array.from(fileList).filter(f =>
+        f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      );
+      if (pdfs.length === 0) {
+        showToast('Silakan pilih file berformat .pdf', true);
+        return;
+      }
+
+      let PDFDocument;
+      try {
+        ({ PDFDocument } = await ensurePdfLib());
+      } catch (e) {
+        showToast('Gagal memuat pustaka PDF. Periksa koneksi internet.', true);
+        return;
+      }
+
+      let added = 0;
+      for (const file of pdfs) {
+        try {
+          const buf = await file.arrayBuffer();
+          const doc = await PDFDocument.load(buf, { ignoreEncryption: false });
+          state.files.push({
+            id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+            name: file.name,
+            size: file.size,
+            arrayBuffer: buf,
+            pageCount: doc.getPageCount(),
+            copies: state.globalCopies,
+            pageRange: ''
+          });
+          added++;
+        } catch (err) {
+          showToast(`Gagal membaca "${file.name}" (mungkin terenkripsi/rusak)`, true);
+        }
+      }
+      if (added > 0) {
+        showToast(`${added} file PDF ditambahkan ke antrean`);
+      }
+      render();
+    }
+
+    async function buildMergedPdfBlob() {
+      const { PDFDocument } = await ensurePdfLib();
+      const merged = await PDFDocument.create();
+      for (const f of state.files) {
+        const srcDoc = await PDFDocument.load(f.arrayBuffer);
+        const indices = parsePageRange(f.pageRange, f.pageCount);
+        for (let c = 0; c < f.copies; c++) {
+          const copiedPages = await merged.copyPages(srcDoc, indices);
+          copiedPages.forEach(p => merged.addPage(p));
+          if (state.duplexPad && copiedPages.length % 2 === 1) {
+            const lastPage = copiedPages[copiedPages.length - 1];
+            const { width, height } = lastPage.getSize();
+            merged.addPage([width, height]);
+          }
+        }
+      }
+      const bytes = await merged.save();
+      return new Blob([bytes], { type: 'application/pdf' });
+    }
+
+    async function getMergedUrl() {
+      if (state.mergedUrl) URL.revokeObjectURL(state.mergedUrl);
+      const blob = await buildMergedPdfBlob();
+      state.mergedUrl = URL.createObjectURL(blob);
+      return state.mergedUrl;
+    }
+
+    async function handlePrintAll() {
+      if (state.files.length === 0) return;
+      el.btnPrintAll.disabled = true;
+      el.btnPrintAll.classList.add('opacity-60');
+      try {
+        showToast('Menyiapkan dokumen gabungan untuk dicetak...');
+        const url = await getMergedUrl();
+        el.printFrame.onload = () => {
+          setTimeout(() => {
+            try {
+              el.printFrame.contentWindow.focus();
+              el.printFrame.contentWindow.print();
+            } catch (e) {
+              window.open(url, '_blank');
+              showToast('Dibuka di tab baru — tekan Ctrl+P untuk mencetak');
+            }
+          }, 250);
+        };
+        el.printFrame.src = url;
+      } catch (err) {
+        showToast('Terjadi kesalahan saat menggabungkan PDF', true);
+      } finally {
+        el.btnPrintAll.disabled = false;
+        el.btnPrintAll.classList.remove('opacity-60');
+      }
+    }
+
+    async function handleDownload() {
+      if (state.files.length === 0) return;
+      try {
+        showToast('Menggabungkan PDF...');
+        const url = await getMergedUrl();
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `gabungan_print_${state.files.length}_file.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('PDF gabungan berhasil diunduh');
+      } catch (err) {
+        showToast('Gagal mengunduh PDF gabungan', true);
+      }
+    }
+
+    async function handlePreview() {
+      if (state.files.length === 0) return;
+      try {
+        showToast('Memuat pratinjau...');
+        const url = await getMergedUrl();
+        el.previewFrame.src = url;
+        el.previewSection.classList.remove('hidden');
+        el.previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (err) {
+        showToast('Gagal memuat pratinjau', true);
+      }
+    }
+
+    async function createDemoPdfs() {
+      let PDFDocument, StandardFonts, rgb;
+      try {
+        ({ PDFDocument, StandardFonts, rgb } = await ensurePdfLib());
+      } catch (e) {
+        showToast('Gagal memuat pustaka PDF. Periksa koneksi internet.', true);
+        return;
+      }
+      const samples = [
+        { title: 'Surat_Undangan_Rapat.pdf', lines: ['SURAT UNDANGAN RAPAT', 'Nomor: 012/UND/2026', 'Agenda: Persiapan Cetak Massal Dokumen'] },
+        { title: 'Lampiran_Daftar_Hadir.pdf', lines: ['LAMPIRAN DAFTAR HADIR', '1. Budi Santoso - Hadir', '2. Siti Aminah - Hadir', '3. Andi Wijaya - Hadir'] }
+      ];
+      for (const s of samples) {
+        const doc = await PDFDocument.create();
+        const font = await doc.embedFont(StandardFonts.Helvetica);
+        const page = doc.addPage([595, 842]);
+        let y = 760;
+        s.lines.forEach((line, i) => {
+          page.drawText(line, { x: 60, y, size: i === 0 ? 18 : 12, font, color: rgb(0.1, 0.15, 0.25) });
+          y -= 28;
+        });
+        const bytes = await doc.save();
+        state.files.push({
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+          name: s.title,
+          size: bytes.byteLength,
+          arrayBuffer: bytes.buffer,
+          pageCount: 1,
+          copies: state.globalCopies,
+          pageRange: ''
+        });
+      }
+      showToast('2 contoh PDF berhasil dimuat');
+      render();
+    }
+
+    // Event Listeners
+    el.dropzone.addEventListener('click', () => el.fileInput.click());
+    el.dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        el.fileInput.click();
+      }
+    });
+    el.fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length) addPdfFiles(e.target.files);
+      el.fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      el.dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        el.dropzone.classList.add('drop-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      el.dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        el.dropzone.classList.remove('drop-active');
+      });
+    });
+    el.dropzone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files.length) addPdfFiles(e.dataTransfer.files);
+    });
+
+    el.fileList.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      const idx = state.files.findIndex(f => f.id === id);
+      if (idx === -1) return;
+
+      if (action === 'copy-minus' && state.files[idx].copies > 1) state.files[idx].copies--;
+      if (action === 'copy-plus') state.files[idx].copies++;
+      if (action === 'up' && idx > 0) {
+        [state.files[idx - 1], state.files[idx]] = [state.files[idx], state.files[idx - 1]];
+      }
+      if (action === 'down' && idx < state.files.length - 1) {
+        [state.files[idx + 1], state.files[idx]] = [state.files[idx], state.files[idx + 1]];
+      }
+      if (action === 'remove') state.files.splice(idx, 1);
+      render();
+    });
+
+    el.fileList.addEventListener('input', (e) => {
+      const input = e.target.closest('input[data-action="range"]');
+      if (!input) return;
+      const item = state.files.find(f => f.id === input.dataset.id);
+      if (item) {
+        item.pageRange = input.value;
+        el.statPages.textContent = calcTotalPages();
+      }
+    });
+
+    el.chkDuplexPad.addEventListener('change', (e) => {
+      state.duplexPad = e.target.checked;
+      el.statPages.textContent = calcTotalPages();
+    });
+
+    el.btnGlobalCopyMinus.addEventListener('click', () => {
+      if (state.globalCopies > 1) {
+        state.globalCopies--;
+        state.files.forEach(f => f.copies = state.globalCopies);
+        render();
+      }
+    });
+    el.btnGlobalCopyPlus.addEventListener('click', () => {
+      state.globalCopies++;
+      state.files.forEach(f => f.copies = state.globalCopies);
+      render();
+    });
+
+    el.btnClearAll.addEventListener('click', () => {
+      state.files = [];
+      el.previewSection.classList.add('hidden');
+      render();
+      showToast('Antrean dikosongkan');
+    });
+
+    el.btnDemo.addEventListener('click', createDemoPdfs);
+    el.btnPrintAll.addEventListener('click', handlePrintAll);
+    el.btnDownload.addEventListener('click', handleDownload);
+    el.btnPreview.addEventListener('click', handlePreview);
+    el.btnClosePreview.addEventListener('click', () => el.previewSection.classList.add('hidden'));
+
+    if (window.lucide) window.lucide.createIcons();
+  </script>
+</body>
+</html>
