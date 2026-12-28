@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -652,21 +653,24 @@
     <section id="tab-sign" class="tab-panel hidden space-y-6">
       <div>
         <h2 class="text-xl font-bold text-slate-900">Tanda Tangan PDF (Rata / Non-Editable)</h2>
-        <p class="text-sm text-slate-600 mt-1">Tempel gambar tanda tangan transparan (PNG), atur ukuran serta posisi secara bebas atau manual, lalu simpan sebagai PDF rata yang tidak bisa diedit.</p>
+        <p class="text-sm text-slate-600 mt-1">Unggah dokumen <strong>PDF</strong>, <strong>Word (.docx)</strong>, atau gambar <strong>JPG/JPEG/PNG</strong>, tempel tanda tangan transparan (PNG), atur posisi &amp; ukuran, lalu unduh sebagai PDF rata yang tidak bisa diedit.</p>
       </div>
 
-      <!-- PDF Dropzone -->
+      <!-- PDF / DOCX / Image Dropzone -->
       <div id="sign-dropzone" class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 sm:p-10 text-center cursor-pointer transition-colors hover:border-indigo-400 hover:bg-indigo-50/30">
-        <input id="sign-pdf-input" type="file" accept="application/pdf,.pdf" class="hidden" />
+        <input id="sign-pdf-input" type="file" accept="application/pdf,.pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" class="hidden" />
         <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-3">
           <i data-lucide="file-signature" class="w-6 h-6"></i>
         </div>
-        <p class="text-sm font-semibold text-slate-800">Pilih atau tarik file PDF yang akan ditandatangani</p>
-        <p class="text-xs text-slate-500 mt-1">Setelah PDF dimuat, Anda dapat mengunggah tanda tangan PNG transparan dan menempatkannya langsung di halaman</p>
+        <p class="text-sm font-semibold text-slate-800">Pilih atau tarik file PDF, Word (.docx), atau JPG/PNG</p>
+        <p class="text-xs text-slate-500 mt-1">Semua format otomatis disiapkan menjadi halaman pratinjau. Untuk file <strong>.doc</strong> lama, simpan ulang sebagai <strong>.docx</strong> terlebih dahulu.</p>
         <button type="button" class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 transition-colors">
           <i data-lucide="folder-open" class="w-4 h-4"></i>
-          Pilih File PDF
+          Pilih Dokumen
         </button>
+      </div>
+      <div id="sign-preparing" class="hidden bg-white border border-indigo-200 rounded-2xl p-4 text-center text-sm font-medium text-indigo-700 shadow-sm">
+        Menyiapkan pratinjau dokumen...
       </div>
 
       <!-- Workspace -->
@@ -683,7 +687,7 @@
             </div>
           </div>
           <button id="sign-reset-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition-colors shrink-0">
-            Ganti PDF
+            Ganti File
           </button>
         </div>
 
@@ -2355,15 +2359,100 @@
       }
     }
 
-    bindDropzone(signDropzone, signPdfInput, async (files) => {
-      const file = files[0];
+    async function imageFileToPdfBytes(file) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const img = await loadImageElement(dataUrl);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+      const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+
+      const outDoc = await PDFLib.PDFDocument.create();
+      const embedded = await outDoc.embedJpg(dataUrlToUint8Array(jpegDataUrl));
+      // Keep crisp A4-proportioned width (595.28 pt) while preserving exact image aspect ratio
+      const targetWidth = 595.28;
+      const targetHeight = (img.naturalHeight / Math.max(1, img.naturalWidth)) * targetWidth;
+      const page = outDoc.addPage([targetWidth, targetHeight]);
+      page.drawImage(embedded, { x: 0, y: 0, width: targetWidth, height: targetHeight });
+      return new Uint8Array(await outDoc.save());
+    }
+
+    async function docxFileToPdfBytes(file) {
+      if (!window.mammoth || !window.html2pdf) {
+        throw new Error('Pustaka konversi Word belum termuat. Periksa koneksi internet Anda.');
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const result = await mammoth.convertToHtml({ arrayBuffer });
+      const exportWrap = document.createElement('div');
+      exportWrap.className = 'docx-preview-body';
+      exportWrap.style.fontFamily = "'Inter', Arial, ui-sans-serif, system-ui, sans-serif";
+      exportWrap.style.background = '#ffffff';
+      exportWrap.style.color = '#111827';
+      exportWrap.style.padding = '0';
+      exportWrap.style.margin = '0';
+      exportWrap.innerHTML = result.value || '<p><em>Dokumen kosong.</em></p>';
+
+      const pdfBuf = await html2pdf().set({
+        margin: [18, 18, 18, 18],
+        image: { type: 'jpeg', quality: 0.92 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      }).from(exportWrap).outputPdf('arraybuffer');
+
+      return new Uint8Array(pdfBuf);
+    }
+
+    async function handleSignSourceFile(file) {
+      const lower = (file.name || '').toLowerCase();
+      const isPdf = file.type === 'application/pdf' || lower.endsWith('.pdf');
+      const isDocx = lower.endsWith('.docx') || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      const isOldDoc = lower.endsWith('.doc') && !isDocx;
+      const isImage = /^image\/(jpeg|png|webp)$/.test(file.type) || /\.(jpe?g|png|webp)$/.test(lower);
+
+      if (isOldDoc) {
+        showToast('File .doc versi lama tidak didukung langsung. Simpan ulang sebagai .docx terlebih dahulu.', 'warning');
+        return;
+      }
+      if (!isPdf && !isDocx && !isImage) {
+        showToast('Format didukung: PDF (.pdf), Word (.docx), atau gambar (JPG/JPEG/PNG/WebP).', 'warning');
+        return;
+      }
+
+      const preparingEl = document.getElementById('sign-preparing');
+      preparingEl.textContent = isDocx
+        ? 'Mengonversi dokumen Word (.docx) menjadi halaman pratinjau...'
+        : isImage
+          ? 'Memuat gambar menjadi halaman dokumen...'
+          : 'Memuat file PDF...';
+      preparingEl.classList.remove('hidden');
+
       try {
         if (signState.pdfDoc) {
           await signState.pdfDoc.destroy();
           signState.pdfDoc = null;
         }
-        const buf = await file.arrayBuffer();
-        const bytes = new Uint8Array(buf);
+        let bytes;
+        let sourceLabel = 'PDF';
+        if (isPdf) {
+          bytes = new Uint8Array(await file.arrayBuffer());
+        } else if (isDocx) {
+          bytes = await docxFileToPdfBytes(file);
+          sourceLabel = 'Word (.docx) → PDF';
+        } else {
+          bytes = await imageFileToPdfBytes(file);
+          sourceLabel = 'Gambar → PDF';
+        }
+
         const doc = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
         signState.file = file;
         signState.bytes = bytes;
@@ -2375,7 +2464,7 @@
         signState.resultBlob = null;
 
         document.getElementById('sign-filename').textContent = file.name;
-        document.getElementById('sign-filemeta').textContent = `${signState.numPages} halaman · ${formatBytes(file.size)}`;
+        document.getElementById('sign-filemeta').textContent = `${sourceLabel} · ${signState.numPages} halaman · ${formatBytes(file.size)}`;
         signDropzone.classList.add('hidden');
         signWorkspace.classList.remove('hidden');
         document.getElementById('sign-result').classList.add('hidden');
@@ -2387,8 +2476,33 @@
         }
       } catch (err) {
         console.error(err);
-        showToast('Gagal membaca file PDF. Pastikan file valid dan tidak terenkripsi password.', 'error');
+        showToast(err.message || 'Gagal membaca file dokumen. Pastikan file valid dan tidak dikunci password.', 'error');
+      } finally {
+        preparingEl.classList.add('hidden');
       }
+    }
+
+    signDropzone.addEventListener('click', () => signPdfInput.click());
+    signPdfInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) handleSignSourceFile(file);
+      signPdfInput.value = '';
+    });
+    ['dragenter', 'dragover'].forEach(evt => {
+      signDropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        signDropzone.classList.add('dropzone-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach(evt => {
+      signDropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        signDropzone.classList.remove('dropzone-active');
+      });
+    });
+    signDropzone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) handleSignSourceFile(file);
     });
 
     document.getElementById('sign-reset-btn').addEventListener('click', async () => {
@@ -2555,7 +2669,7 @@
         await pdfJsDoc.destroy();
         const outBytes = await outDoc.save({ useObjectStreams: true });
         signState.resultBlob = new Blob([outBytes], { type: 'application/pdf' });
-        signState.resultName = `${stripExt(signState.file.name)}_ttd_rata.pdf`;
+        signState.resultName = `${signState.file.name.replace(/\.(pdf|docx?|jpe?g|png|webp)$/i, '')}_ttd_rata.pdf`;
 
         document.getElementById('sign-result-meta').textContent =
           `${signState.items.length} tanda tangan diratakan di ${signState.numPages} halaman (${dpi} DPI, ${format.toUpperCase()}) · ${formatBytes(signState.file.size)} → ${formatBytes(signState.resultBlob.size)}`;
